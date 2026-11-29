@@ -13,8 +13,9 @@
    1. Theme Variables (Catppuccin Mocha & High-Contrast Light Theme)
    ========================================================================== */
 :root {
-  --font-sans: -apple-system, blinkmacsystemfont, "Segoe UI", Roboto, sans-serif;
-  --font-code: 'JetBrains Mono', monospace, ui-monospace;
+  --font-sans: "Schibsted Grotesk", -apple-system, blinkmacsystemfont, "Segoe UI", roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", menlo, consolas, monospace;
+
   color-scheme: dark;
   --bg-color: #16161e;
   --card-bg: #1e1e2e;
@@ -29,7 +30,7 @@
   --info-color: #89dceb;
   --border-color: rgba(255, 255, 255, 0.05);
   --border-focus: rgba(52, 69, 97, 0.4);
-  --code-bg: rgb(30, 30, 45);
+  --code-bg: #1c1c2b;
   --line-num-bg: rgba(10, 10, 14, 0.4);
   --active-line-bg: rgba(137, 180, 250, 0.07);
   --folded-line-bg: rgba(69, 92, 140, 0.2);
@@ -38,8 +39,8 @@
   --modal-tab-bg: transparent;
   --pre-bg: #11111b;
   --code-color: var(--text-color);
-  --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
   --transition-fast: all 0.2s ease;
   --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
@@ -47,7 +48,7 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg-color: #e9ecef;
-  --card-bg: #fffffff0;
+  --card-bg: #fafafa;
   --card-hover: #f1f3f5;
   --text-color: #212529;
   --text-muted: #44475d;
@@ -58,7 +59,7 @@
   --warning-color: #e67700;
   --info-color: #0b7285;
   --border-color: rgba(0, 0, 0, 0.1);
-  --border-focus: rgba(52, 69, 97, 0.4);
+  --border-focus: rgba(183, 189, 199, 0.6);
   --code-bg: #ffffff;
   --line-num-bg: #f1f3f5;
   --active-line-bg: rgba(25, 113, 194, 0.08);
@@ -89,7 +90,7 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 14px;
   background-color: var(--bg-color);
   color: var(--text-color);
   padding: clamp(4px, min(2.5vh, 2vw), 40px);
@@ -105,7 +106,7 @@ body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.5vh, 16px);
+  gap: clamp(6px, 1.2vh, 10px);
   min-width: 0;
 }
 
@@ -116,7 +117,7 @@ body {
   background-color: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 10px;
-  padding: clamp(8px, 1.2vh, 12px) clamp(10px, 2vw, 16px);
+  padding: clamp(4px, 0.8vh, 6px) clamp(6px, 1vw, 8px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -129,8 +130,12 @@ body {
 
 .nav-tabs {
   display: flex;
-  gap: 6px;
   flex-shrink: 0;
+  gap: 4px;
+  padding: 2px;
+  background-color: var(--code-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
 }
 
 .nav-controls {
@@ -152,9 +157,9 @@ button {
   background-color: var(--accent-color);
   color: #ffffff;
   border: none;
-  padding: 8px 14px;
+  padding: 6px 10px;
   border-radius: var(--radius-sm);
-  font-weight: 600;
+  font-weight: 520;
   cursor: pointer;
   transition: var(--transition-fast);
   font-size: 0.88rem;
@@ -172,24 +177,16 @@ button svg {
   stroke-width: 1.75;
 }
 
-button:hover {
-  opacity: 0.9;
-  transform: translateY(-1px);
-}
-
-button:active {
-  transform: translateY(0);
-}
-
 button.secondary {
   background-color: var(--card-hover);
   color: var(--text-color);
   border: 1px solid var(--border-color);
+  opacity: 0.9;
 }
 
 button.secondary:hover {
-  border-color: var(--border-focus);
   opacity: 1;
+  border-color: var(--border-focus);
 }
 
 button.danger {
@@ -200,6 +197,7 @@ button.danger {
 
 button.danger:hover {
   background-color: rgba(243, 139, 168, 0.25);
+  border-color: rgba(243, 139, 168, 0.6);
 }
 
 button.success-btn {
@@ -210,6 +208,7 @@ button.success-btn {
 
 button.success-btn:hover {
   background-color: rgba(166, 227, 161, 0.25);
+  border-color: rgba(166, 227, 161, 0.6);
 }
 
 .icon-btn,
@@ -224,8 +223,7 @@ button.success-btn:hover {
 }
 
 .icon-btn {
-  background-color: var(--card-hover);
-  border: 1px solid var(--border-color);
+  background-color: transparent;
   color: var(--text-color);
   padding: 0;
   width: 32px;
@@ -237,6 +235,7 @@ button.success-btn:hover {
 
 .icon-btn:hover {
   border-color: var(--border-focus);
+  background-color: var(--card-hover);
 }
 
 .icon-btn svg {
@@ -263,7 +262,7 @@ button.success-btn:hover {
 }
 
 .icon-btn-sm.secondary {
-  background-color: var(--card-hover);
+  background-color: transparent;
   color: var(--text-color);
 }
 
@@ -346,12 +345,13 @@ button.success-btn:hover {
 
 .tab-btn {
   background: transparent;
-  border: none;
   color: var(--text-muted);
-  padding: 8px 12px;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 520;
   transition: var(--transition-fast);
   font-size: 0.9rem;
 }
@@ -364,7 +364,7 @@ button.success-btn:hover {
 .tab-btn.active {
   background-color: var(--accent-color);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 520;
 }
 
 .tab-btn svg {
@@ -578,8 +578,8 @@ h2,
 h3 {
   margin-top: 0;
   color: var(--text-color);
-  font-size: 0.95rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 520;
   letter-spacing: -0.01em;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 10px;
@@ -611,7 +611,7 @@ h2::before {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 600;
+  font-weight: 520;
   font-size: 0.85rem;
 }
 
@@ -632,13 +632,13 @@ h2::before {
   padding: 2px 4px;
   border: 1px solid transparent;
   border-radius: 999px;
-  background-color: color-mix(in srgb, var(--code-bg) 18%, var(--card-hover));
+  background-color: var(--card-hover);
 }
 
 .service-detail-label {
   color: var(--text-muted);
   font-size: 0.62rem;
-  font-weight: 600;
+  font-weight: 520;
   letter-spacing: 0.04em;
   opacity: 0.85;
   text-transform: uppercase;
@@ -649,9 +649,9 @@ h2::before {
   max-width: 160px;
   overflow: hidden;
   color: var(--text-muted);
-  font-family: var(--font-code);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 600;
+  font-weight: 520;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -692,8 +692,9 @@ h2::before {
 .action-buttons-group {
   display: flex;
   gap: 8px;
+  height: 32px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 5px;
 }
 
 .action-buttons-group button {
@@ -787,7 +788,7 @@ label {
   padding-right: 36px;
   margin: 0;
   font-size: 0.82rem;
-  font-family: var(--font-code);
+  font-family: var(--font-mono);
   white-space: pre;
   word-break: normal;
 }
@@ -862,17 +863,23 @@ label {
    6. Form Editor & Accordions
    ========================================================================== */
 .editor-mode-bar {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
+  display: inline-flex;
   flex-shrink: 0;
+  gap: 2px;
+  align-self: flex-start;
+  padding: 2px;
+  margin-bottom: 8px;
+  background-color: var(--code-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
 }
 
 .mode-btn {
   background-color: var(--card-hover);
   color: var(--text-muted);
   border: 1px solid var(--border-color);
-  padding: 5px 10px;
+  height: 22px;
+  padding: 0 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-size: 0.82rem;
@@ -899,7 +906,7 @@ label {
 .mode-btn.active {
   background-color: var(--accent-color);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 520;
   border-color: var(--accent-color);
 }
 
@@ -930,6 +937,10 @@ label {
   border-color: var(--border-focus);
 }
 
+.accordion-item.active .accordion-header {
+  border-bottom: 1px solid var(--border-color);
+}
+
 .accordion-header {
   padding: 12px 14px;
   cursor: pointer;
@@ -944,6 +955,10 @@ label {
 
 .accordion-header:hover {
   background-color: var(--card-hover);
+}
+
+.accordion-item.active .accordion-title {
+  color: var(--accent-color);
 }
 
 .accordion-title {
@@ -1044,7 +1059,8 @@ label {
   .form-setting-row {
     margin-bottom: 16px;
   }
-  .form-setting-row:has(input[type="checkbox"]) .form-setting-input {
+  .form-setting-row:has(input[type="checkbox"]) .form-setting-input,
+  .form-setting-row:has(select) .form-setting-input {
     flex: 0 0 auto;
     width: auto;
   }
@@ -1187,7 +1203,7 @@ label {
   padding: 7px 10px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 520;
   font-size: 0.85rem;
   transition: var(--transition-fast);
 }
@@ -1200,7 +1216,7 @@ label {
 .modal-tab-btn.active {
   background-color: var(--accent-color);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 520;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
@@ -1258,7 +1274,7 @@ label {
   align-items: center;
   gap: 8px;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 520;
   color: var(--text-muted);
 }
 
@@ -1308,7 +1324,7 @@ label {
 .theme-segment-btn.active {
   background-color: var(--card-bg);
   color: var(--accent-color);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
   border: 1px solid var(--border-color);
 }
 
@@ -1487,7 +1503,7 @@ label {
   padding: 10px 4px;
   background-color: var(--line-num-bg);
   color: var(--text-muted);
-  font-family: var(--font-code);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   text-align: right;
@@ -1587,7 +1603,7 @@ label {
   grid-area: 1 / 1;
   margin: 0;
   padding: 10px;
-  font-family: var(--font-code);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: var(--editor-line-height);
   white-space: pre;
@@ -1808,7 +1824,6 @@ label {
   flex-shrink: 0;
   margin-bottom: 0;
   padding-top: 8px;
-  border-top: 1px solid var(--border-color);
 }
 
 .terminal-group {
@@ -2068,7 +2083,7 @@ body.preload * {
 }
 
 .telemetry-val {
-  font-family: var(--font-code);
+  font-family: var(--font-mono);
 }
 
 
@@ -2167,7 +2182,7 @@ body.preload * {
   font-family: monospace;
   font-size: 13px;
   border: 1px solid var(--border-color);
-  font-weight: 600;
+  font-weight: 520;
 }
 
 .help-subtitle {
@@ -2206,7 +2221,7 @@ body.preload * {
 .help-table th {
   background: var(--card-hover);
   color: var(--text-color);
-  font-weight: 600;
+  font-weight: 520;
   border-bottom: 2px solid var(--border-color);
 }
 
@@ -2296,7 +2311,7 @@ select.sk-select-source {
 }
 
 .sk-select.conn-select {
-  height: 36px;
+  height: 32px;
   min-width: 70px;
   max-width: 220px;
 }
@@ -2329,20 +2344,20 @@ select.sk-select-source {
   width: 100%;
   height: 100%;
   min-width: 0;
-  padding: 8px 14px;
+  padding: 4px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 
   background: var(--code-bg);
-  color: var(--accent-color);
+  color: var(--text-color);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
 
   font: inherit;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 520;
   text-align: left;
   white-space: nowrap;
 }
@@ -2390,6 +2405,11 @@ select.sk-select-source {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transform: rotate(90deg);
+}
+
+.sk-select-trigger[aria-expanded="true"] .sk-select-arrow {
+  transform: rotate(0deg);
 }
 
 .sk-select-arrow svg {
@@ -2421,14 +2441,14 @@ select.sk-select-source {
 
   width: 100%;
   min-width: 0;
-  min-height: 34px;
-  padding: 8px;
-  margin: 2px 0;
+  min-height: 30px;
+  padding: 4px 10px;
+  margin: 6px 0;
 
   background: transparent;
   color: var(--text-muted);
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-sm);
 
   font-size: 0.88rem;
   font-weight: 500;
@@ -2452,7 +2472,7 @@ select.sk-select-source {
 }
 
 .sk-select-option-primary {
-  font-weight: 600;
+  font-weight: 520;
 }
 
 .sk-select-option:hover,
@@ -2482,7 +2502,7 @@ select.sk-select-source {
    16. Custom Input Spacing
    ========================================================================== */
 input.sk-input {
-  padding: 8px 12px;
+  padding: 6px 14px;
 }
 
 input[type="text"].sk-input.cursor-pointer {
@@ -2571,7 +2591,7 @@ input[type="checkbox"].sk-checkbox::after {
   left: 2px;
   width: 16px;
   height: 16px;
-  background-color: var(--border-focus);
+  background-color: var(--fold-placeholder-fg);
   border-radius: 50%;
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
 }
@@ -2632,8 +2652,8 @@ input[type="checkbox"].sk-checkbox:disabled {
   gap: 8px;
   cursor: pointer;
   font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--accent-color);
+  font-weight: 520;
+  color: var(--text-color);
   min-width: 170px;
   justify-content: space-between;
   transition: var(--transition-fast);
@@ -2792,7 +2812,6 @@ input[type="checkbox"].sk-checkbox:disabled {
 
       <!-- Extra Service Commands -->
       <div class="form-group form-group-extra">
-        <label for="extraParam" data-i18n="extraActionLabel">Дополнительные сервисные команды</label>
         <div class="form-row flex-row-gap-8">
           <select id="extraParam" class="flex-2" onchange="handleExtraParamChange()"></select>
           <button type="button" class="secondary flex-1" onclick="executeExtraCommand()">
@@ -2881,7 +2900,7 @@ input[type="checkbox"].sk-checkbox:disabled {
           <span data-icon="lines"></span>
           <span data-i18n="btnFormat">Формат</span>
         </button>
-        <button type="button" id="saveBtn" class="success-btn" onclick="saveConfigFile()">
+        <button type="button" id="saveBtn" class="btn" onclick="saveConfigFile()">
           <span data-icon="save"></span>
           <span data-i18n="btnSaveJson">Сохранить</span>
         </button>
@@ -3263,7 +3282,6 @@ const translations = {
   tabServices: { ru: "Сервисы", en: "Services" },
   tabConfigs: { ru: "Конфиги", en: "Configs" },
   skeenCardTitle: { ru: "Управление SKeen", en: "SKeen Management" },
-  extraActionLabel: { ru: "Дополнительные сервисные команды", en: "Extra Service Commands" },
   btnExecute: { ru: "Выполнить", en: "Execute" },
   waitingOutput: { ru: "Ожидание выполнения команды...", en: "Waiting for command execution..." },
   jsonCardTitle: { ru: "Конфигурация", en: "Configuration" },
