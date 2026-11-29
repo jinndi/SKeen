@@ -76,7 +76,6 @@ ndmc -c 'opkg initrc /opt/etc/init.d/rc.unslung'
 ndmc -c 'system configuration save'
 
 logger -t installer 'Можно открыть SSH (логин - root, пароль - keenetic, порт - 222).'
-logger -t installer 'Не забудьте настроить SKeen (файл /opt/etc/skeen.json)'
-logger -t installer '[4/4] Установка "Entware Offline SKeen" успешно завершена!'
+logger -t installer '[4/4] Установка "Entware Offline" успешно завершена!'
 
 rm "$0"
