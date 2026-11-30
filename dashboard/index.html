@@ -5873,110 +5873,129 @@ function safeFormValue(value) {
   return escapeHtml(String(value ?? ''));
 }
 
+function renderCheckboxRow(label, helpKey, id, checked) {
+  return renderSettingRow(label, helpKey,
+    `<input type="checkbox" class="sk-checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="syncFormToText()">`);
+}
+
+function renderTextRow(label, helpKey, id, value, validation = '', type = 'text') {
+  const validate = validation ? `validateField(this, '${validation}'); ` : '';
+  return renderSettingRow(label, helpKey,
+    `<input type="${type}" class="sk-input" id="${id}" value="${safeFormValue(value)}" oninput="${validate}syncFormToText()">`);
+}
+
+function renderArrayRow(label, helpKey, id, values, arrayName, validationType) {
+  return renderSettingRow(label, helpKey,
+    `<input type="text" class="sk-input cursor-pointer" id="${id}" readonly value="${safeFormValue(values.join(', '))}" onclick="openArrayModal('${id}', '${label}', formState.arrays.${arrayName}, '${validationType}')">`);
+}
+
 function renderGeneralAccordion(data) {
-  const generalSections = [
-    renderSection(t('secAutoStart'), [
-      renderSettingRow(t('enabledLbl'), 'auto_start.enabled', `<input type="checkbox" class="sk-checkbox" id="f_auto_start_enabled" ${data.auto_start?.enabled ? 'checked' : ''} onchange="syncFormToText()">`)
-    ].join('')),
+  const sections = [
+    renderSection(t('secAutoStart'), renderCheckboxRow(t('enabledLbl'), 'auto_start.enabled', 'f_auto_start_enabled', data.auto_start?.enabled)),
     renderSection(t('secPolicy'), [
-      renderSettingRow(t('enabledLbl'), 'policy.enabled', `<input type="checkbox" class="sk-checkbox" id="f_policy_enabled" ${data.policy?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secSegment'), 'policy.segment', `<input type="text" class="sk-input" id="f_policy_segment" value="${safeFormValue(data.policy?.segment)}" oninput="validateField(this, 'segment'); syncFormToText()">`)
+      renderCheckboxRow(t('enabledLbl'), 'policy.enabled', 'f_policy_enabled', data.policy?.enabled),
+      renderTextRow(t('secSegment'), 'policy.segment', 'f_policy_segment', data.policy?.segment, 'segment')
     ].join('')),
     renderSection(t('secNetwork'), [
-      renderSettingRow(t('secIpv6'), 'network.ipv6', `<input type="checkbox" class="sk-checkbox" id="f_network_ipv6" ${data.network?.ipv6 ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secTuning'), 'network.tuning', `<input type="checkbox" class="sk-checkbox" id="f_network_tuning" ${data.network?.tuning ? 'checked' : ''} onchange="syncFormToText()">`)
+      renderCheckboxRow(t('secIpv6'), 'network.ipv6', 'f_network_ipv6', data.network?.ipv6),
+      renderCheckboxRow(t('secTuning'), 'network.tuning', 'f_network_tuning', data.network?.tuning)
     ].join(''))
   ].join('');
-  const icon = `${renderIcon("lightning").outerHTML}`;
-  return renderAccordion(0, t('secGeneral'), icon, generalSections);
+  return renderAccordion(0, t('secGeneral'), renderIcon('lightning').outerHTML, sections);
 }
 
 function renderSingboxAccordion(data) {
-  const singboxSections = [
+  const singbox = data.singbox;
+  const config = singbox?.config;
+  const api = singbox?.api;
+  const external = singbox?.external;
+  const externalConfig = external?.config;
+  const externalApi = external?.api;
+  const sections = [
     renderSection(t('secSingbox'), [
-      renderSettingRow(t('secUseDir'), 'singbox.config.use_dir', `<input type="checkbox" class="sk-checkbox" id="f_singbox_config_use_dir" ${data.singbox?.config?.use_dir ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secConfigUrl'), 'singbox.config.url', `<input type="text" class="sk-input" id="f_singbox_config_url" value="${safeFormValue(data.singbox?.config?.url)}" oninput="validateField(this, 'url'); syncFormToText()">`),
-      renderSettingRow(t('secSplit'), 'singbox.config.split', `<input type="checkbox" class="sk-checkbox" id="f_singbox_config_split" ${data.singbox?.config?.split ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secApiUrl'), 'singbox.api.url', `<input type="text" class="sk-input" id="f_singbox_api_url" value="${safeFormValue(data.singbox?.api?.url)}" oninput="validateField(this, 'url'); syncFormToText()">`),
-      renderSettingRow(t('secApiSecret'), 'singbox.api.secret', `<input type="text" class="sk-input" id="f_singbox_api_secret" value="${safeFormValue(data.singbox?.api?.secret)}" oninput="syncFormToText()">`)
+      renderCheckboxRow(t('secUseDir'), 'singbox.config.use_dir', 'f_singbox_config_use_dir', config?.use_dir),
+      renderTextRow(t('secConfigUrl'), 'singbox.config.url', 'f_singbox_config_url', config?.url, 'url'),
+      renderCheckboxRow(t('secSplit'), 'singbox.config.split', 'f_singbox_config_split', config?.split),
+      renderTextRow(t('secApiUrl'), 'singbox.api.url', 'f_singbox_api_url', api?.url, 'url'),
+      renderTextRow(t('secApiSecret'), 'singbox.api.secret', 'f_singbox_api_secret', api?.secret)
     ].join('')),
     renderSection(t('secExtSingbox'), [
-      renderSettingRow(t('enabledLbl'), 'singbox.external.enabled', `<input type="checkbox" class="sk-checkbox" id="f_singbox_ext_enabled" ${data.singbox?.external?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secExtPath'), 'singbox.external.path', `<input type="text" class="sk-input" id="f_singbox_ext_path" value="${safeFormValue(data.singbox?.external?.path)}" oninput="syncFormToText()">`),
-      renderSettingRow(t('secUseDir'), 'singbox.external.config.use_dir', `<input type="checkbox" class="sk-checkbox" id="f_singbox_ext_cfg_use_dir" ${data.singbox?.external?.config?.use_dir ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secConfigUrl'), 'singbox.external.config.url', `<input type="text" class="sk-input" id="f_singbox_ext_cfg_url" value="${safeFormValue(data.singbox?.external?.config?.url)}" oninput="validateField(this, 'url'); syncFormToText()">`),
-      renderSettingRow(t('secSplit'), 'singbox.external.config.split', `<input type="checkbox" class="sk-checkbox" id="f_singbox_ext_cfg_split" ${data.singbox?.external?.config?.split ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secApiUrl'), 'singbox.external.api.url', `<input type="text" class="sk-input" id="f_singbox_ext_api_url" value="${safeFormValue(data.singbox?.external?.api?.url)}" oninput="validateField(this, 'url'); syncFormToText()">`),
-      renderSettingRow(t('secApiSecret'), 'singbox.external.api.secret', `<input type="text" class="sk-input" id="f_singbox_ext_api_secret" value="${safeFormValue(data.singbox?.external?.api?.secret)}" oninput="syncFormToText()">`)
+      renderCheckboxRow(t('enabledLbl'), 'singbox.external.enabled', 'f_singbox_ext_enabled', external?.enabled),
+      renderTextRow(t('secExtPath'), 'singbox.external.path', 'f_singbox_ext_path', external?.path),
+      renderCheckboxRow(t('secUseDir'), 'singbox.external.config.use_dir', 'f_singbox_ext_cfg_use_dir', externalConfig?.use_dir),
+      renderTextRow(t('secConfigUrl'), 'singbox.external.config.url', 'f_singbox_ext_cfg_url', externalConfig?.url, 'url'),
+      renderCheckboxRow(t('secSplit'), 'singbox.external.config.split', 'f_singbox_ext_cfg_split', externalConfig?.split),
+      renderTextRow(t('secApiUrl'), 'singbox.external.api.url', 'f_singbox_ext_api_url', externalApi?.url, 'url'),
+      renderTextRow(t('secApiSecret'), 'singbox.external.api.secret', 'f_singbox_ext_api_secret', externalApi?.secret)
     ].join(''))
   ].join('');
-  const icon = `${renderIcon("box").outerHTML}`;
-  return renderAccordion(1, t('secSingbox'), icon, singboxSections);
+  return renderAccordion(1, t('secSingbox'), renderIcon('box').outerHTML, sections);
 }
 
 function renderServicesAccordion(data) {
-  const serviceSections = [
+  const api = data.services?.api;
+  const proxy = data.services?.proxy;
+  const sections = [
     renderSection('SKeen API', [
-      renderSettingRow(t('secApiPort'), 'services.api.port', `<input type="number" class="sk-input" id="f_services_api_port" value="${safeFormValue(data.services?.api?.port ?? 5000)}" oninput="validateField(this, 'port'); syncFormToText()">`),
-      renderSettingRow(t('secApiSecret'), 'services.api.secret', `<input type="text" class="sk-input" id="f_services_api_secret" value="${safeFormValue(data.services?.api?.secret)}" oninput="syncFormToText()">`),
-      renderSettingRow(t('secCorsOrigins'), 'services.api.cors_origin', `<input type="text" class="sk-input cursor-pointer" id="f_services_api_cors_display" readonly value="${safeFormValue(formState.arrays.apiCors.join(', '))}" onclick="openArrayModal('f_services_api_cors_display', '${t('secCorsOrigins')}', formState.arrays.apiCors, 'text')">`),
-      renderSettingRow(t('secDashboard'), 'services.api.dashboard', `<input type="checkbox" class="sk-checkbox" id="f_services_api_dashboard" ${data.services?.api?.dashboard ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secAutoStart'), 'services.api.auto_start', `<input type="checkbox" class="sk-checkbox" id="f_services_api_autostart" ${data.services?.api?.auto_start ? 'checked' : ''} onchange="syncFormToText()">`)
+      renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
+      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret),
+      renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text'),
+      renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
+      renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
     ].join('')),
     renderSection(t('secLocalProxy'), [
-      renderSettingRow(t('enabledLbl'), 'services.proxy.enabled', `<input type="checkbox" class="sk-checkbox" id="f_services_proxy_enabled" ${data.services?.proxy?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secProxyPort'), 'services.proxy.port', `<input type="text" class="sk-input" id="f_services_proxy_port" value="${safeFormValue(data.services?.proxy?.port)}" oninput="validateField(this, 'port'); syncFormToText()">`),
-      renderSettingRow(t('secProxyUser'), 'services.proxy.user', `<input type="text" class="sk-input" id="f_services_proxy_user" value="${safeFormValue(data.services?.proxy?.user)}" oninput="syncFormToText()">`),
-      renderSettingRow(t('secProxyPass'), 'services.proxy.pass', `<input type="text" class="sk-input" id="f_services_proxy_pass" value="${safeFormValue(data.services?.proxy?.pass)}" oninput="syncFormToText()">`)
+      renderCheckboxRow(t('enabledLbl'), 'services.proxy.enabled', 'f_services_proxy_enabled', proxy?.enabled),
+      renderTextRow(t('secProxyPort'), 'services.proxy.port', 'f_services_proxy_port', proxy?.port, 'port'),
+      renderTextRow(t('secProxyUser'), 'services.proxy.user', 'f_services_proxy_user', proxy?.user),
+      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass)
     ].join(''))
   ].join('');
-  const icon = `${renderIcon("services").outerHTML}`;
-  return renderAccordion(2, t('secServices'), icon, serviceSections);
+  return renderAccordion(2, t('secServices'), renderIcon('services').outerHTML, sections);
 }
 
 function renderFirewallAccordion(data) {
-  const firewallSections = [
+  const firewall = data.firewall;
+  const intercept = firewall?.intercept;
+  const fakeip = intercept?.fakeip;
+  const redirectDns = firewall?.redirect_dns;
+  const sections = [
     renderSection(t('secIntercept'), [
-      renderSettingRow(t('secInterceptDns'), 'firewall.intercept.dns', `<input type="checkbox" class="sk-checkbox" id="f_firewall_intercept_dns" ${data.firewall?.intercept?.dns ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secFakeip'), 'firewall.intercept.fakeip.enabled', `<input type="checkbox" class="sk-checkbox" id="f_firewall_fakeip_enabled" ${data.firewall?.intercept?.fakeip?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', `<input type="text" class="sk-input cursor-pointer" id="f_firewall_fakeip_clients_display" readonly value="${safeFormValue(formState.arrays.fakeipClients.join(', '))}" onclick="openArrayModal('f_firewall_fakeip_clients_display', '${t('secFakeipClients')}', formState.arrays.fakeipClients, 'ip')">`)
+      renderCheckboxRow(t('secInterceptDns'), 'firewall.intercept.dns', 'f_firewall_intercept_dns', intercept?.dns),
+      renderCheckboxRow(t('secFakeip'), 'firewall.intercept.fakeip.enabled', 'f_firewall_fakeip_enabled', fakeip?.enabled),
+      renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'ip')
     ].join('')),
     renderSection(t('secExclude'), [
-      renderSettingRow(t('secExcludePorts'), 'firewall.exclude.port', `<input type="text" class="sk-input cursor-pointer" id="f_firewall_exclude_port_display" readonly value="${safeFormValue(formState.arrays.excludePorts.join(', '))}" onclick="openArrayModal('f_firewall_exclude_port_display', '${t('secExcludePorts')}', formState.arrays.excludePorts, 'portRange')">`),
-      renderSettingRow(t('secExcludeV4'), 'firewall.exclude.ipv4_cidr', `<input type="text" class="sk-input cursor-pointer" id="f_firewall_exclude_v4_display" readonly value="${safeFormValue(formState.arrays.excludeV4.join(', '))}" onclick="openArrayModal('f_firewall_exclude_v4_display', '${t('secExcludeV4')}', formState.arrays.excludeV4, 'v4cidr')">`),
-      renderSettingRow(t('secExcludeV6'), 'firewall.exclude.ipv6_cidr', `<input type="text" class="sk-input cursor-pointer" id="f_firewall_exclude_v6_display" readonly value="${safeFormValue(formState.arrays.excludeV6.join(', '))}" onclick="openArrayModal('f_firewall_exclude_v6_display', '${t('secExcludeV6')}', formState.arrays.excludeV6, 'v6cidr')">`)
+      renderArrayRow(t('secExcludePorts'), 'firewall.exclude.port', 'f_firewall_exclude_port_display', formState.arrays.excludePorts, 'excludePorts', 'portRange'),
+      renderArrayRow(t('secExcludeV4'), 'firewall.exclude.ipv4_cidr', 'f_firewall_exclude_v4_display', formState.arrays.excludeV4, 'excludeV4', 'v4cidr'),
+      renderArrayRow(t('secExcludeV6'), 'firewall.exclude.ipv6_cidr', 'f_firewall_exclude_v6_display', formState.arrays.excludeV6, 'excludeV6', 'v6cidr')
     ].join('')),
     renderSection(t('secRedirectDns'), [
-      renderSettingRow(t('secRedirectDns'), 'firewall.redirect_dns.enabled', `<input type="checkbox" class="sk-checkbox" id="f_firewall_redirect_dns_enabled" ${data.firewall?.redirect_dns?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-      renderSettingRow(t('secDnsPort'), 'firewall.redirect_dns.to_port', `<input type="text" class="sk-input" id="f_firewall_redirect_dns_port" value="${safeFormValue(data.firewall?.redirect_dns?.to_port)}" oninput="validateField(this, 'port'); syncFormToText()">`),
-      renderSettingRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', `<input type="checkbox" class="sk-checkbox" id="f_firewall_redirect_dns_policy" ${data.firewall?.redirect_dns?.use_policy ? 'checked' : ''} onchange="syncFormToText()">`)
+      renderCheckboxRow(t('secRedirectDns'), 'firewall.redirect_dns.enabled', 'f_firewall_redirect_dns_enabled', redirectDns?.enabled),
+      renderTextRow(t('secDnsPort'), 'firewall.redirect_dns.to_port', 'f_firewall_redirect_dns_port', redirectDns?.to_port, 'port'),
+      renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
     ].join('')),
-    renderSection(t('secProxyRouter'), [
-      renderSettingRow(t('secProxyRouter'), 'firewall.proxy_router', `<input type="checkbox" class="sk-checkbox" id="f_firewall_proxy_router" ${data.firewall?.proxy_router ? 'checked' : ''} onchange="syncFormToText()">`)
-    ].join(''))
+    renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router))
   ].join('');
-  const icon = `${renderIcon("shield").outerHTML}`;
-  return renderAccordion(3, t('secFirewall'), icon, firewallSections);
+  return renderAccordion(3, t('secFirewall'), renderIcon('shield').outerHTML, sections);
 }
 
 function renderUpdatesAccordion(data) {
-  const updateSection = renderSection(t('secUpdates'), [
-    renderSettingRow(t('secUpdateSingbox'), 'update.singbox.enabled', `<input type="checkbox" class="sk-checkbox" id="f_update_singbox_enabled" ${data.update?.singbox?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-    renderSettingRow(t('secUpdateSingboxChannel'), 'update.singbox.channel', `<select id="f_update_singbox_channel" onchange="syncFormToText()">
-      <option value="official" ${(!data.update?.singbox?.channel || data.update.singbox.channel === 'official') ? 'selected' : ''}>${t('optUpdateSingboxOfficial')}</option>
-      <option value="skb" ${data.update?.singbox?.channel === 'skb' ? 'selected' : ''}>${t('optUpdateSingboxSkeen')}</option>
-      <option value="skb-upx" ${data.update?.singbox?.channel === 'skb-upx' ? 'selected' : ''}>${t('optUpdateSingboxSkeenUpx')}</option>
-      <option value="pdk" ${data.update?.singbox?.channel === 'pdk' ? 'selected' : ''}>${t('optUpdateSingboxPodkop')}</option>
-      <option value="pdk-full" ${data.update?.singbox?.channel === 'pdk-full' ? 'selected' : ''}>${t('optUpdateSingboxPodkopFull')}</option>
-      <option value="lx" ${data.update?.singbox?.channel === 'lx' ? 'selected' : ''}>${t('optUpdateSingboxLx')}</option>
-      <option value="lx-upx" ${data.update?.singbox?.channel === 'lx-upx' ? 'selected' : ''}>${t('optUpdateSingboxLxUpx')}</option>
-    </select>`),
-    renderSettingRow(t('secBetaSingbox'), 'update.singbox.beta', `<input type="checkbox" class="sk-checkbox" id="f_update_singbox_beta" ${data.update?.singbox?.beta ? 'checked' : ''} onchange="syncFormToText()">`),
-    renderSettingRow(t('secUpdateSkeen'), 'update.skeen.enabled', `<input type="checkbox" class="sk-checkbox" id="f_update_skeen_enabled" ${data.update?.skeen?.enabled ? 'checked' : ''} onchange="syncFormToText()">`),
-    renderSettingRow(t('secUpdateSkeenApi'), 'update.skeen.api', `<input type="checkbox" class="sk-checkbox" id="f_update_skeen_api" ${data.update?.skeen?.api ? 'checked' : ''} onchange="syncFormToText()">`)
+  const update = data.update;
+  const singbox = update?.singbox;
+  const channels = ['official', 'skb', 'skb-upx', 'pdk', 'pdk-full', 'lx', 'lx-upx'];
+  const channelLabels = ['optUpdateSingboxOfficial', 'optUpdateSingboxSkeen', 'optUpdateSingboxSkeenUpx', 'optUpdateSingboxPodkop', 'optUpdateSingboxPodkopFull', 'optUpdateSingboxLx', 'optUpdateSingboxLxUpx'];
+  const selected = singbox?.channel || 'official';
+  const channelOptions = channels.map((channel, index) =>
+    `<option value="${channel}" ${selected === channel ? 'selected' : ''}>${t(channelLabels[index])}</option>`
+  ).join('');
+  const section = renderSection(t('secUpdates'), [
+    renderCheckboxRow(t('secUpdateSingbox'), 'update.singbox.enabled', 'f_update_singbox_enabled', singbox?.enabled),
+    renderSettingRow(t('secUpdateSingboxChannel'), 'update.singbox.channel', `<select id="f_update_singbox_channel" onchange="syncFormToText()">${channelOptions}</select>`),
+    renderCheckboxRow(t('secBetaSingbox'), 'update.singbox.beta', 'f_update_singbox_beta', singbox?.beta),
+    renderCheckboxRow(t('secUpdateSkeen'), 'update.skeen.enabled', 'f_update_skeen_enabled', update?.skeen?.enabled),
+    renderCheckboxRow(t('secUpdateSkeenApi'), 'update.skeen.api', 'f_update_skeen_api', update?.skeen?.api)
   ].join(''));
-  const icon = `${renderIcon("update").outerHTML}`;
-  return renderAccordion(4, t('secUpdates'), icon, updateSection);
+  return renderAccordion(4, t('secUpdates'), renderIcon('update').outerHTML, section);
 }
 
 function renderFormFields(data) {
