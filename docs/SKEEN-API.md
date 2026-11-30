@@ -123,7 +123,7 @@ Server settings are dynamically requested from the main CLI system by executing 
 
 - **cors_origin** (*array*): CORS (Cross-Origin Resource Sharing) configuration. Defines allowed origin sites/domains for browser requests.
   - `["*"]` — Allows access from any domain.
-  - `["http://192.168.1.1:3000", "https://skeen.indevs.in"]` — Restricts access strictly to specified origins.
+  - `["http://192.168.1.1:3000", "https://skeen-dash.web.app"]` — Restricts access strictly to specified origins.
 
 - **dashboard** (*number*): `1` — Enables serving the HTML Dashboard page at route `/`, `0` — returns `404 Not Found`.
 

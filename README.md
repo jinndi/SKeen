@@ -104,10 +104,7 @@ It is **recommended** to set up a router [reboot schedule](https://support.keene
 
 ### Web Panels
 
-**To manage SKeen** locally or remotely starting with version 5.9.0, you can use the web dashboard at https://skeen.indevs.in or the built-in one; for detailed configuration instructions, read [docs/SKEEN-API.md](./docs/SKEEN-API.md).
-
-> [!NOTE]
-> To access a local API (for example, at `http://192.168.1.1:3000`), all browsers except Chrome (Chromium-based) require using the HTTP version of the website - http://skeen.indevs.in (due to browser restrictions on connecting from HTTPS pages to local HTTP endpoints).
+**To manage SKeen** locally or remotely starting with version 5.9.0, you can use the web dashboard at https://skeen-dash.web.app or the built-in one; for detailed configuration instructions, read [docs/SKEEN-API.md](./docs/SKEEN-API.md).
 
 By default, access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `skeen.json` file (`services.api`).
 

@@ -64,7 +64,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
                        // If empty, authentication is disabled.
       "cors_origin": [ // List of allowed origins for browser-based API requests
         "*"            // * — allows access from any domain (default)
-      ],               // ["http://skeen.indevs.in", "https://skeen.indevs.in"] —
+      ],               // ["http://192.168.1.1:3000", "https://skeen-dash.web.app"] —
                        //  restricts access strictly to specified origins.
       "dashboard": 1   // Enables serving the HTML Dashboard page at route `/`,
                        // if set to 0, returns 404 Not Found.

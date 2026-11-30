@@ -132,7 +132,7 @@ skeen-api {start|stop|restart|run|status|update|version}
 
 * **cors_origin** (*array*): Настройка CORS (Cross-Origin Resource Sharing). Определяет список сайтов/доменов, которым разрешено делать запросы к API из браузера.
   - `["*"]` — разрешает доступ с любых доменов.
-  - `["http://192.168.1.1:3000", "https://skeen.indevs.in"]` — ограничивает доступ только указанными источниками.
+  - `["http://192.168.1.1:3000", "https://skeen-dash.web.app"]` — ограничивает доступ только указанными источниками.
 
 * **dashboard** (*number*): `1` — разрешает отдачу HTML-страницы Dashboard по маршруту `/`, `0` — возвращает `404 Not Found`.
 
