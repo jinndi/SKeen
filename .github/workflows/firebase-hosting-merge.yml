@@ -1,0 +1,41 @@
+name: Build and deploy Firebase Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dashboard dependencies
+        run: npm ci --prefix dashboard
+
+      - name: Build dashboard
+        run: npm --prefix dashboard run build:dashboard
+
+      - name: Prepare Firebase Hosting files
+        run: |
+          mkdir -p dashboard/dist
+          cp dashboard/index.min.html dashboard/dist/index.html
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          entryPoint: dashboard
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SKEEN_DASH }}
+          channelId: live
+          projectId: skeen-dash
