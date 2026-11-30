@@ -45,9 +45,14 @@ async function build() {
     mtime: 0,
   });
 
-  // 3. Encode gzip data as Base64.
-  // Base64 uses only characters safe inside a Lua string literal.
-  const gzipBase64 = gzipHtml.toString("base64");
+  // 3. Encode gzip bytes directly as fixed-width decimal escapes in a Lua
+  // string literal. This avoids retaining a Base64 copy and decoding it at
+  // startup. Three digits per byte prevent following digits from extending
+  // an escape sequence.
+  const gzipLuaString = Array.from(
+    gzipHtml,
+    (byte) => `\\${String(byte).padStart(3, "0")}`,
+  ).join("");
 
   console.log(
     `HTML gzip (${minHtmlBuffer.length} -> ${gzipHtml.length} bytes, ` +
@@ -55,7 +60,7 @@ async function build() {
   );
 
   console.log(
-    `Gzip Base64 (${gzipHtml.length} -> ${Buffer.byteLength(gzipBase64)} bytes)`,
+    `Gzip Lua literal (${gzipHtml.length} -> ${Buffer.byteLength(gzipLuaString)} bytes)`,
   );
 
   // 4. Read and validate API version.
@@ -137,7 +142,7 @@ async function build() {
     shebang +
     minifiedLua.replace(
       placeholderPattern,
-      () => `"${gzipBase64}"`,
+      () => `"${gzipLuaString}"`,
     );
 
   // 8. Write final Lua script.

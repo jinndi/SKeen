@@ -348,82 +348,6 @@ local DEFAULT_FILES = {
   pure_cidr = "pure_cidr.list"
 }
 
--- Decode Base64 once during startup.
-local function base64_decode(data)
-  if type(data) ~= "string" then
-    return nil, "Invalid Base64 data"
-  end
-
-  if #data % 4 ~= 0 then
-    return nil, "Invalid Base64 length"
-  end
-
-  local alphabet =
-  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-
-  local lookup = {}
-
-  for i = 1, #alphabet do
-    lookup[alphabet:sub(i, i)] = i - 1
-  end
-
-  local result = {}
-
-  for i = 1, #data, 4 do
-    local a = lookup[data:sub(i, i)]
-    local b = lookup[data:sub(i + 1, i + 1)]
-    local c_char = data:sub(i + 2, i + 2)
-    local d_char = data:sub(i + 3, i + 3)
-    local c = lookup[c_char]
-    local d = lookup[d_char]
-
-    local is_last = i + 3 == #data
-
-    if a == nil or b == nil then
-      return nil, "Invalid Base64 data"
-    end
-
-    local byte1 = a * 4 + math.floor(b / 16)
-
-    if c_char == "=" then
-      if not is_last or d_char ~= "=" then
-        return nil, "Invalid Base64 padding"
-      end
-
-      if b % 16 ~= 0 then
-        return nil, "Invalid Base64 padding bits"
-      end
-
-      result[#result + 1] = string.char(byte1)
-    elseif d_char == "=" then
-      if not is_last or c == nil then
-        return nil, "Invalid Base64 padding"
-      end
-
-      if c % 4 ~= 0 then
-        return nil, "Invalid Base64 padding bits"
-      end
-
-      result[#result + 1] = string.char(
-        byte1,
-        (b % 16) * 16 + math.floor(c / 4)
-      )
-    else
-      if c == nil or d == nil then
-        return nil, "Invalid Base64 data"
-      end
-
-      result[#result + 1] = string.char(
-        byte1,
-        (b % 16) * 16 + math.floor(c / 4),
-        (c % 4) * 64 + d
-      )
-    end
-  end
-
-  return table.concat(result)
-end
-
 -- Determine the source of the panel HTML (in development mode, read from disk).
 local SCRIPT_PATH = arg[0]
 local SCRIPT_DIR = SCRIPT_PATH:match("^(.*)/[^/]+$") or "."
@@ -1440,19 +1364,11 @@ local RATE_LIMIT_AUTH = 100
 local RATE_LIMIT_UNAUTH = 3
 local RATE_LIMIT_WINDOW = 60
 
--- The build script replaces the placeholder during packaging.
+-- The build script replaces the placeholder with the gzip bytes during packaging.
+-- Decimal escapes keep arbitrary binary bytes valid in this Lua string literal.
 local EMBEDDED_HTML_GZIP
-
 if DASHBOARD then
-  -- The build script replaces the placeholder with the compressed HTML during packaging.
-  ---@type string?
-  local EMBEDDED_HTML_GZIP_BASE64 = "__HTML_GZIP_PLACEHOLDER__"
-
-  -- Decode the embedded dashboard and release the Base64 string.
-  EMBEDDED_HTML_GZIP = assert(
-    base64_decode(EMBEDDED_HTML_GZIP_BASE64)
-  )
-  EMBEDDED_HTML_GZIP_BASE64 = nil
+  EMBEDDED_HTML_GZIP = "__HTML_GZIP_PLACEHOLDER__"
 end
 
 -- Create a new rate limiter bucket with the given per-minute limit
