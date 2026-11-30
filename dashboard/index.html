@@ -201,6 +201,7 @@ body {
 }
 
 .nav-tabs {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   gap: 3px;
@@ -208,6 +209,31 @@ body {
   background-color: var(--surface-inset);
   border-radius: calc(var(--radius-md) - 2px);
   border: 1px solid var(--border-color);
+}
+
+.nav-tabs::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--tab-indicator-width, 0px);
+  transform: translateX(var(--tab-indicator-x, 0px));
+  border-radius: var(--radius-sm);
+  background-color: var(--accent-fill);
+  box-shadow: var(--btn-shadow);
+  pointer-events: none;
+}
+
+.nav-tabs.indicator-ready::before {
+  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-tabs.indicator-ready::before {
+    transition: none;
+  }
 }
 
 .nav-controls {
@@ -466,6 +492,8 @@ button.success-btn:active:not(:disabled) {
 }
 
 .tab-btn {
+  position: relative;
+  z-index: 1;
   background: transparent;
   color: var(--text-muted);
   gap: 6px;
@@ -474,20 +502,19 @@ button.success-btn:active:not(:disabled) {
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-weight: 550;
-  transition: var(--transition-fast);
+  transition: color 180ms ease, font-weight 180ms ease;
   font-size: 0.9rem;
 }
 
-.tab-btn:hover {
+.tab-btn:hover:not(.active) {
   color: var(--text-color);
-  background-color: var(--card-hover);
 }
 
 .tab-btn.active {
-  background-color: var(--accent-fill);
+  background-color: transparent;
   color: var(--accent-contrast);
   font-weight: 550;
-  box-shadow: var(--btn-shadow);
+  box-shadow: none;
 }
 
 .tab-btn svg {
@@ -2089,6 +2116,10 @@ label {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .tab-btn.active {
+    background-color: transparent;
   }
 
   .tab-btn .tab-text {
@@ -4697,6 +4728,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const tabIndex = savedTab === 'servicesTab' ? 2 : savedTab === 'configsTab' ? 1 : 0;
   const tabBtn = document.querySelectorAll('.tab-btn')[tabIndex];
   if (tabBtn) switchTab(savedTab, tabBtn, false);
+  window.addEventListener('resize', () => updateTabIndicator(false));
 
   // The status request and polling are started when the SKeen tab is activated.
   // Other tabs do not need an idle polling interval.
@@ -5151,6 +5183,18 @@ function getConfigConnectionKey() {
 /* ==========================================================================
    UI Navigation & Tabs
    ========================================================================== */
+function updateTabIndicator(animate = true) {
+  const navTabs = document.querySelector('.nav-tabs');
+  const activeTab = navTabs?.querySelector('.tab-btn.active');
+  if (!navTabs || !activeTab) return;
+
+  const navRect = navTabs.getBoundingClientRect();
+  const tabRect = activeTab.getBoundingClientRect();
+  navTabs.style.setProperty('--tab-indicator-x', `${tabRect.left - navRect.left - navTabs.clientLeft}px`);
+  navTabs.style.setProperty('--tab-indicator-width', `${tabRect.width}px`);
+  if (animate) navTabs.classList.add('indicator-ready');
+}
+
 function switchTab(tabId, btn, save = true) {
   executeSwitchTab(tabId, btn, save);
 }
@@ -5160,6 +5204,7 @@ function executeSwitchTab(tabId, btn, save) {
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   document.getElementById(tabId).classList.add('active');
   btn.classList.add('active');
+  updateTabIndicator(save);
   if (save) storageSet('keen_active_tab', tabId);
 
   if (tabId !== 'servicesTab') {
