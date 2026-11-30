@@ -196,6 +196,7 @@
       "external_ui_download_url": "https://github.com/Zephyruso/zashboard/releases/latest/download/dist-no-fonts.zip",
       "external_ui_download_detour": "🌍 Proxy",
       "access_control_allow_origin": [
+        "http://192.168.1.1:9090",
         "http://clash.razord.top",
         "https://clash.razord.top",
         "http://yacd.haishan.me",
