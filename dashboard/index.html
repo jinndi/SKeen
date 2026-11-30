@@ -3622,7 +3622,7 @@ const helpDict = {
   ru: {
     title: "Справка по сервисам",
     selectHint: "Выбор нужного сервиса для отображения во фрейме осуществляется через <strong>раскрывающийся список (селектор) вверху по центру</strong> панели управления. Также вам доступна кнопка увеличения интерфейса на весь экран.",
-    localStorageNote: "Обратите внимание: ваш выбор сервиса и все персональные настройки сохраняются локально в текущем браузере (через <code>localStorage</code>).",
+    browserStorageNote: "Обратите внимание: ваш выбор сервиса и все персональные настройки сохраняются локально в текущем браузере (через <code>IndexedDB</code>).",
     tableTitle: "Полный список сервисов",
     headers: ["Панель управления и URL", "Особенности и требования"],
     localPanelName: "Локальные панели",
@@ -3655,7 +3655,7 @@ const helpDict = {
   en: {
     title: "Services Help",
     selectHint: "You can select the desired service to display in the frame via the <strong>drop-down selector at the top center</strong> of the control panel. You also have a fullscreen interface button available.",
-    localStorageNote: "Please note: your service selection and all personal settings are stored locally in your current browser (via <code>localStorage</code>).",
+    browserStorageNote: "Please note: your service selection and all personal settings are stored locally in your current browser (via <code>IndexedDB</code>).",
     tableTitle: "Full list of services",
     headers: ["Control Panel & URL", "Features and Requirements"],
     localPanelName: "Local Panels",
@@ -3895,47 +3895,254 @@ const helpTexts = {
 };
 
 /* ==========================================================================
-   Safe Browser Storage
+   Browser Preference Storage
+   ==========================================================================
+   Settings live in IndexedDB. Gecko keeps localStorage writes in memory and
+   flushes them to disk only when the datastore closes or on its flush timer,
+   which is 5 seconds from the first pending write (LocalStorageManager in the
+   Gecko source). Firefox for Android frequently terminates without closing the
+   datastore, so a setting changed moments before the browser was closed was
+   dropped, while desktop Firefox flushes on shutdown. An IndexedDB write
+   reaches the disk before its transaction completes, so the same change
+   survives.
+
+   IndexedDB is asynchronous while the UI reads settings during its first
+   render, so the store keeps a synchronous in-memory copy: prefLoad() fills it
+   once at startup, and every write updates the copy and the database together.
+   Where IndexedDB is unavailable the store degrades to localStorage.
    ========================================================================== */
-let storageWarningShown = false;
+const PREF_DB_NAME = 'skeen-prefs';
+const PREF_STORE_NAME = 'prefs';
+// Everything written before the move to IndexedDB used this prefix.
+const PREF_LEGACY_PREFIX = 'keen_';
 
-function storageGet(key, fallback = null) {
-  try {
-    const value = window.localStorage.getItem(key);
-    return value === null ? fallback : value;
-  } catch (error) {
-    if (!storageWarningShown) {
-      storageWarningShown = true;
-      console.warn('Browser storage is unavailable; settings will not persist.', error);
+const prefCache = new Map();
+let prefDb = null;
+let prefDbRequest = null;
+let prefLoadPromise = null;
+let prefWarningShown = false;
+let prefFallbackMode = false;
+
+function warnPrefStorage(error) {
+  if (prefWarningShown) return;
+  prefWarningShown = true;
+  console.warn('Browser storage is unavailable; settings will not persist.', error);
+}
+
+function openPrefDb() {
+  if (prefDb) return Promise.resolve(prefDb);
+  if (prefDbRequest) return prefDbRequest;
+
+  prefDbRequest = new Promise(resolve => {
+    let request;
+
+    try {
+      request = window.indexedDB.open(PREF_DB_NAME, 1);
+    } catch (error) {
+      warnPrefStorage(error);
+      resolve(null);
+      return;
     }
-    return fallback;
+
+    request.onupgradeneeded = () => {
+      const db = request.result;
+
+      if (!db.objectStoreNames.contains(PREF_STORE_NAME)) {
+        db.createObjectStore(PREF_STORE_NAME);
+      }
+    };
+    request.onsuccess = () => {
+      // A newer version opened elsewhere must not be blocked by this one. Once
+      // this connection closes it is unusable, so forget it and let the next
+      // write open the database again.
+      request.result.onversionchange = () => {
+        request.result.close();
+        prefDb = null;
+        prefDbRequest = null;
+      };
+      prefDb = request.result;
+      resolve(prefDb);
+    };
+    request.onerror = () => resolve(null);
+    request.onblocked = () => resolve(null);
+  }).then(db => {
+    // A failed open is retried by the next write instead of being cached forever.
+    if (!db) prefDbRequest = null;
+    return db;
+  });
+
+  return prefDbRequest;
+}
+
+// Runs one read/write transaction and reports whether it reached the disk.
+function runPrefTransaction(db, run) {
+  return new Promise(resolve => {
+    let transaction;
+
+    try {
+      transaction = db.transaction(PREF_STORE_NAME, 'readwrite');
+      run(transaction.objectStore(PREF_STORE_NAME));
+    } catch (error) {
+      resolve(false);
+      return;
+    }
+
+    transaction.oncomplete = () => resolve(true);
+    transaction.onerror = () => resolve(false);
+    transaction.onabort = () => resolve(false);
+  });
+}
+
+function readPrefs(db) {
+  return new Promise(resolve => {
+    const stored = new Map();
+    let transaction;
+
+    try {
+      transaction = db.transaction(PREF_STORE_NAME, 'readonly');
+    } catch (error) {
+      resolve(stored);
+      return;
+    }
+
+    const request = transaction.objectStore(PREF_STORE_NAME).openCursor();
+    request.onsuccess = () => {
+      const cursor = request.result;
+
+      if (!cursor) {
+        resolve(stored);
+        return;
+      }
+
+      stored.set(String(cursor.key), cursor.value);
+      cursor.continue();
+    };
+    request.onerror = () => resolve(stored);
+  });
+}
+
+// Reads the settings the previous localStorage-based build left behind.
+function readLegacyLocalStorage() {
+  const entries = [];
+
+  try {
+    const storage = window.localStorage;
+
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index);
+
+      if (!key || !key.startsWith(PREF_LEGACY_PREFIX)) continue;
+
+      const value = storage.getItem(key);
+
+      if (value !== null) entries.push([key, value]);
+    }
+  } catch (error) {
+    // localStorage can be blocked outright; then there is nothing to move.
+  }
+
+  return entries;
+}
+
+// Moves those settings over once, then drops the copies the browser would
+// otherwise flush over the next start with an older value.
+async function migrateLegacyPrefs() {
+  for (const [key, value] of readLegacyLocalStorage()) {
+    if (!prefCache.has(key)) {
+      const stored = await prefSet(key, value);
+
+      // Keep the copy when the write did not reach the disk.
+      if (!stored) continue;
+    }
+
+    try {
+      window.localStorage.removeItem(key);
+    } catch (error) {
+      // A leftover copy is harmless: the database already wins over it.
+    }
   }
 }
 
-function storageSet(key, value) {
+async function loadPrefs() {
   try {
-    window.localStorage.setItem(key, String(value));
+    const db = await openPrefDb();
+
+    if (!db) {
+      startPrefFallback();
+      return;
+    }
+
+    (await readPrefs(db)).forEach((value, key) => {
+      if (!prefCache.has(key)) prefCache.set(key, String(value));
+    });
+    await migrateLegacyPrefs();
+  } catch (error) {
+    warnPrefStorage(error);
+  }
+}
+
+// IndexedDB can be unavailable outright (storage disabled by policy, an
+// opaque origin). The dashboard then keeps its settings in localStorage: they
+// still work for the session, but the flush delay described above is back.
+function startPrefFallback() {
+  prefFallbackMode = true;
+  console.warn('IndexedDB is unavailable; falling back to localStorage, which may lose a change made just before the browser closes.');
+  readLegacyLocalStorage().forEach(([key, value]) => {
+    if (!prefCache.has(key)) prefCache.set(key, value);
+  });
+}
+
+function writeFallbackPref(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
     return true;
   } catch (error) {
-    if (!storageWarningShown) {
-      storageWarningShown = true;
-      console.warn('Browser storage is unavailable; settings will not persist.', error);
-    }
     return false;
   }
 }
 
-function storageRemove(key) {
-  try {
-    window.localStorage.removeItem(key);
-    return true;
-  } catch (error) {
-    if (!storageWarningShown) {
-      storageWarningShown = true;
-      console.warn('Browser storage is unavailable; settings will not persist.', error);
+// Reads the settings from IndexedDB into the in-memory copy. Startup awaits
+// this before it renders anything that depends on a stored setting.
+function prefLoad() {
+  if (!prefLoadPromise) prefLoadPromise = loadPrefs();
+
+  return prefLoadPromise;
+}
+
+function prefGet(key, fallback = null) {
+  const value = prefCache.get(key);
+
+  return value === undefined ? fallback : value;
+}
+
+// Updates the copy first so the UI can read the new value straight away, then
+// commits it. With the database already open the transaction is created in the
+// same task as the change, which is what lets it outlive an abrupt exit.
+function prefSet(key, value) {
+  const serialized = String(value);
+  prefCache.set(key, serialized);
+
+  if (prefFallbackMode) return Promise.resolve(writeFallbackPref(key, serialized));
+  if (prefDb) return runPrefTransaction(prefDb, store => store.put(serialized, key));
+
+  return openPrefDb().then(db => (db ? runPrefTransaction(db, store => store.put(serialized, key)) : false));
+}
+
+function prefRemove(key) {
+  prefCache.delete(key);
+
+  if (prefFallbackMode) {
+    try {
+      window.localStorage.removeItem(key);
+      return Promise.resolve(true);
+    } catch (error) {
+      return Promise.resolve(false);
     }
-    return false;
   }
+
+  if (prefDb) return runPrefTransaction(prefDb, store => store.delete(key));
+
+  return openPrefDb().then(db => (db ? runPrefTransaction(db, store => store.delete(key)) : false));
 }
 
 /* ==========================================================================
@@ -3948,7 +4155,8 @@ const editorState = {
   currentSelectedFile: '',
   cachedLines: [],
   loadedConnectionKey: '',
-  editorMode: storageGet('keen_editor_mode') === 'text' ? 'text' : 'form'
+  // Filled by initStoredState() once IndexedDB has been read.
+  editorMode: 'form'
 };
 const serviceState = {
   pollingTimer: null,
@@ -3981,7 +4189,7 @@ const formState = {
 };
 
 function loadStoredConnections() {
-  const serialized = storageGet('keen_connections');
+  const serialized = prefGet('keen_connections');
   if (serialized === null) return [];
 
   let storedConnections;
@@ -4664,10 +4872,10 @@ function positionCustomSelect(instance) {
 /* ==========================================================================
    Initialization & App Lifecycle
    ========================================================================== */
-const storedActiveIndex = Number.parseInt(storageGet('keen_active_index') || '0', 10);
 const connectionState = {
-  connections: loadStoredConnections(),
-  activeIndex: Number.isInteger(storedActiveIndex) && storedActiveIndex >= 0 ? storedActiveIndex : 0,
+  // Filled by initStoredState() once IndexedDB has been read.
+  connections: [],
+  activeIndex: 0,
   pingStatus: new Map(),
   pingTimer: null,
   pingController: null,
@@ -4675,6 +4883,17 @@ const connectionState = {
   pingRunActive: false,
   saveInProgress: false
 };
+
+// Settings live in IndexedDB, so the state built from them is filled here
+// instead of while the script is parsed.
+function initStoredState() {
+  editorState.editorMode = prefGet('keen_editor_mode') === 'text' ? 'text' : 'form';
+  connectionState.connections = loadStoredConnections();
+
+  const storedActiveIndex = Number.parseInt(prefGet('keen_active_index') || '0', 10);
+  connectionState.activeIndex =
+    Number.isInteger(storedActiveIndex) && storedActiveIndex >= 0 ? storedActiveIndex : 0;
+}
 
 window.addEventListener('DOMContentLoaded', async () => {
   initIcons();
@@ -4686,9 +4905,15 @@ window.addEventListener('DOMContentLoaded', async () => {
     togglePreloader(true);
   }
 
-  const savedTheme = storageGet('keen_theme_mode') || 'auto';
-  const savedAccent = storageGet('keen_theme_accent_color') || 'default';
-  const savedLanguage = storageGet('keen_lang_setting') || 'auto';
+  // Every setting read below comes from IndexedDB, so wait for the store to
+  // load before anything is rendered from it. The preloader already covers
+  // this wait.
+  await prefLoad();
+  initStoredState();
+
+  const savedTheme = prefGet('keen_theme_mode') || 'auto';
+  const savedAccent = prefGet('keen_theme_accent_color') || 'default';
+  const savedLanguage = prefGet('keen_lang_setting') || 'auto';
   const languageSetting = ['auto', 'ru', 'en'].includes(savedLanguage) ? savedLanguage : 'auto';
 
   languageState.currentLang = resolveLanguage(languageSetting);
@@ -4706,7 +4931,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   renderExtraParamOptions();
   setupCustomSelects();
 
-  const storedTab = storageGet('keen_active_tab');
+  const storedTab = prefGet('keen_active_tab');
   const savedTab = ['skeenTab', 'configsTab', 'servicesTab'].includes(storedTab) ? storedTab : 'skeenTab';
   const tabIndex = savedTab === 'servicesTab' ? 2 : savedTab === 'configsTab' ? 1 : 0;
   const tabBtn = document.querySelectorAll('.tab-btn')[tabIndex];
@@ -4950,8 +5175,8 @@ async function saveConnection() {
   } else {
     connectionState.connections[editIndex] = newConn;
   }
-  storageSet('keen_connections', JSON.stringify(connectionState.connections));
-  storageSet('keen_active_index', connectionState.activeIndex);
+  prefSet('keen_connections', JSON.stringify(connectionState.connections));
+  prefSet('keen_active_index', connectionState.activeIndex);
   if (previousUrl && previousUrl !== url) connectionState.pingStatus.delete(previousUrl);
   clearConnForm();
   renderConnList();
@@ -4980,8 +5205,8 @@ function deleteConnection(index) {
     if (connectionState.activeIndex >= connectionState.connections.length) {
       connectionState.activeIndex = Math.max(0, connectionState.connections.length - 1);
     }
-    storageSet('keen_connections', JSON.stringify(connectionState.connections));
-    storageSet('keen_active_index', connectionState.activeIndex);
+    prefSet('keen_connections', JSON.stringify(connectionState.connections));
+    prefSet('keen_active_index', connectionState.activeIndex);
     connectionState.pingStatus.clear();
     clearConnForm();
     renderConnList();
@@ -5134,7 +5359,7 @@ function changeActiveConnection(indexStr) {
 
 function executeChangeConnection(nextIndex) {
   connectionState.activeIndex = nextIndex;
-  storageSet('keen_active_index', connectionState.activeIndex);
+  prefSet('keen_active_index', connectionState.activeIndex);
   renderConnList();
   showStatus('jsonStatus', t('statusSwitchedTo') + (getActiveConnection().name || getActiveConnection().url));
   fetchServiceStatus();
@@ -5188,7 +5413,7 @@ function executeSwitchTab(tabId, btn, save) {
   document.getElementById(tabId).classList.add('active');
   btn.classList.add('active');
   updateTabIndicator(save);
-  if (save) storageSet('keen_active_tab', tabId);
+  if (save) prefSet('keen_active_tab', tabId);
 
   if (tabId !== 'servicesTab') {
     closeServiceDrawer();
@@ -5202,7 +5427,7 @@ function executeSwitchTab(tabId, btn, save) {
   if (tabId === 'skeenTab') {
     fetchServiceStatus().finally(startPolling);
   } else if (tabId === 'servicesTab') {
-    if (storageGet('keen_service_fullscreen') === '1') {
+    if (prefGet('keen_service_fullscreen') === '1') {
       toggleServiceFullscreen()
     }
     ensureServicesSelectorInitialized();
@@ -5290,7 +5515,7 @@ async function initServicesSelector() {
     selectElement.appendChild(opt);
   });
 
-  const savedUrl = storageGet("keen_service_url");
+  const savedUrl = prefGet("keen_service_url");
   const initialValue = savedUrl && Array.from(selectElement.options).some(opt => opt.value === savedUrl)
     ? savedUrl
     : "help";
@@ -5341,7 +5566,7 @@ function handleServiceSelectChange() {
   const selectElement = document.getElementById("serviceSelect");
   if (!selectElement) return;
   const selectedUrl = selectElement.value;
-  storageSet("keen_service_url", selectedUrl);
+  prefSet("keen_service_url", selectedUrl);
   updateServiceFrameUrl();
 }
 
@@ -5378,7 +5603,7 @@ function toggleServiceFullscreen() {
   serviceCard.classList.toggle('fullscreen-mode');
   const isFull = serviceCard.classList.contains('fullscreen-mode');
 
-  storageSet('keen_service_fullscreen', isFull ? '1' : '0');
+  prefSet('keen_service_fullscreen', isFull ? '1' : '0');
 
   if (isFull) {
     svg.innerHTML = renderIcon('restore')?.innerHTML || "";
@@ -5470,7 +5695,7 @@ function getHelpTemplate() {
     return `<tr><td><strong>${service.label}</strong><br><a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="help-url">${linkContent}</a></td><td>${reqText}</td></tr>`;
   }).join('');
 
-  return `<div class="help-container-wrapper"><h2 class="margin-0 border-none padding-0">${t.title}</h2><p class="help-text">${t.selectHint}</p><p class="help-text-muted">${t.localStorageNote}</p><h3 class="help-subtitle">${t.tableTitle}</h3><table class="help-table"><thead><tr><th>${t.headers[0]}</th><th>${t.headers[1]}</th></tr></thead><tbody>${panelsHtml}</tbody></table><div class="help-warning-box" style="margin-top: 15px;"><p class="help-text" style="margin: 0;"><strong>${t.noteTitle}</strong></p><ul class="help-text" style="margin-bottom: 0;"><li>${t.note1}</li><li>${t.note2}</li></ul></div><h3 class="help-subtitle">${t.subStoreTitle}</h3><p class="help-text">${t.subStoreDesc}</p><p class="help-text"><code>http(s)://host:port/path</code></p><h3 class="help-subtitle">${t.remoteTitle}</h3><div class="help-warning-box"><p class="help-text" style="margin: 0;"><strong>${t.browserBoxTitle}</strong><br>${t.browserBoxDesc}</p><ul class="help-text" style="margin-bottom: 0;"><li>${t.browserBoxLi}</li></ul></div><p class="help-text"><strong>${t.httpsStepsTitle}</strong></p><p class="help-text">${t.httpsStepsIntro}</p><ol class="help-text">${t.steps.map(step => `<li>${step}</li>`).join('')}</ol><p class="help-text"><strong>${t.cliTitle}</strong><br>${t.cliDesc}</p><pre class="help-pre"><code>${t.cliCode}</code></pre><p class="help-text">${t.cliFooter}</p></div>`;
+  return `<div class="help-container-wrapper"><h2 class="margin-0 border-none padding-0">${t.title}</h2><p class="help-text">${t.selectHint}</p><p class="help-text-muted">${t.browserStorageNote}</p><h3 class="help-subtitle">${t.tableTitle}</h3><table class="help-table"><thead><tr><th>${t.headers[0]}</th><th>${t.headers[1]}</th></tr></thead><tbody>${panelsHtml}</tbody></table><div class="help-warning-box" style="margin-top: 15px;"><p class="help-text" style="margin: 0;"><strong>${t.noteTitle}</strong></p><ul class="help-text" style="margin-bottom: 0;"><li>${t.note1}</li><li>${t.note2}</li></ul></div><h3 class="help-subtitle">${t.subStoreTitle}</h3><p class="help-text">${t.subStoreDesc}</p><p class="help-text"><code>http(s)://host:port/path</code></p><h3 class="help-subtitle">${t.remoteTitle}</h3><div class="help-warning-box"><p class="help-text" style="margin: 0;"><strong>${t.browserBoxTitle}</strong><br>${t.browserBoxDesc}</p><ul class="help-text" style="margin-bottom: 0;"><li>${t.browserBoxLi}</li></ul></div><p class="help-text"><strong>${t.httpsStepsTitle}</strong></p><p class="help-text">${t.httpsStepsIntro}</p><ol class="help-text">${t.steps.map(step => `<li>${step}</li>`).join('')}</ol><p class="help-text"><strong>${t.cliTitle}</strong><br>${t.cliDesc}</p><pre class="help-pre"><code>${t.cliCode}</code></pre><p class="help-text">${t.cliFooter}</p></div>`;
 }
 
 function switchModalTab(paneId, btn) {
@@ -5773,7 +5998,7 @@ function switchEditorMode(mode) {
   }
 
   editorState.editorMode = mode;
-  storageSet('keen_editor_mode', mode);
+  prefSet('keen_editor_mode', mode);
 
   if (mode === 'form') {
     try {
@@ -6265,7 +6490,7 @@ function applyTheme(mode) {
 }
 
 function setThemeMode(mode) {
-  storageSet('keen_theme_mode', mode);
+  prefSet('keen_theme_mode', mode);
   applyTheme(mode);
 }
 
@@ -6479,7 +6704,7 @@ function applyThemeAccent(color) {
 }
 
 function setThemeAccent(color, element) {
-  storageSet('keen_theme_accent_color', color);
+  prefSet('keen_theme_accent_color', color);
   applyThemeAccent(color);
   closeThemeColorDropdown();
   renderThemeDropdown(color);
@@ -6504,7 +6729,7 @@ document.addEventListener('click', (e) => {
 
 const colorSchemeQuery = window.matchMedia?.('(prefers-color-scheme: light)');
 const handleSystemThemeChange = () => {
-  if ((storageGet('keen_theme_mode') || 'auto') === 'auto') applyTheme('auto');
+  if ((prefGet('keen_theme_mode') || 'auto') === 'auto') applyTheme('auto');
 };
 
 if (colorSchemeQuery?.addEventListener) {
@@ -6521,7 +6746,7 @@ function resolveLanguage(langSetting) {
 }
 
 function changeLanguage(langSetting) {
-  storageSet('keen_lang_setting', langSetting);
+  prefSet('keen_lang_setting', langSetting);
   languageState.currentLang = resolveLanguage(langSetting);
   document.getElementById('langSelect').value = langSetting;
   refreshCustomSelects(
@@ -6977,7 +7202,7 @@ function renderExtraParamOptions() {
   ];
 
   const currentValue = select.value;
-  const savedValue = storageGet('keen_extra_param');
+  const savedValue = prefGet('keen_extra_param');
   const valueToSelect = options.some(option => option.val === currentValue)
     ? currentValue
     : options.some(option => option.val === savedValue)
@@ -6989,12 +7214,18 @@ function renderExtraParamOptions() {
     .join('');
   select.value = valueToSelect;
   refreshCustomSelects(select);
-  handleExtraParamChange();
+  // Render only: the stored value must not be rewritten here, so that a value
+  // that is not among the current options is never persisted over the good one.
+  renderExtraParamPanel(valueToSelect);
 }
 
 function handleExtraParamChange() {
   const val = document.getElementById('extraParam').value;
-  storageSet('keen_extra_param', val);
+  prefSet('keen_extra_param', val);
+  renderExtraParamPanel(val);
+}
+
+function renderExtraParamPanel(val) {
   const container = document.getElementById('extraParamsContainer');
   container.innerHTML = '';
 
