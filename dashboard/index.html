@@ -666,10 +666,6 @@ select:disabled:hover {
   border-radius: var(--radius-md);
 }
 
-.surface--card {
-  border-radius: var(--radius-md);
-}
-
 .surface--inset {
   background-color: var(--surface-inset);
 }
@@ -950,10 +946,6 @@ label {
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
-#formEditorContainer {
-  scrollbar-width: none;
-}
-
 /* Chrome, Edge, Safari */
 .output-wrapper::-webkit-scrollbar,
 .code-editor-wrapper::-webkit-scrollbar,
@@ -1054,6 +1046,7 @@ label {
 }
 
 #formEditorContainer {
+  scrollbar-width: none;
   background-color: transparent;
   border: none;
   border-radius: var(--radius-sm);
@@ -2090,10 +2083,6 @@ label {
     padding-right: 22px;
   }
 
-  select.config-file-select {
-    max-width: min(220px, 40vw);
-  }
-
   button {
     padding: 7px 10px;
     font-size: 0.82rem;
@@ -2109,17 +2098,11 @@ label {
     color: var(--text-color);
     padding: 0;
     width: 32px;
-    height: 32px;
     min-width: 32px;
     flex-shrink: 0;
-    border-radius: var(--radius-sm);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .tab-btn.active {
-    background-color: transparent;
   }
 
   .tab-btn .tab-text {
@@ -2947,7 +2930,7 @@ input[type="checkbox"].sk-checkbox:disabled {
   <!-- Main dashboard tabs -->
   <!-- Tab 1: SKeen Management -->
   <div id="skeenTab" class="tab-content active">
-    <div class="surface surface--card card flex-col-gap-10">
+    <div class="surface card flex-col-gap-10">
       <div class="flex-row-between">
         <h2 class="margin-0 border-none padding-0" data-i18n="skeenCardTitle">Управление SKeen</h2>
         <div class="flex-row-center-6">
@@ -2994,7 +2977,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
   <!-- Tab 2: Configuration Editor -->
   <div id="configsTab" class="tab-content">
-    <div class="surface surface--card card editor-card">
+    <div class="surface card editor-card">
       <div class="config-editor-header">
         <h2 class="config-editor-title border-none padding-0" style="margin-bottom: auto;" data-i18n="jsonCardTitle">Конфигурация</h2>
         <div class="config-file-selector">
@@ -3066,7 +3049,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
   <!-- Tab 3: Services Content -->
   <div id="servicesTab" class="tab-content">
-    <div class="surface surface--card card card--fill card--flush" id="serviceCard">
+    <div class="surface card card--fill card--flush" id="serviceCard">
       <div id="serviceDrawerContainer">
         <div id="serviceDropdownPanel">
           <select id="serviceSelect" class="conn-select" onchange="handleServiceSelectChange()" title="Выбрать сервис" data-i18n-title="selectServiceTitle"></select>
