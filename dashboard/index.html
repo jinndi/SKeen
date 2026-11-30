@@ -5,7 +5,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzFlMjkzYiIvPjx0ZXh0IHg9IjE2IiB5PSIyMyIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjIiIGZvbnQtd2VpZGh0PSJib2xkIiBmaWxsPSIjOTRhM2I4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5TPC90ZXh0Pjwvc3ZnPg==">
-  <meta name="description" content="SKeen dashboard — управление сервисом, конфигурациями и панелями sing-box.">
   <meta name="theme-color" content="#16161e">
   <title>SKeen dashboard</title>
   <style>
@@ -33,7 +32,7 @@
   --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in srgb, var(--accent-color) 70%, #05070c);
   --accent-fill: var(--accent-fill-base);
-  --accent-contrast: #ffffff;
+  --accent-contrast: #fff;
   --accent-glow: rgba(137, 180, 250, 0.15);
   --success-color: oklch(68% .07 165);
   --danger-color: #f38ba8;
@@ -87,8 +86,8 @@
   /* Btn */
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
   --btn-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
-  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #ffffff);
-  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000000);
+  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #fff);
+  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000);
   --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 12%, var(--card-hover));
   --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 22%, var(--card-hover));
 }
@@ -96,7 +95,7 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg-color: #eef1f5;
-  --card-bg: #ffffff;
+  --card-bg: #fff;
   --surface-2: #f7f8fa;
   --card-hover: #eff1f4;
   --surface-inset: #f5f6f8;
@@ -106,7 +105,7 @@
   --accent-default: #1971c2;
   --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in srgb, var(--accent-color) 80%, #0b1220);
-  --accent-contrast: #ffffff;
+  --accent-contrast: #fff;
   --accent-glow: rgba(25, 113, 194, 0.15);
   --success-color: #2b8a3e;
   --danger-color: #c92a2a;
@@ -120,7 +119,7 @@
   --overlay-bg: rgba(15, 23, 42, 0.32);
   --scrollbar-thumb: rgba(0, 0, 0, 0.18);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
-  --code-bg: #ffffff;
+  --code-bg: #fff;
   --line-num-bg: #f1f3f5;
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
@@ -136,8 +135,8 @@
   --shadow-overlay: 0 2px 8px rgba(16, 24, 40, 0.1), 0 28px 72px -32px rgba(16, 24, 40, 0.35);
   --btn-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
   --btn-shadow-hover: 0 2px 6px rgba(16, 24, 40, 0.14);
-  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #000000);
-  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 84%, #000000);
+  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #000);
+  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 84%, #000);
   --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--card-hover));
   --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 13%, var(--card-hover));
 }
@@ -2827,7 +2826,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 }
 
 .theme-color-dot.dot-gradient {
-  background: conic-gradient(from 0deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0000ff, #8000ff, #ff00ff, #ff0000);
+  background: conic-gradient(from 0deg, #f00, #ff8000, #ff0, #0f0, #0ff, #00f, #8000ff, #f0f, #f00);
 }
 
 .theme-color-dropdown-menu {
@@ -2877,7 +2876,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 }
 
 .theme-color-option.color-picker-opt {
-  background: conic-gradient(from 0deg, #ff0000, #ff8000, #ffff00, #00ff00, #00ffff, #0000ff, #8000ff, #ff00ff, #ff0000);
+  background: conic-gradient(from 0deg, #f00, #ff8000, #ff0, #0f0, #0ff, #00f, #8000ff, #f0f, #f00);
   overflow: hidden;
 }
 
@@ -3325,6 +3324,9 @@ input[type="checkbox"].sk-checkbox:disabled {
 </div>
 
 <script>
+// Shorthand for document.getElementById - the file looks elements up constantly.
+const $ = (id) => document.getElementById(id);
+
 /* ==========================================================================
    Standardized SVG Icons Registry & Renderer (Lucide / Tabler style)
    ========================================================================== */
@@ -3737,8 +3739,8 @@ const helpTexts = {
     en: "Enable routing based on network segment policy."
   },
   "policy.segment": {
-    ru: "Имя интерфейса сегмента (Bridge), политика которой будет использоваться; начинается с \"br\", далее цифра от 0 и больше. Цифру можно узнать из URL в разделе «Сегменты», напр.: http://192.168.1.1/segments/Bridge1 - будет \"br1\". Или с помощью команды: skeen iface",
-    en: "Name of the segment interface (Bridge) whose policy will be used; starts with 'br', followed by a digit from 0 and above. You can find the digit from the URL in the 'Segments' section (e.g. http://192.168.1.1/segments/Bridge1 - will be 'br1') or using the command: skeen iface"
+    ru: "Имя интерфейса сегмента (Bridge), политика которой будет использоваться; начинается с \"br\", далее цифра от 0 и больше.",
+    en: "Name of the segment interface (Bridge) whose policy will be used; starts with 'br', followed by a digit from 0 and above."
   },
   "network.ipv6": {
     ru: "Включить поддержку IPv6. Рекомендуется отключать.",
@@ -3881,8 +3883,8 @@ const helpTexts = {
     en: "Enable checking pre-release versions (CLI). podkop-engine only provides stable releases."
   },
   "update.singbox.channel": {
-    ru: "Выберите репозиторий релизов для установки и проверки обновлений sing-box. Официальная версия — github.com/SagerNet/sing-box; skeen-box — сборки для роутеров без лишних build tags (github.com/jinndi/skeen-box); podkop-engine — экспериментальная сборка (github.com/podkop-net/podkop-engine); sing-box-lx — экспериментальная сборка (github.com/Leadaxe/sing-box-lx). Варианты UPX используют сжатые бинарники там, где они поддерживаются.",
-    en: "Choose the release repository used to install and check for sing-box updates. Official: github.com/SagerNet/sing-box; skeen-box: router builds without extra build tags (github.com/jinndi/skeen-box); podkop-engine: experimental build (github.com/podkop-net/podkop-engine); sing-box-lx: experimental build (github.com/Leadaxe/sing-box-lx). UPX options use compressed binaries where supported."
+    ru: "Репозиторий релизов для установки и проверки обновлений sing-box. Подробнее: https://github.com/jinndi/SKeen/blob/main/docs/SING-BOX-CHANNELS-RU.md",
+    en: "Release repository used to install and check for sing-box updates. Details: https://github.com/jinndi/SKeen/blob/main/docs/SING-BOX-CHANNELS.md"
   },
   "update.skeen.enabled": {
     ru: "Включить проверку обновлений SKeen (CLI).",
@@ -3895,7 +3897,7 @@ const helpTexts = {
 };
 
 /* ==========================================================================
-   Browser Preference Storage
+  Browser Preference Storage
    ==========================================================================
    Settings live in IndexedDB. Gecko keeps localStorage writes in memory and
    flushes them to disk only when the datastore closes or on its flush timer,
@@ -4255,7 +4257,7 @@ function validateField(inputElement, type) {
    ========================================================================== */
 
 function setModalState(modalId, isOpen) {
-  const modal = document.getElementById(modalId);
+  const modal = $(modalId);
   if (modal) {
     modal.classList.toggle('open', isOpen);
   }
@@ -4279,7 +4281,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 }
 
 function togglePreloader(show) {
-  const preloader = document.getElementById('pagePreloader');
+  const preloader = $('pagePreloader');
   if (preloader) {
     preloader.classList.toggle('loaded', !show);
   }
@@ -4806,7 +4808,7 @@ function closeCustomSelect(instance) {
 }
 
 function closeCustomSelectById(selectId) {
-  const select = document.getElementById(selectId);
+  const select = $(selectId);
   const instance = select && customSelectInstances.get(select);
 
   if (instance) {
@@ -4899,7 +4901,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initIcons();
   document.body.classList.add('preload');
 
-  const preloader = document.getElementById('pagePreloader');
+  const preloader = $('pagePreloader');
   if (preloader) {
     document.body.appendChild(preloader);
     togglePreloader(true);
@@ -4917,7 +4919,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   const languageSetting = ['auto', 'ru', 'en'].includes(savedLanguage) ? savedLanguage : 'auto';
 
   languageState.currentLang = resolveLanguage(languageSetting);
-  document.getElementById('langSelect').value = languageSetting;
+  $('langSelect').value = languageSetting;
 
   applyLanguage();
   applyTheme(['auto', 'light', 'dark'].includes(savedTheme) ? savedTheme : 'auto');
@@ -4950,7 +4952,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   }, 100);
 
   document.addEventListener('visibilitychange', () => {
-    const modal = document.getElementById('sysTelemetryModal');
+    const modal = $('sysTelemetryModal');
     const isModalOpen = modal && modal.classList.contains('open');
 
     if (document.hidden) {
@@ -4961,7 +4963,7 @@ window.addEventListener('DOMContentLoaded', async () => {
       }
     } else {
       scheduleCustomSelectRefresh();
-      if (document.getElementById('skeenTab').classList.contains('active')) {
+      if ($('skeenTab').classList.contains('active')) {
         fetchServiceStatus().finally(startPolling);
       }
       if (isModalOpen && serviceState.isServerConnected) {
@@ -4978,10 +4980,10 @@ window.addEventListener('DOMContentLoaded', async () => {
 
 function startPolling() {
   if (document.hidden || !getBaseUrl() ||
-    !document.getElementById('skeenTab')?.classList.contains('active')) return;
+    !$('skeenTab')?.classList.contains('active')) return;
   if (serviceState.pollingTimer) clearInterval(serviceState.pollingTimer);
   serviceState.pollingTimer = setInterval(() => {
-    if (document.hidden || !document.getElementById('skeenTab').classList.contains('active')) {
+    if (document.hidden || !$('skeenTab').classList.contains('active')) {
       return;
     }
     fetchServiceStatus();
@@ -4989,7 +4991,7 @@ function startPolling() {
 }
 
 function togglePasswordVisibility(inputId, btnElement) {
-  const input = document.getElementById(inputId);
+  const input = $(inputId);
   if (!input || !btnElement) return;
 
   const isPassword = input.type === 'password';
@@ -5034,7 +5036,7 @@ function closeConnModal() {
 }
 
 function renderConnList() {
-  const listEl = document.getElementById('connList');
+  const listEl = $('connList');
   listEl.innerHTML = '';
   if (connectionState.connections.length === 0) {
     const emptyMessage = document.createElement('div');
@@ -5097,11 +5099,11 @@ function renderConnList() {
     const editButton = document.createElement('button');
     editButton.type = 'button';
     editButton.className = 'icon-btn-sm secondary';
-    const isEditing = Number.parseInt(document.getElementById('editIndex').value, 10) === index;
+    const isEditing = Number.parseInt($('editIndex').value, 10) === index;
     editButton.title = t(isEditing ? 'btnCancelEdit' : 'btnEdit');
     editButton.appendChild(renderIcon(isEditing ? 'x' : 'edit'));
     editButton.addEventListener('click', () => {
-      if (Number.parseInt(document.getElementById('editIndex').value, 10) === index) {
+      if (Number.parseInt($('editIndex').value, 10) === index) {
         clearConnForm();
         renderConnList();
       } else {
@@ -5128,10 +5130,10 @@ function renderConnList() {
 async function saveConnection() {
   if (connectionState.saveInProgress) return;
   const hadActiveConnection = Boolean(getBaseUrl());
-  const name = document.getElementById('connName').value.trim();
-  const url = document.getElementById('connUrl').value.trim().replace(/\/$/, '');
-  const apiKey = document.getElementById('connKey').value.trim();
-  const editIndex = parseInt(document.getElementById('editIndex').value, 10);
+  const name = $('connName').value.trim();
+  const url = $('connUrl').value.trim().replace(/\/$/, '');
+  const apiKey = $('connKey').value.trim();
+  const editIndex = parseInt($('editIndex').value, 10);
 
   if (!url) {
     showAlertModal(t('alertNoUrl'));
@@ -5175,8 +5177,7 @@ async function saveConnection() {
   } else {
     connectionState.connections[editIndex] = newConn;
   }
-  prefSet('keen_connections', JSON.stringify(connectionState.connections));
-  prefSet('keen_active_index', connectionState.activeIndex);
+  persistConnections();
   if (previousUrl && previousUrl !== url) connectionState.pingStatus.delete(previousUrl);
   clearConnForm();
   renderConnList();
@@ -5184,18 +5185,18 @@ async function saveConnection() {
   restartConnectionPingPolling();
   fetchServiceStatus();
   updateServiceFrameUrl();
-  if (!hadActiveConnection && document.getElementById('configsTab').classList.contains('active')) {
+  if (!hadActiveConnection && $('configsTab').classList.contains('active')) {
     loadFileList({ refresh: true });
   }
 }
 
 function editConnection(index) {
   const conn = connectionState.connections[index];
-  document.getElementById('connName').value = conn.name;
-  document.getElementById('connUrl').value = conn.url;
-  document.getElementById('connKey').value = conn.apiKey || '';
-  document.getElementById('editIndex').value = index;
-  document.getElementById('formTitle').textContent = t('formTitleEdit');
+  $('connName').value = conn.name;
+  $('connUrl').value = conn.url;
+  $('connKey').value = conn.apiKey || '';
+  $('editIndex').value = index;
+  $('formTitle').textContent = t('formTitleEdit');
   renderConnList();
 }
 
@@ -5205,8 +5206,7 @@ function deleteConnection(index) {
     if (connectionState.activeIndex >= connectionState.connections.length) {
       connectionState.activeIndex = Math.max(0, connectionState.connections.length - 1);
     }
-    prefSet('keen_connections', JSON.stringify(connectionState.connections));
-    prefSet('keen_active_index', connectionState.activeIndex);
+    persistConnections();
     connectionState.pingStatus.clear();
     clearConnForm();
     renderConnList();
@@ -5217,7 +5217,7 @@ function deleteConnection(index) {
 }
 
 function clearConnForm() {
-  const connUrl = document.getElementById('connUrl');
+  const connUrl = $('connUrl');
   const hostname = window.location.hostname.toLowerCase();
 
   const isLocal = /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
@@ -5231,19 +5231,19 @@ function clearConnForm() {
   }else{
     connUrl.value = ""
   }
-  document.getElementById('connName').value = '';
-  document.getElementById('connKey').value = '';
-  const connKeyInput = document.getElementById('connKey');
+  $('connName').value = '';
+  $('connKey').value = '';
+  const connKeyInput = $('connKey');
   if (connKeyInput && connKeyInput.type !== 'password') {
     const btn = connKeyInput.parentNode.querySelector('.password-toggle-btn');
     if (btn) togglePasswordVisibility('connKey', btn);
   }
-  document.getElementById('editIndex').value = '-1';
-  document.getElementById('formTitle').textContent = t('formTitleAdd');
+  $('editIndex').value = '-1';
+  $('formTitle').textContent = t('formTitleAdd');
 }
 
 function updateConnectionPingPolling() {
-  const modal = document.getElementById('connModal');
+  const modal = $('connModal');
   const shouldPoll = connectionState.connections.length > 0 && modal?.classList.contains('open') && !document.hidden;
   if (!shouldPoll) {
     if (connectionState.pingTimer !== null) {
@@ -5266,7 +5266,7 @@ function updateConnectionPingPolling() {
 async function pingConnectionsSequentially(runId) {
   try {
     for (const conn of [...connectionState.connections]) {
-      const modal = document.getElementById('connModal');
+      const modal = $('connModal');
       if (runId !== connectionState.pingRunId || document.hidden ||
         !modal?.classList.contains('open')) return;
 
@@ -5364,9 +5364,19 @@ function executeChangeConnection(nextIndex) {
   showStatus('jsonStatus', t('statusSwitchedTo') + (getActiveConnection().name || getActiveConnection().url));
   fetchServiceStatus();
   updateServiceFrameUrl();
-  if (document.getElementById('configsTab').classList.contains('active')) {
+  if ($('configsTab').classList.contains('active')) {
     loadFileList({ refresh: true });
   }
+}
+
+async function apiError(res) {
+  const err = await res.json().catch(() => ({ error: res.statusText }));
+  return new Error(err.error || `Error ${res.status}`);
+}
+
+function persistConnections() {
+  prefSet('keen_connections', JSON.stringify(connectionState.connections));
+  prefSet('keen_active_index', connectionState.activeIndex);
 }
 
 function getHeaders() {
@@ -5410,7 +5420,7 @@ function switchTab(tabId, btn, save = true) {
 function executeSwitchTab(tabId, btn, save) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-  document.getElementById(tabId).classList.add('active');
+  $(tabId).classList.add('active');
   btn.classList.add('active');
   updateTabIndicator(save);
   if (save) prefSet('keen_active_tab', tabId);
@@ -5471,7 +5481,7 @@ function ensureServicesSelectorInitialized() {
 
 async function initServicesSelector() {
   servicesSelectorUserChanged = false;
-  const selectElement = document.getElementById("serviceSelect");
+  const selectElement = $("serviceSelect");
   if (!selectElement) return;
 
   selectElement.innerHTML = "";
@@ -5563,7 +5573,7 @@ async function initServicesSelector() {
 }
 function handleServiceSelectChange() {
   servicesSelectorUserChanged = true;
-  const selectElement = document.getElementById("serviceSelect");
+  const selectElement = $("serviceSelect");
   if (!selectElement) return;
   const selectedUrl = selectElement.value;
   prefSet("keen_service_url", selectedUrl);
@@ -5573,11 +5583,11 @@ function handleServiceSelectChange() {
 function updateServiceFrameUrl(isSwitchTab = false) {
   if (!servicesSelectorInitialized) return;
 
-  const iframe = document.getElementById('serviceFrame');
-  const helpContainer = document.getElementById('helpContainer');
+  const iframe = $('serviceFrame');
+  const helpContainer = $('helpContainer');
   if (!iframe || !helpContainer || isSwitchTab) return;
 
-  const selectElement = document.getElementById('serviceSelect');
+  const selectElement = $('serviceSelect');
   const targetUrl = selectElement && selectElement.value ? selectElement.value : "help";
 
   if (targetUrl === "help") {
@@ -5596,9 +5606,9 @@ function updateServiceFrameUrl(isSwitchTab = false) {
 }
 
 function toggleServiceFullscreen() {
-  const serviceCard = document.getElementById('serviceCard');
-  const svg = document.getElementById('serviceFullscreenSvg');
-  const btn = document.getElementById('serviceFullscreenBtn');
+  const serviceCard = $('serviceCard');
+  const svg = $('serviceFullscreenSvg');
+  const btn = $('serviceFullscreenBtn');
 
   serviceCard.classList.toggle('fullscreen-mode');
   const isFull = serviceCard.classList.contains('fullscreen-mode');
@@ -5615,8 +5625,8 @@ function toggleServiceFullscreen() {
 }
 
 function toggleServiceDrawer() {
-  const panel = document.getElementById('serviceDropdownPanel');
-  const arrow = document.getElementById('serviceDrawerArrowSvg');
+  const panel = $('serviceDropdownPanel');
+  const arrow = $('serviceDrawerArrowSvg');
   if (!panel || !arrow) return;
 
   const isHidden = panel.style.display === 'none' || panel.style.display === '';
@@ -5630,14 +5640,14 @@ function toggleServiceDrawer() {
 }
 
 function closeServiceDrawer() {
-  const panel = document.getElementById('serviceDropdownPanel');
-  const arrow = document.getElementById('serviceDrawerArrowSvg');
+  const panel = $('serviceDropdownPanel');
+  const arrow = $('serviceDrawerArrowSvg');
   if (panel) panel.style.display = 'none';
   if (arrow) arrow.style.transform = 'rotate(0deg)';
   closeCustomSelectById('serviceSelect');
 }
 
-const serviceContainer = document.getElementById('serviceDrawerContainer');
+const serviceContainer = $('serviceDrawerContainer');
 if (serviceContainer) {
   serviceContainer.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -5648,10 +5658,10 @@ if (serviceContainer) {
 }
 
 document.addEventListener('click', (event) => {
-  const servicesTab = document.getElementById('servicesTab');
+  const servicesTab = $('servicesTab');
   if (!servicesTab || !servicesTab.classList.contains('active')) return;
 
-  const panel = document.getElementById('serviceDropdownPanel');
+  const panel = $('serviceDropdownPanel');
   if (!panel || panel.style.display !== 'flex') return;
 
   const customMenu = event.target.closest?.('.sk-select-menu');
@@ -5661,10 +5671,10 @@ document.addEventListener('click', (event) => {
 });
 
 window.addEventListener('blur', () => {
-  const servicesTab = document.getElementById('servicesTab');
+  const servicesTab = $('servicesTab');
   if (!servicesTab || !servicesTab.classList.contains('active')) return;
 
-  const panel = document.getElementById('serviceDropdownPanel');
+  const panel = $('serviceDropdownPanel');
   if (panel && panel.style.display === 'flex') {
     setTimeout(() => {
       if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
@@ -5707,7 +5717,7 @@ function switchModalTab(paneId, btn) {
   }
   document.querySelectorAll('.modal-tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.modal-tab-btn').forEach(el => el.classList.remove('active'));
-  document.getElementById(paneId).classList.add('active');
+  $(paneId).classList.add('active');
   btn.classList.add('active');
 }
 
@@ -5715,7 +5725,7 @@ function switchModalTab(paneId, btn) {
    Modals & Notifications Helper
    ========================================================================== */
 function showConfirmModal(message, onConfirm, onCancel) {
-  document.getElementById('confirmText').textContent = message;
+  $('confirmText').textContent = message;
   setModalState('confirmModal', true);
   modalState.currentConfirmCallback = onConfirm || null;
   modalState.currentCancelCallback = onCancel || null;
@@ -5730,7 +5740,7 @@ function resolveConfirm(result) {
 }
 
 function showAlertModal(message, callback) {
-  document.getElementById('alertText').textContent = message;
+  $('alertText').textContent = message;
   setModalState('alertModal', true);
   modalState.currentAlertCallback = callback || null;
 }
@@ -5742,12 +5752,16 @@ function closeAlertModal() {
 }
 
 function showStatus(elementId, message, isError = false) {
-  const el = document.getElementById(elementId);
+  const el = $(elementId);
   el.textContent = message;
   el.className = 'status ' + (isError ? 'error' : 'success');
   el.style.display = 'block';
   if (noticeState.statusTimeout) clearTimeout(noticeState.statusTimeout);
   noticeState.statusTimeout = setTimeout(() => { el.style.display = 'none'; }, 3000);
+}
+
+function showJsonError(message, prefixKey = 'errorPrefix') {
+  showStatus('jsonStatus', `${t(prefixKey)}${message}`, true);
 }
 
 /* ==========================================================================
@@ -5808,8 +5822,8 @@ function getGradientColor(percent) {
 }
 
 function updateProgressBar(barId, valId, used, total, isPercentage = false, unitStr = "MB") {
-  const bar = document.getElementById(barId);
-  const val = document.getElementById(valId);
+  const bar = $(barId);
+  const val = $(valId);
 
   let pct = 0;
   if (isPercentage) {
@@ -5850,7 +5864,7 @@ function stopTelemetryPolling() {
 }
 
 async function fetchSystemTelemetryData() {
-  const modal = document.getElementById('sysTelemetryModal');
+  const modal = $('sysTelemetryModal');
   const isModalOpen = modal && modal.classList.contains('open');
 
   if (document.hidden || !isModalOpen) {
@@ -5874,14 +5888,14 @@ async function fetchSystemTelemetryData() {
     const data = await res.json();
 
     serviceState.isServerConnected = true;
-    const telBtn = document.getElementById('sysTelemetryBtn');
+    const telBtn = $('sysTelemetryBtn');
     if (telBtn) telBtn.disabled = false;
 
     // Device model, uptime and LoadAvg update
-    document.getElementById('telDeviceModel').textContent = data.device || "Unknown";
-    document.getElementById('telUptimeVal').textContent = formatUptime(data.uptime);
+    $('telDeviceModel').textContent = data.device || "Unknown";
+    $('telUptimeVal').textContent = formatUptime(data.uptime);
     const loadArr = Array.isArray(data.loadavg) ? data.loadavg : [0, 0, 0];
-    document.getElementById('telLoadAvgVal').textContent = `${loadArr[0] || 0}% / ${loadArr[1] || 0}% / ${loadArr[2] || 0}%`;
+    $('telLoadAvgVal').textContent = `${loadArr[0] || 0}% / ${loadArr[1] || 0}% / ${loadArr[2] || 0}%`;
 
     const memUsedMb = kbToMb(data.mem_used);
     const memTotalMb = kbToMb(data.mem_total);
@@ -5890,7 +5904,7 @@ async function fetchSystemTelemetryData() {
     const optUsedMb = kbToMb(data.opt_used);
     const optTotalMb = kbToMb(data.opt_total);
 
-    const swapItemEl = document.getElementById('swapMetricItem');
+    const swapItemEl = $('swapMetricItem');
     if (swapItemEl) {
       if (!swapTotalMb || swapTotalMb <= 0) {
         swapItemEl.style.display = 'none';
@@ -5904,15 +5918,15 @@ async function fetchSystemTelemetryData() {
     updateProgressBar('telMemBar', 'telMemVal', memUsedMb, memTotalMb, false, "MB");
     updateProgressBar('telOptBar', 'telOptVal', optUsedMb, optTotalMb, false, "MB");
 
-    document.getElementById('telCpuTemp').textContent = (data.cpu_temp || 0) + "°C";
-    document.getElementById('telNetIface').textContent = data.def_iface || "br0";
-    document.getElementById('telRxSpeed').textContent = formatBytesOrSpeed(data.rx_speed);
-    document.getElementById('telTxSpeed').textContent = formatBytesOrSpeed(data.tx_speed);
-    document.getElementById('telConnCount').textContent = data.conn_cnt || 0;
+    $('telCpuTemp').textContent = (data.cpu_temp || 0) + "°C";
+    $('telNetIface').textContent = data.def_iface || "br0";
+    $('telRxSpeed').textContent = formatBytesOrSpeed(data.rx_speed);
+    $('telTxSpeed').textContent = formatBytesOrSpeed(data.tx_speed);
+    $('telConnCount').textContent = data.conn_cnt || 0;
 
   } catch (e) {
     serviceState.isServerConnected = false;
-    const telBtn = document.getElementById('sysTelemetryBtn');
+    const telBtn = $('sysTelemetryBtn');
     if (telBtn) telBtn.disabled = true;
 
     if (modal && modal.classList.contains('open')) {
@@ -5959,10 +5973,10 @@ function syncFormToText() {
   try {
     formData = collectFormData();
   } catch (error) {
-    showStatus('jsonStatus', `${t('errorPrefix')}${error.message}`, true);
+    showJsonError(error.message);
     return;
   }
-  const textArea = document.getElementById('jsonEditor');
+  const textArea = $('jsonEditor');
   textArea.value = JSON.stringify(formData, null, 2);
   editorState.cachedLines = textArea.value.split('\n');
   updateLineNumbers();
@@ -5976,16 +5990,16 @@ function syncFormToText() {
 }
 
 function switchEditorMode(mode) {
-  const fileSelect = document.getElementById('configFileSelect');
+  const fileSelect = $('configFileSelect');
   if (fileSelect.value !== 'skeen') return;
   if (mode === 'text' && editorState.editorMode === 'text' && editorFolds.size > 0) return;
 
-  const formContainer = document.getElementById('formEditorContainer');
-  const editorWrapper = document.getElementById('editorWrapper');
-  const btnForm = document.getElementById('btnModeForm');
-  const btnText = document.getElementById('btnModeText');
-  const textArea = document.getElementById('jsonEditor');
-  const formatBtn = document.getElementById('formatBtn');
+  const formContainer = $('formEditorContainer');
+  const editorWrapper = $('editorWrapper');
+  const btnForm = $('btnModeForm');
+  const btnText = $('btnModeText');
+  const textArea = $('jsonEditor');
+  const formatBtn = $('formatBtn');
 
   if (mode === 'form' && editorFolds.size > 0) {
     try {
@@ -6207,7 +6221,7 @@ function renderUpdatesAccordion(data) {
 }
 
 function renderFormFields(data) {
-  const container = document.getElementById('formEditorContainer');
+  const container = $('formEditorContainer');
   formState.arrays.apiCors = Array.isArray(data.services?.api?.cors_origin) ? [...data.services.api.cors_origin] : [];
   formState.arrays.fakeipClients = Array.isArray(data.firewall?.intercept?.fakeip?.clients) ? [...data.firewall.intercept.fakeip.clients] : [];
   formState.arrays.excludePorts = Array.isArray(data.firewall?.exclude?.port) ? [...data.firewall.exclude.port] : [];
@@ -6237,20 +6251,20 @@ function renderFormFields(data) {
    Array Editor Modal Operations
    ========================================================================== */
 function openArrayModal(displayInputId, titleText, targetArrayRef, validationType = 'text') {
-  document.getElementById('arrayModalTitle').textContent = titleText;
+  $('arrayModalTitle').textContent = titleText;
   formState.arrayEditor.target = targetArrayRef;
   formState.arrayEditor.displayInputId = displayInputId;
   formState.arrayEditor.validationType = validationType;
 
   renderArrayModalItems();
-  const input = document.getElementById('arrayModalNewItemInput');
+  const input = $('arrayModalNewItemInput');
   input.value = '';
   input.classList.remove('invalid-input');
   setModalState('arrayEditModal', true);
 }
 
 function renderArrayModalItems() {
-  const listEl = document.getElementById('arrayModalItemsList');
+  const listEl = $('arrayModalItemsList');
   listEl.innerHTML = '';
   if (!formState.arrayEditor.target || formState.arrayEditor.target.length === 0) {
     listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.82rem; padding: 6px;">${t('emptyList')}</div>`;
@@ -6282,7 +6296,7 @@ function validateArrayItemValue(val, type) {
 }
 
 function addArrayModalItem() {
-  const input = document.getElementById('arrayModalNewItemInput');
+  const input = $('arrayModalNewItemInput');
   const val = input.value.trim();
   if (!val) return;
 
@@ -6304,7 +6318,7 @@ function removeArrayModalItem(idx) {
 
 function saveArrayModal() {
   if (formState.arrayEditor.displayInputId) {
-    document.getElementById(formState.arrayEditor.displayInputId).value = formState.arrayEditor.target.join(', ');
+    $(formState.arrayEditor.displayInputId).value = formState.arrayEditor.target.join(', ');
   }
   setModalState('arrayEditModal', false);
   formState.arrayEditor.target = null;
@@ -6320,67 +6334,67 @@ function closeArrayModal() {
 
 function collectFormData() {
   if (editorState.editorMode === 'text') {
-    return JSON.parse(document.getElementById('jsonEditor').value);
+    return JSON.parse($('jsonEditor').value);
   }
 
   let result = JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA));
 
   try {
-    result.auto_start.enabled = document.getElementById('f_auto_start_enabled')?.checked ? 1 : 0;
+    result.auto_start.enabled = $('f_auto_start_enabled')?.checked ? 1 : 0;
 
-    result.policy.enabled = document.getElementById('f_policy_enabled')?.checked ? 1 : 0;
-    result.policy.segment = (document.getElementById('f_policy_segment')?.value || '').trim();
+    result.policy.enabled = $('f_policy_enabled')?.checked ? 1 : 0;
+    result.policy.segment = ($('f_policy_segment')?.value || '').trim();
 
-    result.network.ipv6 = document.getElementById('f_network_ipv6')?.checked ? 1 : 0;
-    result.network.tuning = document.getElementById('f_network_tuning')?.checked ? 1 : 0;
+    result.network.ipv6 = $('f_network_ipv6')?.checked ? 1 : 0;
+    result.network.tuning = $('f_network_tuning')?.checked ? 1 : 0;
 
     if (!result.services) result.services = {};
     result.services.api = {
-      port: parseInt(document.getElementById('f_services_api_port')?.value) || 5000,
-      secret: (document.getElementById('f_services_api_secret')?.value || '').trim(),
+      port: parseInt($('f_services_api_port')?.value) || 5000,
+      secret: ($('f_services_api_secret')?.value || '').trim(),
       cors_origin: [...formState.arrays.apiCors],
-      dashboard: document.getElementById('f_services_api_dashboard')?.checked ? 1 : 0,
-      auto_start: document.getElementById('f_services_api_autostart')?.checked ? 1 : 0
+      dashboard: $('f_services_api_dashboard')?.checked ? 1 : 0,
+      auto_start: $('f_services_api_autostart')?.checked ? 1 : 0
     };
     result.services.proxy = {
-      enabled: document.getElementById('f_services_proxy_enabled')?.checked ? 1 : 0,
-      port: (document.getElementById('f_services_proxy_port')?.value || '').trim(),
-      user: (document.getElementById('f_services_proxy_user')?.value || '').trim(),
-      pass: (document.getElementById('f_services_proxy_pass')?.value || '').trim()
+      enabled: $('f_services_proxy_enabled')?.checked ? 1 : 0,
+      port: ($('f_services_proxy_port')?.value || '').trim(),
+      user: ($('f_services_proxy_user')?.value || '').trim(),
+      pass: ($('f_services_proxy_pass')?.value || '').trim()
     };
 
-    result.singbox.config.use_dir = document.getElementById('f_singbox_config_use_dir')?.checked ? 1 : 0;
-    result.singbox.config.url = (document.getElementById('f_singbox_config_url')?.value || '').trim();
-    result.singbox.config.split = document.getElementById('f_singbox_config_split')?.checked ? 1 : 0;
-    result.singbox.api.url = (document.getElementById('f_singbox_api_url')?.value || '').trim();
-    result.singbox.api.secret = (document.getElementById('f_singbox_api_secret')?.value || '').trim();
+    result.singbox.config.use_dir = $('f_singbox_config_use_dir')?.checked ? 1 : 0;
+    result.singbox.config.url = ($('f_singbox_config_url')?.value || '').trim();
+    result.singbox.config.split = $('f_singbox_config_split')?.checked ? 1 : 0;
+    result.singbox.api.url = ($('f_singbox_api_url')?.value || '').trim();
+    result.singbox.api.secret = ($('f_singbox_api_secret')?.value || '').trim();
 
-    result.singbox.external.enabled = document.getElementById('f_singbox_ext_enabled')?.checked ? 1 : 0;
-    result.singbox.external.path = (document.getElementById('f_singbox_ext_path')?.value || '').trim();
-    result.singbox.external.config.use_dir = document.getElementById('f_singbox_ext_cfg_use_dir')?.checked ? 1 : 0;
-    result.singbox.external.config.url = (document.getElementById('f_singbox_ext_cfg_url')?.value || '').trim();
-    result.singbox.external.config.split = document.getElementById('f_singbox_ext_cfg_split')?.checked ? 1 : 0;
-    result.singbox.external.api.url = (document.getElementById('f_singbox_ext_api_url')?.value || '').trim();
-    result.singbox.external.api.secret = (document.getElementById('f_singbox_ext_api_secret')?.value || '').trim();
+    result.singbox.external.enabled = $('f_singbox_ext_enabled')?.checked ? 1 : 0;
+    result.singbox.external.path = ($('f_singbox_ext_path')?.value || '').trim();
+    result.singbox.external.config.use_dir = $('f_singbox_ext_cfg_use_dir')?.checked ? 1 : 0;
+    result.singbox.external.config.url = ($('f_singbox_ext_cfg_url')?.value || '').trim();
+    result.singbox.external.config.split = $('f_singbox_ext_cfg_split')?.checked ? 1 : 0;
+    result.singbox.external.api.url = ($('f_singbox_ext_api_url')?.value || '').trim();
+    result.singbox.external.api.secret = ($('f_singbox_ext_api_secret')?.value || '').trim();
 
-    result.firewall.intercept.dns = document.getElementById('f_firewall_intercept_dns')?.checked ? 1 : 0;
-    result.firewall.intercept.fakeip.enabled = document.getElementById('f_firewall_fakeip_enabled')?.checked ? 1 : 0;
+    result.firewall.intercept.dns = $('f_firewall_intercept_dns')?.checked ? 1 : 0;
+    result.firewall.intercept.fakeip.enabled = $('f_firewall_fakeip_enabled')?.checked ? 1 : 0;
     result.firewall.intercept.fakeip.clients = [...formState.arrays.fakeipClients];
 
     result.firewall.exclude.port = formState.arrays.excludePorts.map(p => isNaN(p) ? p : Number(p));
     result.firewall.exclude.ipv4_cidr = [...formState.arrays.excludeV4];
     result.firewall.exclude.ipv6_cidr = [...formState.arrays.excludeV6];
 
-    result.firewall.redirect_dns.enabled = document.getElementById('f_firewall_redirect_dns_enabled')?.checked ? 1 : 0;
-    result.firewall.redirect_dns.to_port = (document.getElementById('f_firewall_redirect_dns_port')?.value || '').trim();
-    result.firewall.redirect_dns.use_policy = document.getElementById('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
-    result.firewall.proxy_router = document.getElementById('f_firewall_proxy_router')?.checked ? 1 : 0;
+    result.firewall.redirect_dns.enabled = $('f_firewall_redirect_dns_enabled')?.checked ? 1 : 0;
+    result.firewall.redirect_dns.to_port = ($('f_firewall_redirect_dns_port')?.value || '').trim();
+    result.firewall.redirect_dns.use_policy = $('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
+    result.firewall.proxy_router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
 
-    result.update.singbox.enabled = document.getElementById('f_update_singbox_enabled')?.checked ? 1 : 0;
-    result.update.singbox.channel = document.getElementById('f_update_singbox_channel')?.value || 'official';
-    result.update.singbox.beta = document.getElementById('f_update_singbox_beta')?.checked ? 1 : 0;
-    result.update.skeen.enabled = document.getElementById('f_update_skeen_enabled')?.checked ? 1 : 0;
-    result.update.skeen.api = document.getElementById('f_update_skeen_api')?.checked ? 1 : 0;
+    result.update.singbox.enabled = $('f_update_singbox_enabled')?.checked ? 1 : 0;
+    result.update.singbox.channel = $('f_update_singbox_channel')?.value || 'official';
+    result.update.singbox.beta = $('f_update_singbox_beta')?.checked ? 1 : 0;
+    result.update.skeen.enabled = $('f_update_skeen_enabled')?.checked ? 1 : 0;
+    result.update.skeen.api = $('f_update_skeen_api')?.checked ? 1 : 0;
   } catch (err) {
     console.error('Error collecting form data:', err);
     throw err;
@@ -6402,7 +6416,7 @@ function validateWholeForm() {
 function showHelp(key) {
   const item = helpTexts[key];
   const text = item ? (item[languageState.currentLang] || item['en'] || item['ru']) : 'No info :-(';
-  document.getElementById('tooltipModalText').textContent = text;
+  $('tooltipModalText').textContent = text;
   setModalState('tooltipModal', true);
 }
 
@@ -6411,10 +6425,10 @@ function closeTooltipModal() {
 }
 
 function hasUnsavedChanges() {
-  const editor = document.getElementById('jsonEditor');
+  const editor = $('jsonEditor');
   if (!editorState.originalFileContent) return false;
 
-  const fileSelect = document.getElementById('configFileSelect');
+  const fileSelect = $('configFileSelect');
   const fileKey = fileSelect ? fileSelect.value : '';
   const fileName = fileSelect && fileSelect.options[fileSelect.selectedIndex] ? fileSelect.options[fileSelect.selectedIndex].text : '';
   const isTextFile = fileName.endsWith('.list') || fileName.endsWith('.txt');
@@ -6454,9 +6468,9 @@ window.addEventListener('beforeunload', (e) => {
    Fullscreen & Theme Handling
    ========================================================================== */
 function toggleFullscreen() {
-  const editorWrapper = document.getElementById('editorWrapper');
-  const svg = document.getElementById('fullscreenSvg');
-  const btn = document.getElementById('fullscreenBtn');
+  const editorWrapper = $('editorWrapper');
+  const svg = $('fullscreenSvg');
+  const btn = $('fullscreenBtn');
 
   editorWrapper.classList.toggle('fullscreen-mode');
   const isFull = editorWrapper.classList.contains('fullscreen-mode');
@@ -6484,7 +6498,7 @@ function applyTheme(mode) {
   applyAccentInk();
 
   ['auto', 'light', 'dark'].forEach(m => {
-    const btn = document.getElementById(`themeBtn${m.charAt(0).toUpperCase() + m.slice(1)}`);
+    const btn = $(`themeBtn${m.charAt(0).toUpperCase() + m.slice(1)}`);
     if (btn) btn.classList.toggle('active', m === mode);
   });
 }
@@ -6510,7 +6524,7 @@ const THEME_PRESET_COLORS = {
 };
 
 function renderThemeDropdown(currentAccent = 'default') {
-  const container = document.getElementById('themeColorDropdown');
+  const container = $('themeColorDropdown');
   if (!container) return;
 
   container.innerHTML = '';
@@ -6557,7 +6571,7 @@ function renderThemeDropdown(currentAccent = 'default') {
     colorInput.value = currentAccent;
   }
 
-  colorInput.setAttribute('onchange', "setThemeAccent(this.value, document.getElementById('customColorPickerOpt'))");
+  colorInput.setAttribute('onchange', "document.getElementById('customColorPickerOpt'))");
   colorInput.setAttribute('onclick', 'event.stopPropagation()');
 
   customOpt.appendChild(colorInput);
@@ -6648,8 +6662,8 @@ function applyAccentInk() {
 
 function applyThemeAccent(color) {
   const root = document.documentElement;
-  const dot = document.getElementById('themeTriggerDot');
-  const label = document.getElementById('themeTriggerLabel');
+  const dot = $('themeTriggerDot');
+  const label = $('themeTriggerLabel');
 
   const preset = THEME_PRESET_COLORS[color];
 
@@ -6699,7 +6713,7 @@ function applyThemeAccent(color) {
     const presetBtn = [...opts].find(opt => opt.getAttribute('onclick')?.includes(color));
     if (presetBtn) presetBtn.classList.add('active');
   } else {
-    document.getElementById('customColorPickerOpt')?.classList.add('active');
+    $('customColorPickerOpt')?.classList.add('active');
   }
 }
 
@@ -6712,12 +6726,12 @@ function setThemeAccent(color, element) {
 
 function toggleThemeColorDropdown(event) {
   if (event) event.stopPropagation();
-  const dropdown = document.getElementById('themeColorDropdown');
+  const dropdown = $('themeColorDropdown');
   if (dropdown) dropdown.classList.toggle('open');
 }
 
 function closeThemeColorDropdown() {
-  const dropdown = document.getElementById('themeColorDropdown');
+  const dropdown = $('themeColorDropdown');
   if (dropdown) dropdown.classList.remove('open');
 }
 
@@ -6748,9 +6762,9 @@ function resolveLanguage(langSetting) {
 function changeLanguage(langSetting) {
   prefSet('keen_lang_setting', langSetting);
   languageState.currentLang = resolveLanguage(langSetting);
-  document.getElementById('langSelect').value = langSetting;
+  $('langSelect').value = langSetting;
   refreshCustomSelects(
-    document.getElementById('langSelect')
+    $('langSelect')
   );
   applyLanguage();
   updateLineNumbers();
@@ -6763,7 +6777,7 @@ function changeLanguage(langSetting) {
     try {
       renderFormFields(collectFormData());
     } catch (error) {
-      showStatus('jsonStatus', `${t('errorPrefix')}${error.message}`, true);
+      showJsonError(error.message);
     }
   }
 }
@@ -6798,7 +6812,7 @@ function applyLanguage() {
 async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
-  const select = document.getElementById('configFileSelect');
+  const select = $('configFileSelect');
   const prevSelected = select.value;
   const wasSelectDisabled = select.disabled;
 
@@ -6847,7 +6861,7 @@ async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
       select.innerHTML = `<option value="">${t('errorLoadList')}</option>`;
       refreshCustomSelects(select);
     }
-    showStatus('jsonStatus', `${t('errorPrefix')}${e.message}`, true);
+    showJsonError(e.message);
     if (reloadConfig) togglePreloader(false);
   } finally {
     select.disabled = wasSelectDisabled;
@@ -6856,7 +6870,7 @@ async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
 }
 
 function handleFileSelectChange() {
-  const select = document.getElementById('configFileSelect');
+  const select = $('configFileSelect');
   const newFile = select.value;
 
   if (hasUnsavedChanges()) {
@@ -6889,7 +6903,7 @@ async function loadConfigFile() {
 async function executeLoadConfigFile() {
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
-  const fileSelect = document.getElementById('configFileSelect');
+  const fileSelect = $('configFileSelect');
   const fileKey = fileSelect.value;
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
 
@@ -6902,12 +6916,9 @@ async function executeLoadConfigFile() {
       method: 'GET',
       headers: getHeaders()
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(err.error || `Error ${res.status}`);
-    }
+    if (!res.ok) throw await apiError(res);
     const data = await res.json();
-    const editor = document.getElementById('jsonEditor');
+    const editor = $('jsonEditor');
 
     editorFolds.clear();
     editor.value = typeof data.content === 'string' ? data.content : JSON.stringify(data.content, null, 2);
@@ -6922,23 +6933,23 @@ async function executeLoadConfigFile() {
       } catch (e) {
         editorState.baselineParsedJson = null;
       }
-      document.getElementById('editorModeBar').style.display = 'flex';
+      $('editorModeBar').style.display = 'flex';
       switchEditorMode(editorState.editorMode);
     } else {
       editorState.baselineParsedJson = null;
-      document.getElementById('editorModeBar').style.display = 'none';
-      document.getElementById('formEditorContainer').style.display = 'none';
-      document.getElementById('editorWrapper').style.display = 'flex';
+      $('editorModeBar').style.display = 'none';
+      $('formEditorContainer').style.display = 'none';
+      $('editorWrapper').style.display = 'flex';
       editorState.editorMode = 'text';
-      document.getElementById('btnModeText').classList.add('active');
-      document.getElementById('btnModeForm').classList.remove('active');
-      document.getElementById('formatBtn').style.display = fileKey === 'pure_cidr' ? 'none' : '';
+      $('btnModeText').classList.add('active');
+      $('btnModeForm').classList.remove('active');
+      $('formatBtn').style.display = fileKey === 'pure_cidr' ? 'none' : '';
     }
 
     editorState.loadedConnectionKey = getConfigConnectionKey();
     showStatus('jsonStatus', t('statusLoaded'));
   } catch (e) {
-    showStatus('jsonStatus', `${t('errorPrefix')}${e.message}`, true);
+    showJsonError(e.message);
   } finally {
     togglePreloader(false);
   }
@@ -6952,8 +6963,8 @@ async function saveConfigFile() {
 
   if (editorState.editorMode === 'form' && !validateWholeForm()) return;
 
-  const editor = document.getElementById('jsonEditor');
-  const fileSelect = document.getElementById('configFileSelect');
+  const editor = $('jsonEditor');
+  const fileSelect = $('configFileSelect');
   const fileKey = fileSelect.value;
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
   const isTextFile = fileName.endsWith('.list') || fileName.endsWith('.txt');
@@ -6973,14 +6984,14 @@ async function saveConfigFile() {
     try {
       contentToSend = collectFormData();
     } catch (error) {
-      showStatus('jsonStatus', `${t('errorPrefix')}${error.message}`, true);
+      showJsonError(error.message);
       return;
     }
   } else {
     try {
       contentToSend = isTextFile ? editorText : JSON.parse(editorText);
     } catch (e) {
-      showStatus('jsonStatus', `${t('jsonErrorPrefix')}${e.message}`, true);
+      showJsonError(e.message, 'jsonErrorPrefix');
       return;
     }
   }
@@ -6994,10 +7005,7 @@ async function saveConfigFile() {
       headers: getHeaders(),
       body: JSON.stringify({ name: fileKey, content: contentToSend })
     });
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(err.error || `Error ${res.status}`);
-    }
+    if (!res.ok) throw await apiError(res);
 
     if (fileKey === 'skeen' && editorState.editorMode === 'form') {
       editor.value = JSON.stringify(contentToSend, null, 2);
@@ -7014,19 +7022,19 @@ async function saveConfigFile() {
       await loadFileList({ reloadConfig: false, refresh: true });
     }
   } catch (e) {
-    showStatus('jsonStatus', `${t('errorPrefix')}${e.message}`, true);
+    showJsonError(e.message);
   }
 }
 
 function formatJsonEditor() {
-  const fileSelect = document.getElementById('configFileSelect');
+  const fileSelect = $('configFileSelect');
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
   if (fileName.endsWith('.list') || fileName.endsWith('.txt')) {
     showStatus('jsonStatus', t('statusFormatNotApplicable'), true);
     return;
   }
   try {
-    const editor = document.getElementById('jsonEditor');
+    const editor = $('jsonEditor');
     if (!editor.value.trim()) return;
     const expandedText = expandFoldedJson(editor.value);
     editor.value = JSON.stringify(JSON.parse(expandedText), null, 2);
@@ -7036,7 +7044,7 @@ function formatJsonEditor() {
     updateEditorVisuals();
     showStatus('jsonStatus', t('statusFormatted'));
   } catch (e) {
-    showStatus('jsonStatus', `${t('errorPrefix')}${e.message}`, true);
+    showJsonError(e.message);
   }
 }
 
@@ -7055,11 +7063,11 @@ function renderAnsiOutput(text) {
 }
 
 function clearTerminalOutput() {
-  document.getElementById('cmdOutput').textContent = t('waitingOutput');
+  $('cmdOutput').textContent = t('waitingOutput');
 }
 
 async function fetchServiceStatus() {
-  if (document.hidden || !document.getElementById('skeenTab').classList.contains('active')) {
+  if (document.hidden || !$('skeenTab').classList.contains('active')) {
     return;
   }
   const baseUrl = getBaseUrl();
@@ -7077,17 +7085,17 @@ async function fetchServiceStatus() {
       const data = await res.json();
       serviceState.isServiceRunning = data.running;
       serviceState.isServerConnected = true;
-      document.getElementById('sysTelemetryBtn').disabled = false;
+      $('sysTelemetryBtn').disabled = false;
       updateStatusBadge(data, false);
       renderDynamicActions();
     } else {
       serviceState.isServerConnected = false;
-      document.getElementById('sysTelemetryBtn').disabled = true;
+      $('sysTelemetryBtn').disabled = true;
       updateStatusBadge(null, true);
     }
   } catch (e) {
     serviceState.isServerConnected = false;
-    document.getElementById('sysTelemetryBtn').disabled = true;
+    $('sysTelemetryBtn').disabled = true;
     updateStatusBadge(null, true);
   } finally {
     serviceState.statusRequestInProgress = false;
@@ -7120,10 +7128,10 @@ function renderServiceDetails(details, items) {
 }
 
 function updateStatusBadge(data, isOffline = false) {
-  const verEl = document.getElementById('headerApiVersion');
-  const dot = document.getElementById('serviceDot');
-  const text = document.getElementById('serviceStatusText');
-  const details = document.getElementById('serviceDetails');
+  const verEl = $('headerApiVersion');
+  const dot = $('serviceDot');
+  const text = $('serviceStatusText');
+  const details = $('serviceDetails');
 
   if (isOffline) {
     if (dot) dot.className = 'status-dot inactive';
@@ -7157,7 +7165,7 @@ function updateStatusBadge(data, isOffline = false) {
 }
 
 function renderDynamicActions() {
-  const container = document.getElementById('dynamicActions');
+  const container = $('dynamicActions');
   container.innerHTML = serviceState.isServiceRunning ? `
     <button type="button" class="danger" onclick="executeCommandParam('stop')">
       ${renderIcon("stopFill").outerHTML}
@@ -7176,7 +7184,7 @@ function renderDynamicActions() {
 }
 
 function renderExtraParamOptions() {
-  const select = document.getElementById('extraParam');
+  const select = $('extraParam');
 
   const options = [
     { val: "reload", icon: "refresh", label: t('cmdReload') },
@@ -7220,13 +7228,13 @@ function renderExtraParamOptions() {
 }
 
 function handleExtraParamChange() {
-  const val = document.getElementById('extraParam').value;
+  const val = $('extraParam').value;
   prefSet('keen_extra_param', val);
   renderExtraParamPanel(val);
 }
 
 function renderExtraParamPanel(val) {
-  const container = document.getElementById('extraParamsContainer');
+  const container = $('extraParamsContainer');
   container.innerHTML = '';
 
   if (val === 'restore') {
@@ -7262,8 +7270,8 @@ function renderExtraParamPanel(val) {
 }
 
 function handleTunSubChange() {
-  const subVal = document.getElementById('paramTunSub').value;
-  const subContainer = document.getElementById('tunSubInputsContainer');
+  const subVal = $('paramTunSub').value;
+  const subContainer = $('tunSubInputsContainer');
   subContainer.innerHTML = '';
 
   if (subVal === 'create') {
@@ -7300,7 +7308,7 @@ async function executeCommandParam(param) {
     serviceState.pollingTimer = null;
   }
 
-  const outputEl = document.getElementById('cmdOutput');
+  const outputEl = $('cmdOutput');
   outputEl.textContent = t('executing');
 
   const disabledElements = document.querySelectorAll('button, select, input');
@@ -7313,10 +7321,7 @@ async function executeCommandParam(param) {
       headers: getHeaders(),
       body: JSON.stringify({ param })
     }, 25000);
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({ error: res.statusText }));
-      throw new Error(err.error || `Error ${res.status}`);
-    }
+    if (!res.ok) throw await apiError(res);
 
     const data = await res.json();
     outputEl.innerHTML = renderAnsiOutput(data.stdout || t('emptyOutput'));
@@ -7345,30 +7350,30 @@ async function executeCommandParam(param) {
 }
 
 async function executeExtraCommand() {
-  const selectedCmd = document.getElementById('extraParam').value;
+  const selectedCmd = $('extraParam').value;
   let finalParam = selectedCmd;
 
   if (selectedCmd === 'restore') {
-    const fileName = (document.getElementById('paramBackupFile')?.value || '').trim();
+    const fileName = ($('paramBackupFile')?.value || '').trim();
     if (!fileName) { showAlertModal(t('alertEmptyParam')); return; }
     finalParam = `restore ${fileName}`;
   } else if (selectedCmd === 'sync') {
-    const urlInput = document.getElementById('paramSyncUrl');
+    const urlInput = $('paramSyncUrl');
     const url = (urlInput?.value || '').trim();
     if (url && urlInput.classList.contains('invalid-input')) { showAlertModal(t('alertEmptyParam')); return; }
     finalParam = url ? `sync ${url}` : 'sync';
   } else if (selectedCmd === 'tun') {
-    const subCmd = document.getElementById('paramTunSub').value;
+    const subCmd = $('paramTunSub').value;
     if (subCmd === 'list') {
       finalParam = 'tun list';
     } else if (subCmd === 'create') {
-      const ipInput = document.getElementById('paramTunIp');
+      const ipInput = $('paramTunIp');
       const ip = (ipInput?.value || '').trim();
-      const iface = (document.getElementById('paramTunCreateIface')?.value || '').trim();
+      const iface = ($('paramTunCreateIface')?.value || '').trim();
       if (!ip || !iface || ipInput.classList.contains('invalid-input')) { showAlertModal(t('alertEmptyParam')); return; }
       finalParam = `tun create ${ip} ${iface}`;
     } else if (subCmd === 'delete') {
-      const iface = (document.getElementById('paramTunDeleteIface')?.value || '').trim();
+      const iface = ($('paramTunDeleteIface')?.value || '').trim();
       if (!iface) { showAlertModal(t('alertEmptyParam')); return; }
       finalParam = `tun delete ${iface}`;
     }
@@ -7499,7 +7504,7 @@ function expandFoldedJson(text) {
 }
 
 function toggleJsonFold(lineIndex) {
-  const editor = document.getElementById('jsonEditor');
+  const editor = $('jsonEditor');
   const block = findJsonBlockRanges(editor.value).find(range => range.openLine === lineIndex);
   if (!block) return;
 
@@ -7543,7 +7548,7 @@ function refreshJsonEditorAfterFold(editor) {
 }
 
 function toggleAllJsonFolds() {
-  const editor = document.getElementById('jsonEditor');
+  const editor = $('jsonEditor');
   const blocks = findJsonBlockRanges(editor.value);
   if (!blocks.length) return;
 
@@ -7651,16 +7656,16 @@ function highlightJsonTokens(text) {
 }
 
 function updateLineNumbers() {
-  const lineNumbers = document.getElementById('lineNumbers');
+  const lineNumbers = $('lineNumbers');
   const totalLines = editorState.cachedLines.length;
-  const fileSelect = document.getElementById('configFileSelect');
+  const fileSelect = $('configFileSelect');
   const fileName = fileSelect?.options[fileSelect.selectedIndex]?.text || '';
   const isTextFile = fileName.endsWith('.list') || fileName.endsWith('.txt');
-  const foldableBlocks = isTextFile ? [] : findJsonBlockRanges(document.getElementById('jsonEditor').value);
+  const foldableBlocks = isTextFile ? [] : findJsonBlockRanges($('jsonEditor').value);
   const foldableBlocksByLine = new Map(foldableBlocks.map(block => [block.openLine, block]));
   const foldStructure = `${isTextFile ? 'text' : 'json'}:${totalLines}:` +
     foldableBlocks.map(block => `${block.openLine}:${block.foldedToken ? 1 : 0}`).join(',');
-  const foldAllButton = document.getElementById('foldAllBtn');
+  const foldAllButton = $('foldAllBtn');
   if (foldAllButton) {
     const shouldFoldAll = foldableBlocks.some(block => !block.foldedToken);
     const disabled = foldableBlocks.length === 0;
@@ -7673,7 +7678,7 @@ function updateLineNumbers() {
     const foldAllIconPath = 'M10 5h10M10 12h10M10 19h10M5 5v7m-2-2 2 2 2-2M5 19v-7m-2 2 2-2 2 2';
     const unfoldAllIconPath = 'M10 5h10M10 12h10M10 19h10M5 12V5M3 7l2-2 2 2M5 12v7m-2-2 2 2 2-2';
     const iconPath = shouldFoldAll ? foldAllIconPath : unfoldAllIconPath;
-    const foldAllIcon = document.getElementById('foldAllSvg');
+    const foldAllIcon = $('foldAllSvg');
     if (foldAllIcon.dataset.path !== iconPath) {
       foldAllIcon.innerHTML = `<path d="${iconPath}"></path>`;
       foldAllIcon.dataset.path = iconPath;
@@ -7750,7 +7755,7 @@ function updateLineNumbers() {
 
 let editorUpdateFrame = null;
 function handleEditorInput(updateImmediately = false) {
-  const textarea = document.getElementById('jsonEditor');
+  const textarea = $('jsonEditor');
   editorState.cachedLines = textarea.value.split('\n');
 
   if (updateImmediately) {
@@ -7768,9 +7773,9 @@ function handleEditorInput(updateImmediately = false) {
 }
 
 function updateEditorVisuals() {
-  const textarea = document.getElementById('jsonEditor');
-  const content = document.getElementById('highlightingContent');
-  const fileSelect = document.getElementById('configFileSelect');
+  const textarea = $('jsonEditor');
+  const content = $('highlightingContent');
+  const fileSelect = $('configFileSelect');
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
   const text = textarea.value;
 
@@ -7781,8 +7786,8 @@ function updateEditorVisuals() {
 }
 
 function updateActiveEditorLine() {
-  const textarea = document.getElementById('jsonEditor');
-  const activeLine = document.getElementById('activeEditorLine');
+  const textarea = $('jsonEditor');
+  const activeLine = $('activeEditorLine');
   if (!textarea || !activeLine) return;
 
   activeLine.style.visibility = textarea.selectionStart === textarea.selectionEnd ? 'visible' : 'hidden';
@@ -7800,9 +7805,9 @@ function syncScroll() {
   if (isScrolling) return;
   isScrolling = true;
   requestAnimationFrame(() => {
-    const textarea = document.getElementById('jsonEditor');
-    const highlighting = document.getElementById('highlighting');
-    const lineNumbers = document.getElementById('lineNumbers');
+    const textarea = $('jsonEditor');
+    const highlighting = $('highlighting');
+    const lineNumbers = $('lineNumbers');
     highlighting.scrollTop = textarea.scrollTop;
     highlighting.scrollLeft = textarea.scrollLeft;
     lineNumbers.scrollTop = textarea.scrollTop;
