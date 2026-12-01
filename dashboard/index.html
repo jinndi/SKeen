@@ -52,7 +52,7 @@
 
   /* Code surfaces */
   --code-bg: #1c1c2b;
-  --line-num-bg: rgba(10, 10, 14, 0.4);
+  --editor-surface-bg: rgba(10, 10, 14, 0.4);
   --active-line-bg: rgba(137, 180, 250, 0.07);
   --folded-line-bg: rgba(69, 92, 140, 0.2);
   --fold-placeholder-fg: rgba(205, 214, 244, 0.4);
@@ -120,7 +120,7 @@
   --scrollbar-thumb: rgba(0, 0, 0, 0.18);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
   --code-bg: #fff;
-  --line-num-bg: #f1f3f5;
+  --editor-surface-bg: #f1f3f5;
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
   --fold-placeholder-fg: rgba(94, 98, 125, 0.55);
@@ -1638,7 +1638,7 @@ label {
 
 .line-numbers {
   padding: 10px 4px;
-  background-color: var(--line-num-bg);
+  background-color: var(--editor-surface-bg);
   color: var(--text-muted);
   font-family: var(--font-mono);
   font-size: 12px;
@@ -1726,6 +1726,7 @@ label {
 .editor-container {
   position: relative;
   flex: 1;
+  background-color: var(--editor-surface-bg);
   height: 100%;
   overflow: hidden;
   display: grid;
@@ -1739,7 +1740,7 @@ label {
   height: 100% !important;
   grid-area: 1 / 1;
   margin: 0;
-  padding: 10px;
+  padding: 10px 0 10px 0;
   font-family: var(--font-mono);
   font-size: 12px;
   line-height: var(--editor-line-height);
@@ -5447,6 +5448,12 @@ function executeSwitchTab(tabId, btn, save) {
     ensureServicesSelectorInitialized();
     updateServiceFrameUrl(true);
   } else if (tabId === 'configsTab') {
+    // The editor may have been measured while this tab was display:none.
+    // Recompute its visible highlight window after the tab gets layout.
+    requestAnimationFrame(() => {
+      updateEditorVisuals(false);
+      syncScroll();
+    });
     if (getBaseUrl() && editorState.loadedConnectionKey !== getConfigConnectionKey()) {
       loadFileList({ refresh: true });
     }
@@ -6051,6 +6058,7 @@ function switchEditorMode(mode) {
     btnText.classList.add('active');
     btnForm.classList.remove('active');
     formatBtn.style.display = '';
+    requestAnimationFrame(() => updateEditorVisuals());
   }
 }
 
@@ -6950,6 +6958,7 @@ async function executeLoadConfigFile() {
       $('btnModeText').classList.add('active');
       $('btnModeForm').classList.remove('active');
       $('formatBtn').style.display = fileKey === 'pure_cidr' ? 'none' : '';
+      requestAnimationFrame(() => updateEditorVisuals());
     }
 
     editorState.loadedConnectionKey = getConfigConnectionKey();
@@ -7879,16 +7888,36 @@ function handleEditorInput(updateImmediately = false) {
   }
 }
 
-function updateEditorVisuals() {
+const editorHighlightOverscan = 30;
+let editorHighlightWindow = null;
+function updateEditorVisuals(force = true) {
   const textarea = $('jsonEditor');
   const content = $('highlightingContent');
   const fileSelect = $('configFileSelect');
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
-  const text = textarea.value;
+  const lines = editorState.cachedLines;
+  // Do not cache a virtual window while the editor's tab/mode is hidden;
+  // clientHeight is zero then, so the first render would cover only the overscan.
+  // Invalidate the old window too: content may have changed while it was hidden.
+  if (textarea.clientHeight === 0) {
+    editorHighlightWindow = null;
+    return;
+  }
 
+  const lineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 18;
+  const firstVisibleLine = Math.floor(textarea.scrollTop / lineHeight);
+  const startLine = Math.max(0, firstVisibleLine - editorHighlightOverscan);
+  const endLine = Math.min(lines.length,
+    Math.ceil((textarea.scrollTop + textarea.clientHeight) / lineHeight) + editorHighlightOverscan);
+
+  if (!force && editorHighlightWindow?.startLine === startLine &&
+    editorHighlightWindow?.endLine === endLine) return;
+
+  const text = lines.slice(startLine, endLine).join('\n');
   content.innerHTML = (fileName.endsWith('.list') || fileName.endsWith('.txt')) ? escapeHtml(text) : highlightJson(text);
-  content.style.paddingTop = '0px';
-  content.style.paddingBottom = '0px';
+  content.style.paddingTop = `${startLine * lineHeight}px`;
+  content.style.paddingBottom = `${Math.max(0, lines.length - endLine) * lineHeight}px`;
+  editorHighlightWindow = { startLine, endLine };
   updateActiveEditorLine();
 }
 
@@ -7920,9 +7949,43 @@ function syncScroll() {
     // a copied scroll position gets clamped (the visible offset equals the scrollbar size).
     highlightingContent.style.transform = `translate(${-textarea.scrollLeft}px, ${-textarea.scrollTop}px)`;
     lineNumbers.scrollTop = textarea.scrollTop;
+    updateEditorVisuals(false);
     updateActiveEditorLine();
     isScrolling = false;
   });
+}
+
+const editorResizeObserver = new ResizeObserver(() => updateEditorVisuals(false));
+const editorViewport = document.querySelector('.editor-container');
+if (editorViewport) editorResizeObserver.observe(editorViewport);
+
+function adjustFoldedIndent(token, indentBy, visited = new Set()) {
+  if (visited.has(token)) return;
+  visited.add(token);
+
+  const fold = editorFolds.get(token);
+  if (!fold) return;
+
+  fold.inner = fold.inner.split('\n').map(line => {
+    const leadingSpaces = line.match(/^ */)[0].length;
+    const appliedIndent = indentBy > 0 ? indentBy : -Math.min(leadingSpaces, -indentBy);
+
+    // A nested fold inherits the actual indentation change applied to its
+    // placeholder line, which can be less than the requested dedent.
+    for (const match of line.matchAll(foldedMarkerPattern)) {
+      adjustFoldedIndent(match[0], appliedIndent, visited);
+    }
+
+    return appliedIndent > 0
+      ? ' '.repeat(appliedIndent) + line
+      : line.slice(-appliedIndent);
+  }).join('\n');
+}
+
+function adjustFoldedIndentForLine(line, indentBy) {
+  for (const match of line.matchAll(foldedMarkerPattern)) {
+    adjustFoldedIndent(match[0], indentBy);
+  }
 }
 
 function handleEditorKeydown(e) {
@@ -7958,10 +8021,13 @@ function handleEditorKeydown(e) {
 
         if (removedChars > 0) {
           const newPos = Math.max(lineStart, start - removedChars);
+          adjustFoldedIndentForLine(currentLine, -removedChars);
           textarea.value = value.substring(0, lineStart) + newLine + value.substring(lineEnd);
           textarea.selectionStart = textarea.selectionEnd = newPos;
         }
       } else {
+        const currentLine = value.substring(lineStart, start);
+        if (!currentLine.trim()) adjustFoldedIndentForLine(value.substring(lineStart, value.indexOf('\n', start) === -1 ? value.length : value.indexOf('\n', start)), 2);
         textarea.value = value.substring(0, start) + '  ' + value.substring(end);
         textarea.selectionStart = textarea.selectionEnd = start + 2;
       }
@@ -7982,11 +8048,12 @@ function handleEditorKeydown(e) {
 
       if (e.shiftKey) {
         newBlock = lines.map(line => {
-          if (line.startsWith('  ')) return line.substring(2);
-          if (line.startsWith(' ')) return line.substring(1);
-          return line;
+          const removedChars = Math.min(line.match(/^ */)[0].length, 2);
+          adjustFoldedIndentForLine(line, -removedChars);
+          return line.substring(removedChars);
         }).join('\n');
       } else {
+        for (const line of lines) adjustFoldedIndentForLine(line, 2);
         newBlock = lines.map(line => '  ' + line).join('\n');
       }
 
