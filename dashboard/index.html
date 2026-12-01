@@ -18,10 +18,18 @@
   color-scheme: dark;
   /* Surfaces */
   --bg-color: #16161e;
-  --card-bg: #1e1e2e;
-  --surface-2: #24243a;
-  --card-hover: #2a2a3c;
-  --surface-inset: #191926;
+  --dashboard-surface-opacity: 1;
+  --card-bg-base: #1e1e2e;
+  --surface-2-base: #24243a;
+  --card-hover-base: #2a2a3c;
+  --surface-inset-base: #191926;
+  --card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
+  --surface-2: color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
+  --card-hover: color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
+  --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
+  --code-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
+  --pre-bg: color-mix(in srgb, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
+  --editor-surface-bg: color-mix(in srgb, var(--editor-surface-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
   --surface-glass: color-mix(in srgb, var(--card-bg) 88%, transparent);
   --blur-glass: 14px;
 
@@ -51,14 +59,14 @@
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 
   /* Code surfaces */
-  --code-bg: #1c1c2b;
-  --editor-surface-bg: rgba(10, 10, 14, 0.4);
+  --code-bg-base: #1c1c2b;
+  --pre-bg-base: #11111b;
+  --editor-surface-bg-base: rgba(10, 10, 14, 0.4);
   --active-line-bg: rgba(137, 180, 250, 0.07);
   --folded-line-bg: rgba(69, 92, 140, 0.2);
   --fold-placeholder-fg: rgba(205, 214, 244, 0.4);
   --editor-line-height: 18px;
   --modal-tab-bg: var(--surface-inset);
-  --pre-bg: #11111b;
   --code-color: var(--text-color);
   --syntax-number: #e3a15a;
   --syntax-boolean: #c4a5f7;
@@ -95,10 +103,10 @@
 [data-theme="light"] {
   color-scheme: light;
   --bg-color: #eef1f5;
-  --card-bg: #fff;
-  --surface-2: #f7f8fa;
-  --card-hover: #eff1f4;
-  --surface-inset: #f5f6f8;
+  --card-bg-base: #fff;
+  --surface-2-base: #f7f8fa;
+  --card-hover-base: #eff1f4;
+  --surface-inset-base: #f5f6f8;
   --surface-glass: color-mix(in srgb, var(--card-bg) 90%, transparent);
   --text-color: #1a1d21;
   --text-muted: #494b52;
@@ -119,13 +127,13 @@
   --overlay-bg: rgba(15, 23, 42, 0.32);
   --scrollbar-thumb: rgba(0, 0, 0, 0.18);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
-  --code-bg: #fff;
-  --editor-surface-bg: #f1f3f5;
+  --code-bg-base: #fff;
+  --pre-bg-base: #f4f5f7;
+  --editor-surface-bg-base: #f1f3f5;
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
   --fold-placeholder-fg: rgba(94, 98, 125, 0.55);
   --modal-tab-bg: var(--surface-inset);
-  --pre-bg: #f4f5f7;
   --code-color: var(--text-color);
   --syntax-number: #b45309;
   --syntax-boolean: #7c3aed;
@@ -157,12 +165,18 @@ body {
   overflow: hidden;
 }
 
+html {
+  background-color: var(--bg-color);
+}
+
 body {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   min-height: 100dvh;
   font-family: var(--font-sans);
   font-size: 14px;
-  background-color: var(--bg-color);
+  background-color: transparent;
   color: var(--text-color);
   padding: clamp(4px, min(2.5vh, 2vw), 40px);
   -webkit-font-smoothing: antialiased;
@@ -171,7 +185,21 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
+.dashboard-background {
+  position: fixed;
+  inset: -24px;
+  z-index: 0;
+  pointer-events: none;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(var(--dashboard-background-blur, 0px));
+  transform: scale(1.03);
+}
+
 .container {
+  position: relative;
+  z-index: 1;
   max-width: 720px;
   height: 100%;
   margin: 0 auto;
@@ -1081,7 +1109,7 @@ label {
   border-bottom: 1px solid transparent;
   cursor: pointer;
   user-select: none;
-  background-color: var(--card-bg);
+  background-color: var(--surface-inset);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1370,6 +1398,23 @@ label {
   max-height: none;
 }
 
+#miscPane {
+  overflow: hidden;
+}
+
+.misc-settings-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#miscPane .modal-footer-row {
+  flex-shrink: 0;
+  margin-top: 0;
+  padding-top: 8px;
+}
+
 #connectionsPane {
   overflow: hidden;
 }
@@ -1382,7 +1427,7 @@ label {
 .connection-pane-footer {
   flex-shrink: 0;
   margin-top: 0;
-  padding-top: 12px;
+  padding-top: 16px;
 }
 
 .modal-tab-content.active {
@@ -1397,12 +1442,202 @@ label {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 8px;
-  gap: 10px;
+  padding: 8px 0;
+  gap: 6px;
 }
 
 .setting-item-row:last-child {
   border-bottom: none;
+}
+
+.background-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.background-url-setting {
+  align-items: center;
+}
+
+.background-url-control {
+  display: flex;
+  align-items: stretch;
+  flex: 0 0 170px;
+  width: 170px;
+  min-width: 0;
+  max-width: 170px;
+}
+
+.background-url-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.background-url-input-wrap .sk-input {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+  height: 32px;
+  padding: 4px 32px 4px 10px;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+}
+
+.background-url-input-wrap .background-clear-button[hidden] {
+  display: none;
+}
+
+.background-url-input-wrap .background-clear-button {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+.background-url-input-wrap .background-clear-button:hover:not(:disabled) {
+  background: var(--card-hover);
+  color: var(--text-color);
+  transform: translateY(-50%);
+}
+
+.background-url-input-wrap .background-clear-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.background-url-input-wrap .background-clear-button svg {
+  width: 12px;
+  height: 12px;
+}
+
+.background-url-control .background-file-button {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-left: 0;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background-color: var(--surface-inset);
+  color: var(--text-color);
+}
+
+.background-url-control .background-file-button svg {
+  width: 17px;
+  height: 17px;
+}
+
+.background-url-control .background-file-button:hover {
+  background-color: var(--card-hover);
+  transform: none;
+}
+
+.background-file-input {
+  display: none;
+}
+
+.background-range-setting {
+  align-items: center;
+  min-height: 32px;
+}
+
+.background-range-setting[hidden] {
+  display: none;
+}
+
+.background-range-setting label {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  font-weight: 550;
+}
+
+.background-range-control {
+  display: flex;
+  align-items: center;
+  width: min(260px, 55%);
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.background-range-control input[type="range"] {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.background-range-control input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--accent-fill) 0 var(--range-progress, 0%), var(--surface-2) var(--range-progress, 0%) 100%);
+}
+
+.background-range-control input[type="range"]::-moz-range-track {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--surface-2);
+}
+
+.background-range-control input[type="range"]::-moz-range-track,
+.background-range-control input[type="range"]::-moz-range-progress {
+  box-sizing: border-box;
+}
+
+.background-range-control input[type="range"]::-moz-range-progress {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--accent-fill);
+}
+
+.background-range-control input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin-top: -5px;
+  border: 2px solid var(--card-bg-base);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+.background-range-control input[type="range"]::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--card-bg-base);
+  border-radius: 50%;
+  background: var(--accent-fill);
+  box-shadow: 0 0 0 1px var(--border-color);
+}
+
+.background-range-control input[type="range"]:focus-visible {
+  outline: none;
+}
+
+.background-range-control input[type="range"]:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 2px var(--text-color);
+}
+
+.background-range-control input[type="range"]:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 2px var(--text-color);
 }
 
 .setting-label-group {
@@ -1481,7 +1716,7 @@ label {
   gap: 6px;
   background-color: var(--surface-inset);
   justify-content: flex-start;
-  margin-bottom: 10px;
+  margin: 10px 0;
   border-radius: var(--radius-md);
   scrollbar-width: auto;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -1497,7 +1732,7 @@ label {
 #formTitle {
   color: var(--text-muted);
   padding: 0 5px;
-  margin-bottom: 10px;
+  margin: 15px 0;
 }
 
 ::-webkit-scrollbar {
@@ -2558,6 +2793,9 @@ select.sk-select-source {
 
 .sk-select-menu {
   position: absolute;
+  background-color: var(--card-bg);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   z-index: 10050;
   padding: 5px;
   overflow-x: hidden;
@@ -2898,6 +3136,8 @@ input[type="checkbox"].sk-checkbox:disabled {
 
 <body>
 
+<div class="dashboard-background" id="dashboardBackground" aria-hidden="true"></div>
+
 <!-- Dashboard application -->
 <div class="container">
   <!-- Navbar -->
@@ -3216,6 +3456,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
       <!-- Misc Tab -->
       <div id="miscPane" class="modal-tab-content">
+        <div class="misc-settings-scroll">
         <div class="setting-item-row">
           <div class="setting-label-group">
             <span data-icon="sun"></span>
@@ -3263,7 +3504,39 @@ input[type="checkbox"].sk-checkbox:disabled {
             <option value="en">English</option>
           </select>
         </div>
-        <div class="spacer-v-10"></div>
+        <div class="background-settings">
+          <div class="setting-item-row background-url-setting">
+            <div class="setting-label-group">
+              <span data-icon="imageUpload"></span>
+              <span data-i18n="labelBackgroundUrl">URL фона</span>
+            </div>
+            <div class="background-url-control">
+              <div class="background-url-input-wrap">
+                <input id="backgroundUrlInput" class="sk-input" type="text" aria-label="Background image URL" onchange="setBackgroundUrl(this.value)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); setBackgroundUrl(this.value); }">
+                <button type="button" id="backgroundClearButton" class="icon-btn-sm secondary background-clear-button" onclick="clearBackgroundImage()" title="Удалить фон" data-i18n-title="backgroundClear" aria-label="Clear background image" hidden>
+                  <span data-icon="x"></span>
+                </button>
+              </div>
+              <button type="button" id="backgroundFileButton" class="icon-btn-sm background-file-button" onclick="document.getElementById('backgroundFileInput').click()" title="Выбрать файл" data-i18n-title="backgroundChooseFile" aria-label="Choose local background image">
+                <span data-icon="uploadTray"></span>
+              </button>
+            </div>
+          </div>
+          <input id="backgroundFileInput" class="background-file-input" type="file" accept="image/*" onchange="loadLocalBackgroundImage(this.files?.[0])">
+          <div class="setting-item-row background-range-setting" hidden>
+            <label class="setting-label-group" for="backgroundOpacityInput" data-i18n="labelBackgroundOpacity">Прозрачность</label>
+            <div class="background-range-control">
+              <input id="backgroundOpacityInput" type="range" min="0" max="90" step="1" value="0" oninput="setBackgroundOpacity(this.value)">
+            </div>
+          </div>
+          <div class="setting-item-row background-range-setting" hidden>
+            <label class="setting-label-group" for="backgroundBlurInput" data-i18n="labelBackgroundBlur">Размытие</label>
+            <div class="background-range-control">
+              <input id="backgroundBlurInput" type="range" min="0" max="24" step="1" value="0" oninput="setBackgroundBlur(this.value)">
+            </div>
+          </div>
+        </div>
+        </div>
         <div class="form-row modal-footer-row">
           <button type="button" class="secondary width-100" onclick="closeConnModal()" data-i18n="btnClose">Закрыть</button>
         </div>
@@ -3377,7 +3650,9 @@ const ICON_REGISTRY = {
   lightning: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>',
   box: '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><path d="M3.27 6.96L12 12.01l8.73-5.05"></path><path d="M12 22.08V12"></path>',
   update: '<path d="m15 11.25-3-3m0 0-3 3m3-3v7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>',
-  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>'
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
+  imageUpload: '<rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path>',
+  uploadTray: '<path d="M12 16V4m0 0 4 4m-4-4L8 8"></path><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"></path>'
 };
 
 function renderIcon(name, options = {}) {
@@ -3450,6 +3725,15 @@ const translations = {
   themeColorGray: { ru: "Серый", en: "Gray" },
   themeColorPicker: { ru: "Выбор цвета", en: "Color picker" },
   labelLanguage: { ru: "Язык", en: "Language" },
+  labelBackgroundUrl: { ru: "URL фона", en: "Background" },
+  backgroundChooseFile: { ru: "Выбрать изображение с устройства", en: "Choose image from device" },
+  backgroundClear: { ru: "Убрать изображение фона", en: "Remove background image" },
+  backgroundUrlError: { ru: "Укажите корректный HTTP или HTTPS URL изображения.", en: "Enter a valid HTTP or HTTPS image URL." },
+  backgroundLoadError: { ru: "Не удалось загрузить изображение фона.", en: "Could not load the background image." },
+  backgroundFileTypeError: { ru: "Выберите файл изображения.", en: "Choose an image file." },
+  backgroundFileSizeError: { ru: "Размер изображения не должен превышать 6 МБ.", en: "Image size must not exceed 6 MB." },
+  labelBackgroundOpacity: { ru: "Прозрачность", en: "Opacity" },
+  labelBackgroundBlur: { ru: "Размытие", en: "Blur" },
   langAuto: { ru: "Автоматически", en: "Automatic" },
   formTitleAdd: { ru: "Добавить новое подключение", en: "Add new connection" },
   formTitleEdit: { ru: "Редактировать подключение", en: "Edit connection" },
@@ -4930,6 +5214,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   applyTheme(['auto', 'light', 'dark'].includes(savedTheme) ? savedTheme : 'auto');
   applyThemeAccent(savedAccent);
   renderThemeDropdown(savedAccent);
+  initializeBackgroundSettings();
 
   initConnections();
   if (appState.connectionStorageWarning) {
@@ -6525,6 +6810,155 @@ function applyTheme(mode) {
 function setThemeMode(mode) {
   prefSet('keen_theme_mode', mode);
   applyTheme(mode);
+}
+
+const BACKGROUND_IMAGE_PREF = 'keen_dashboard_background_image';
+const BACKGROUND_IMAGE_NAME_PREF = 'keen_dashboard_background_image_name';
+const BACKGROUND_OPACITY_PREF = 'keen_dashboard_surface_opacity';
+const BACKGROUND_BLUR_PREF = 'keen_dashboard_background_blur';
+const MAX_LOCAL_BACKGROUND_BYTES = 6 * 1024 * 1024;
+
+function setBackgroundOpacity(value, persist = true) {
+  const transparency = Math.max(0, Math.min(90, Number(value) || 0));
+  document.documentElement.style.setProperty('--dashboard-surface-opacity', String(1 - transparency / 100));
+  const input = $('backgroundOpacityInput');
+  if (input) {
+    if (input.value !== String(transparency)) input.value = String(transparency);
+    const progress = Number(input.max) > Number(input.min)
+      ? ((transparency - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100
+      : 0;
+    input.style.setProperty('--range-progress', `${progress}%`);
+  }
+  if (persist) prefSet(BACKGROUND_OPACITY_PREF, transparency);
+}
+
+function setBackgroundBlur(value, persist = true) {
+  const blur = Math.max(0, Math.min(24, Number(value) || 0));
+  document.documentElement.style.setProperty('--dashboard-background-blur', `${blur}px`);
+  const input = $('backgroundBlurInput');
+  if (input) {
+    if (input.value !== String(blur)) input.value = String(blur);
+    const progress = Number(input.max) > Number(input.min)
+      ? ((blur - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100
+      : 0;
+    input.style.setProperty('--range-progress', `${progress}%`);
+  }
+  if (persist) prefSet(BACKGROUND_BLUR_PREF, blur);
+}
+
+function applyBackgroundImage(imageUrl) {
+  const layer = $('dashboardBackground');
+  if (layer) {
+    layer.style.backgroundImage = imageUrl ? `url("${imageUrl.replace(/[\\"\\\\\n\r]/g, char => `\\${char}`)}")` : '';
+  }
+  document.querySelectorAll('.background-range-setting').forEach(setting => {
+    setting.hidden = !imageUrl;
+  });
+  const hasBackgroundImage = Boolean(imageUrl);
+  const fileButton = $('backgroundFileButton');
+  const clearButton = $('backgroundClearButton');
+  if (fileButton) fileButton.hidden = false;
+  if (clearButton) clearButton.hidden = !hasBackgroundImage;
+}
+
+function validateBackgroundImage(imageUrl) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error(t('backgroundLoadError')));
+    image.src = imageUrl;
+  });
+}
+
+async function setBackgroundUrl(imageUrl) {
+  const input = $('backgroundUrlInput');
+  const value = String(imageUrl || '').trim();
+  if (!value) {
+    await clearBackgroundImage();
+    return;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(value, window.location.href);
+  } catch (error) {
+    showAlertModal(t('backgroundUrlError'));
+    return;
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    showAlertModal(t('backgroundUrlError'));
+    return;
+  }
+
+  try {
+    await validateBackgroundImage(parsed.href);
+    await prefSet(BACKGROUND_IMAGE_PREF, parsed.href);
+    await prefRemove(BACKGROUND_IMAGE_NAME_PREF);
+    if (input) {
+      input.value = parsed.href;
+    }
+    applyBackgroundImage(parsed.href);
+  } catch (error) {
+    showAlertModal(t('backgroundLoadError'));
+  }
+}
+
+async function loadLocalBackgroundImage(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    showAlertModal(t('backgroundFileTypeError'));
+    return;
+  }
+  if (file.size > MAX_LOCAL_BACKGROUND_BYTES) {
+    showAlertModal(t('backgroundFileSizeError'));
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onerror = () => showAlertModal(t('backgroundLoadError'));
+  reader.onload = async () => {
+    const imageUrl = String(reader.result || '');
+    try {
+      await validateBackgroundImage(imageUrl);
+      await prefSet(BACKGROUND_IMAGE_PREF, imageUrl);
+      await prefSet(BACKGROUND_IMAGE_NAME_PREF, file.name);
+      if ($('backgroundUrlInput')) {
+        $('backgroundUrlInput').value = file.name;
+      }
+      applyBackgroundImage(imageUrl);
+    } catch (error) {
+      showAlertModal(t('backgroundLoadError'));
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+async function clearBackgroundImage() {
+  await prefRemove(BACKGROUND_IMAGE_PREF);
+  await prefRemove(BACKGROUND_IMAGE_NAME_PREF);
+  applyBackgroundImage('');
+  if ($('backgroundUrlInput')) {
+    $('backgroundUrlInput').value = '';
+  }
+  if ($('backgroundFileInput')) $('backgroundFileInput').value = '';
+}
+
+function initializeBackgroundSettings() {
+  const savedOpacity = Number.parseInt(prefGet(BACKGROUND_OPACITY_PREF, '0'), 10);
+  const savedBlur = Number.parseInt(prefGet(BACKGROUND_BLUR_PREF, '0'), 10);
+  setBackgroundOpacity(Number.isFinite(savedOpacity) ? savedOpacity : 0, false);
+  setBackgroundBlur(Number.isFinite(savedBlur) ? savedBlur : 0, false);
+
+  const imageUrl = prefGet(BACKGROUND_IMAGE_PREF, '');
+  if (!imageUrl) return;
+  if ($('backgroundUrlInput') && /^https?:\/\//i.test(imageUrl)) {
+    $('backgroundUrlInput').value = imageUrl;
+  } else if ($('backgroundUrlInput')) {
+    $('backgroundUrlInput').value = prefGet(BACKGROUND_IMAGE_NAME_PREF, '');
+  }
+  validateBackgroundImage(imageUrl)
+    .then(() => applyBackgroundImage(imageUrl))
+    .catch(() => prefRemove(BACKGROUND_IMAGE_PREF));
 }
 
 /* ==========================================================================
