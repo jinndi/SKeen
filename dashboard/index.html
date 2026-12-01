@@ -3065,7 +3065,7 @@ input[type="checkbox"].sk-checkbox:disabled {
         </button>
       </div>
       <div id="serviceViewContainer" style="width: 100%; height: 100%; border-radius: 10px; overflow: hidden; background: var(--card-bg); display: flex; flex-direction: column;">
-        <iframe id="serviceFrame" src="" allow="local-network; loopback-network" style="width: 100%; height: 100%; border: none; background: var(--card-bg);" title="Dashboard"></iframe>
+        <iframe id="serviceFrame" src="" allow="local-network; loopback-network" style="display: none; width: 100%; height: 100%; border: none; background: var(--card-bg);"></iframe>
         <div id="helpContainer" style="display: none; width: 100%; height: 100%; overflow-y: auto; padding: clamp(10px, 2vh, 20px);"></div>
       </div>
     </div>
@@ -5541,11 +5541,13 @@ async function initServicesSelector() {
     ? savedUrl
     : "help";
 
-  // Render the selected service immediately; local panels are loaded afterwards.
+  // A saved local panel is not in the options yet. Keep the service view
+  // hidden until /api/dash confirms it, rather than briefly showing Help.
+  const deferInitialRender = Boolean(savedUrl && savedUrl !== "help" && initialValue === "help");
   selectElement.value = initialValue;
   refreshCustomSelects(selectElement);
   servicesSelectorInitialized = true;
-  updateServiceFrameUrl();
+  if (!deferInitialRender) updateServiceFrameUrl();
 
   try {
     const baseUrl = getBaseUrl();
@@ -5581,6 +5583,10 @@ async function initServicesSelector() {
   } catch (err) {
     console.error("Failed to load dynamic panels from /api/dash:", err);
   }
+
+  // Complete the initial render once a saved local panel has either been
+  // restored or ruled out by the panel list request.
+  if (deferInitialRender) updateServiceFrameUrl();
 }
 function handleServiceSelectChange() {
   servicesSelectorUserChanged = true;
