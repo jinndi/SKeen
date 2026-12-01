@@ -1757,6 +1757,7 @@ label {
   outline: none;
   z-index: 2;
   overflow: auto;
+  overflow-anchor: none;
 }
 
 .editor-container pre {
@@ -3024,7 +3025,8 @@ input[type="checkbox"].sk-checkbox:disabled {
               data-i18n-placeholder="jsonPlaceholder" oninput="handleEditorInput()" onscroll="syncScroll()"
               onkeydown="handleEditorKeydown(event)" onkeyup="updateActiveEditorLine()"
               onclick="updateActiveEditorLine()" onmouseup="updateActiveEditorLine()"
-              onselect="updateActiveEditorLine()" onbeforeinput="guardFoldPlaceholderEdit(event)"></textarea>
+              onselect="updateActiveEditorLine()" onbeforeinput="guardFoldPlaceholderEdit(event)"
+              oncopy="copyFoldedJsonSelection(event)"></textarea>
           </div>
         </div>
         <div id="jsonStatus" class="status"></div>
@@ -4157,6 +4159,7 @@ const editorState = {
   baselineParsedJson: null,
   currentSelectedFile: '',
   cachedLines: [],
+  foldRanges: null,
   loadedConnectionKey: '',
   // Filled by initStoredState() once IndexedDB has been read.
   editorMode: 'form'
@@ -6006,6 +6009,7 @@ function switchEditorMode(mode) {
     try {
       textArea.value = expandFoldedJson(textArea.value);
       editorFolds.clear();
+      editorState.foldRanges = null;
     } catch (error) {
       showAlertModal(error.message);
       return;
@@ -6922,6 +6926,7 @@ async function executeLoadConfigFile() {
     const editor = $('jsonEditor');
 
     editorFolds.clear();
+    editorState.foldRanges = null;
     editor.value = typeof data.content === 'string' ? data.content : JSON.stringify(data.content, null, 2);
     editorState.originalFileContent = editor.value;
     editorState.cachedLines = editor.value.split('\n');
@@ -7040,6 +7045,7 @@ function formatJsonEditor() {
     const expandedText = expandFoldedJson(editor.value);
     editor.value = JSON.stringify(JSON.parse(expandedText), null, 2);
     editorFolds.clear();
+    editorState.foldRanges = null;
     editorState.cachedLines = editor.value.split('\n');
     updateLineNumbers();
     updateEditorVisuals();
@@ -7397,30 +7403,28 @@ const jsonTokenPattern = /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|f
 const foldedMarkerPattern = /\u2060+/g;
 
 function findJsonBlockRanges(text) {
+  if (editorState.foldRanges?.text === text) return editorState.foldRanges.ranges;
+
   const stack = [];
   const ranges = [];
-  const foldedTokens = [...editorFolds.keys()].sort((a, b) => b.length - a.length);
   let inString = false;
   let escaped = false;
   let line = 0;
 
   for (let i = 0; i < text.length; i++) {
     if (!inString && text.charCodeAt(i) === 0x2060) {
-      const foldedToken = foldedTokens.find(token => text.startsWith(token, i));
-      if (foldedToken) {
+      let markerEnd = i + 1;
+      while (text.charCodeAt(markerEnd) === 0x2060) markerEnd++;
+      const foldedToken = text.slice(i, markerEnd);
+      if (editorFolds.has(foldedToken)) {
         const open = stack.pop();
-        if (open?.isTopLevel) {
-          const markerEnd = i + foldedToken.length;
-          let closePosition = markerEnd;
-          while (/\s/.test(text[closePosition] || '')) {
-            if (text[closePosition] === '\n') line++;
-            closePosition++;
-          }
-          const closeChar = text[closePosition];
-          if ((open.char === '{' ? '}' : ']') !== closeChar) {
-            i += foldedToken.length - 1;
-            continue;
-          }
+        let closePosition = markerEnd;
+        while (/\s/.test(text[closePosition] || '')) {
+          if (text[closePosition] === '\n') line++;
+          closePosition++;
+        }
+        const closeChar = text[closePosition];
+        if (open && (open.char === '{' ? '}' : ']') === closeChar) {
           ranges.push({
             openPosition: open.position,
             closePosition,
@@ -7428,7 +7432,6 @@ function findJsonBlockRanges(text) {
             closeChar,
             openLine: open.line,
             closeLine: line,
-            inner: foldedToken,
             isObject: open.char === '{',
             foldedToken
           });
@@ -7436,7 +7439,7 @@ function findJsonBlockRanges(text) {
           if (text[i] === '\n') line++;
           continue;
         }
-        i += foldedToken.length - 1;
+        i = markerEnd - 1;
         continue;
       }
     }
@@ -7454,7 +7457,8 @@ function findJsonBlockRanges(text) {
       continue;
     }
     if (char === '{' || char === '[') {
-      stack.push({ char, position: i, line, isTopLevel: stack.length === 1 });
+      // The document root is intentionally not foldable; all contained blocks are.
+      stack.push({ char, position: i, line, isFoldable: stack.length > 0 });
       continue;
     }
     if (char !== '}' && char !== ']') {
@@ -7463,7 +7467,7 @@ function findJsonBlockRanges(text) {
     }
 
     const open = stack.pop();
-    if (open?.isTopLevel && (open.char === '{' ? '}' : ']') === char) {
+    if (open?.isFoldable && (open.char === '{' ? '}' : ']') === char) {
       const openLineStart = text.lastIndexOf('\n', open.position - 1) + 1;
       const closeLineStart = text.lastIndexOf('\n', i - 1) + 1;
       const openLineEndIndex = text.indexOf('\n', open.position);
@@ -7483,7 +7487,6 @@ function findJsonBlockRanges(text) {
           closePosition: i,
           openLine: open.line,
           closeLine: line,
-          inner: text.slice(open.position + 1, closeLineStart - 1),
           isObject: open.char === '{',
           foldedToken: null
         });
@@ -7493,15 +7496,61 @@ function findJsonBlockRanges(text) {
     if (char === '\n') line++;
   }
 
+  editorState.foldRanges = { text, ranges };
   return ranges;
 }
 
 function expandFoldedJson(text) {
-  return text.replace(/\u2060+/g, marker => {
+  const expanding = new Set();
+  const expand = value => value.replace(/\u2060+/g, marker => {
     const fold = editorFolds.get(marker);
-    if (!fold) throw new Error(t('foldRestoreError'));
-    return fold.inner;
+    if (!fold || expanding.has(marker)) throw new Error(t('foldRestoreError'));
+    expanding.add(marker);
+    const expanded = expand(fold.inner);
+    expanding.delete(marker);
+    return expanded;
   });
+  return expand(text);
+}
+
+function copyFoldedJsonSelection(event) {
+  const editor = event.currentTarget;
+  if (!editor || editor.selectionStart === editor.selectionEnd) return;
+
+  const selectedText = editor.value.slice(editor.selectionStart, editor.selectionEnd);
+  if (!foldedMarkerPattern.test(selectedText)) {
+    foldedMarkerPattern.lastIndex = 0;
+    return;
+  }
+  foldedMarkerPattern.lastIndex = 0;
+
+  try {
+    event.clipboardData.setData('text/plain', expandFoldedJson(selectedText));
+    event.preventDefault();
+  } catch {
+    // A selection that cuts through a marker cannot be expanded safely;
+    // leave the browser's normal copy behavior intact.
+  }
+}
+
+function captureEditorScroll(editor) {
+  const lineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight) || 18;
+  const line = Math.floor(editor.scrollTop / lineHeight);
+  return { line, offset: editor.scrollTop - line * lineHeight, lineHeight };
+}
+
+function mapFoldedScrollLine(line, block, hiddenLineCount, unfolding = false) {
+  if (line <= block.openLine) return line;
+  if (line < block.closeLine) {
+    return unfolding ? line + hiddenLineCount : block.openLine;
+  }
+  return unfolding ? line + hiddenLineCount : Math.max(block.openLine + 1, line - hiddenLineCount);
+}
+
+function restoreEditorScroll(editor, snapshot, targetLine) {
+  const scrollTop = Math.max(0, targetLine * snapshot.lineHeight + snapshot.offset);
+  editor.scrollTop = scrollTop;
+  syncScroll();
 }
 
 function toggleJsonFold(lineIndex) {
@@ -7509,6 +7558,11 @@ function toggleJsonFold(lineIndex) {
   const block = findJsonBlockRanges(editor.value).find(range => range.openLine === lineIndex);
   if (!block) return;
 
+  const scroll = captureEditorScroll(editor);
+  const hiddenLineCount = block.foldedToken
+    ? editorFolds.get(block.foldedToken)?.hiddenLineCount || 0
+    : block.closeLine - block.openLine - 1;
+  const targetScrollLine = mapFoldedScrollLine(scroll.line, block, hiddenLineCount, Boolean(block.foldedToken));
   applyJsonFold(editor, block);
 
   refreshJsonEditorAfterFold(editor);
@@ -7516,13 +7570,16 @@ function toggleJsonFold(lineIndex) {
   const cursorPosition = editorState.cachedLines.slice(0, cursorLine + 1).join('\n').length;
   editor.focus();
   editor.setSelectionRange(cursorPosition, cursorPosition);
+  restoreEditorScroll(editor, scroll, targetScrollLine);
   updateActiveEditorLine();
 }
 
 function applyJsonFold(editor, block) {
   if (block.foldedToken) {
+    const fold = editorFolds.get(block.foldedToken);
+    if (!fold) throw new Error(t('foldRestoreError'));
     editor.value = editor.value.slice(0, block.openPosition + 1) +
-      expandFoldedJson(block.foldedToken) +
+      fold.inner +
       editor.value.slice(block.markerEnd);
     editorFolds.delete(block.foldedToken);
     return;
@@ -7530,11 +7587,16 @@ function applyJsonFold(editor, block) {
 
   const marker = '\u2060'.repeat(++editorFoldCounter);
   const closeLineStart = editor.value.lastIndexOf('\n', block.closePosition - 1) + 1;
+  const inner = editor.value.slice(block.openPosition + 1, closeLineStart - 1);
+  let hiddenLineCount = block.closeLine - block.openLine - 1;
+  for (const match of inner.matchAll(foldedMarkerPattern)) {
+    hiddenLineCount += editorFolds.get(match[0])?.hiddenLineCount || 0;
+  }
   editorFolds.set(marker, {
-    inner: block.inner,
+    inner,
     isObject: block.isObject,
     closeChar: editor.value[block.closePosition],
-    hiddenLineCount: block.closeLine - block.openLine - 1
+    hiddenLineCount
   });
   editor.value = editor.value.slice(0, block.openPosition + 1) + marker +
     editor.value.slice(closeLineStart - 1, block.closePosition + 1) +
@@ -7542,6 +7604,7 @@ function applyJsonFold(editor, block) {
 }
 
 function refreshJsonEditorAfterFold(editor) {
+  editorState.foldRanges = null;
   editorState.cachedLines = editor.value.split('\n');
   updateLineNumbers();
   updateEditorVisuals();
@@ -7553,14 +7616,49 @@ function toggleAllJsonFolds() {
   const blocks = findJsonBlockRanges(editor.value);
   if (!blocks.length) return;
 
+  const scroll = captureEditorScroll(editor);
   const shouldFold = blocks.some(block => !block.foldedToken);
-  const targets = blocks
-    .filter(block => shouldFold ? !block.foldedToken : block.foldedToken)
-    .sort((a, b) => b.openPosition - a.openPosition);
+  let targetScrollLine = scroll.line;
+  if (shouldFold) {
+    // Fold outermost visible blocks first, so hidden descendants are not edited
+    // using source offsets that become stale after an outer fold is applied.
+    const targets = [];
+    let coveredUntil = -1;
+    for (const block of [...blocks].sort((a, b) => a.openPosition - b.openPosition)) {
+      if (block.openPosition < coveredUntil) continue;
+      coveredUntil = block.closePosition;
+      if (!block.foldedToken) targets.push(block);
+    }
+    const sortedTargets = [...targets].sort((a, b) => a.openLine - b.openLine);
+    let removedLines = 0;
+    for (const block of sortedTargets) {
+      const hiddenLines = block.closeLine - block.openLine - 1;
+      if (scroll.line >= block.closeLine) {
+        removedLines += hiddenLines;
+      } else if (scroll.line > block.openLine) {
+        targetScrollLine = Math.max(0, block.openLine - removedLines);
+        break;
+      }
+    }
+    targets.sort((a, b) => b.openPosition - a.openPosition);
+    for (const block of targets) applyJsonFold(editor, block);
+  } else {
+    const foldedBlocksAboveScroll = blocks
+      .filter(block => block.foldedToken && block.openLine < scroll.line)
+      .sort((a, b) => a.openLine - b.openLine);
+    let removedLines = 0;
+    for (const block of foldedBlocksAboveScroll) {
+      const hiddenLines = editorFolds.get(block.foldedToken)?.hiddenLineCount || 0;
+      if (block.openLine + removedLines < scroll.line) targetScrollLine += hiddenLines;
+      removedLines += hiddenLines;
+    }
+    editor.value = expandFoldedJson(editor.value);
+    editorFolds.clear();
+  }
 
-  for (const block of targets) applyJsonFold(editor, block);
-
+  editorState.foldRanges = null;
   refreshJsonEditorAfterFold(editor);
+  restoreEditorScroll(editor, scroll, targetScrollLine);
 }
 
 function guardFoldPlaceholderEdit(event) {
@@ -7614,6 +7712,7 @@ function deleteFoldedJsonBlock(editor, token) {
 
   editor.value = nextText;
   editorFolds.delete(token);
+  editorState.foldRanges = null;
   editorState.cachedLines = editor.value.split('\n');
   updateLineNumbers();
   updateEditorVisuals();
@@ -7757,18 +7856,25 @@ function updateLineNumbers() {
 let editorUpdateFrame = null;
 function handleEditorInput(updateImmediately = false) {
   const textarea = $('jsonEditor');
-  editorState.cachedLines = textarea.value.split('\n');
+  editorState.foldRanges = null;
+
+  const refresh = () => {
+    editorState.cachedLines = textarea.value.split('\n');
+    updateLineNumbers();
+    updateEditorVisuals();
+  };
 
   if (updateImmediately) {
     if (editorUpdateFrame !== null) cancelAnimationFrame(editorUpdateFrame);
     editorUpdateFrame = null;
-    updateLineNumbers();
-    updateEditorVisuals();
+    refresh();
   } else if (editorUpdateFrame === null) {
+    // Keep the syntax layer visible; coalesce rapid input events into one
+    // highlighted render per frame instead of swapping to plain text between
+    // keystrokes, which made highlighting visibly blink.
     editorUpdateFrame = requestAnimationFrame(() => {
       editorUpdateFrame = null;
-      updateLineNumbers();
-      updateEditorVisuals();
+      refresh();
     });
   }
 }
