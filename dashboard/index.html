@@ -7807,10 +7807,12 @@ function syncScroll() {
   isScrolling = true;
   requestAnimationFrame(() => {
     const textarea = $('jsonEditor');
-    const highlighting = $('highlighting');
+    const highlightingContent = $('highlightingContent');
     const lineNumbers = $('lineNumbers');
-    highlighting.scrollTop = textarea.scrollTop;
-    highlighting.scrollLeft = textarea.scrollLeft;
+    // Shift the highlighted text instead of copying scrollTop/scrollLeft to <pre>:
+    // <pre> has no scrollbars, so its scroll limits differ from <textarea>'s and
+    // a copied scroll position gets clamped (the visible offset equals the scrollbar size).
+    highlightingContent.style.transform = `translate(${-textarea.scrollLeft}px, ${-textarea.scrollTop}px)`;
     lineNumbers.scrollTop = textarea.scrollTop;
     updateActiveEditorLine();
     isScrolling = false;
