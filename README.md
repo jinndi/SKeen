@@ -82,7 +82,8 @@ Manage SKeen using the `skeen` command.
 │       ├── config.json        # sing-box configuration
 │       └── ruleset/           # Folder with .srs files for the initial start
 │
-└── tmp/                       # Temporary download files
+├── tmp/                       # Temporary download files
+└── var/lib/skeen-updates/     # Dashboard update state
 
 /tmp/  (RAM Disk) - synced into memory:
 ├── .skeen/

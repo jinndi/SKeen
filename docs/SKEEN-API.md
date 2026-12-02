@@ -34,6 +34,10 @@ REST API documentation for the **SKeen** system — a lightweight HTTP configura
 
    * [GET /api/dash](#9-get-apidash)
 
+   * [GET /api/updates](#10-get-apiupdates)
+
+   * [POST /api/updates](#11-post-apiupdates)
+
 7. [HTTP Response Codes](#7-http-response-codes)
 
 ## 1. Installation & Dependencies
@@ -151,7 +155,7 @@ If `secret` is configured (non-empty string), all endpoints starting with `/api/
 X-API-Key: your_secret_key
 ```
 
-If missing or invalid, the server returns `401 Unauthorized`.
+If missing or invalid, the server returns `401 Unauthorized`. Both methods on `/api/updates` require a configured `secret`. If it is empty, they return `403 Forbidden` with `{"error":"key_required"}`.
 
 ### CORS & Security Headers
 
@@ -423,7 +427,7 @@ All JSON files, including `skeen.json` and Sing-box configurations, are processe
 
 ### 7. POST /api/file
 
-Saves or updates configuration file content.
+Saves or updates configuration file content. While the update lock is held, the API returns `409 Conflict` with `{"error":"An update is in progress"}`.
 
 - **Method**: `POST`
 
@@ -486,7 +490,10 @@ Executes allowed CLI commands (`skeen <param>`).
 
 `start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `help`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `backup`, `backups`, `clean`, `sync`, `headers`, `restore <file>`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`.
 
-> **Note:** The `areload` and `aupdate` commands are executed directly via the API server's internal functions (without spawning the external `skeen` CLI tool). The `aupdate` check and download run synchronously. When a new version is installed successfully, the API returns `"updated": true` and schedules a service restart after 2 seconds so the current HTTP request can complete. The built-in web interface then automatically reloads the page. If no update was installed (for example, the API is already up to date or an error occurred), `"updated": false`; the service is not restarted and the page is not automatically reloaded.
+- `areload` schedules an API service restart after 2 seconds so the HTTP request can complete. Use it when `GET /api/updates` reports `api.restart_required: true` after an API update.
+- `aupdate` checks for and installs an API update synchronously. On successful installation, it returns `"updated": true` and schedules an API service restart after 2 seconds. If the API is already up to date or installation fails, it returns `"updated": false` and leaves the service running. The dashboard uses [POST /api/updates](#11-post-apiupdates) for background updates.
+
+While the update lock is held, `POST /api/exec` returns `409 Conflict` with `{"error":"An update is in progress"}` for otherwise valid commands.
 
 #### Response after a successful API update:
 
@@ -555,17 +562,122 @@ curl -X GET http://192.168.1.1:3000/api/dash \
 }
 ```
 
+### 10. GET /api/updates
+
+> Available starting with SKeen API 1.7.0 and SKeen 5.18.0.
+
+Returns the last known update status for SKeen (`skeen`), sing-box (`singbox`), and SKeen API (`api`). This endpoint reads status only. Use `POST /api/updates` to start a release check.
+
+- **Method**: `GET`
+- **Authentication**: A configured `secret` and a valid `X-API-Key` are required.
+
+#### Request Example
+
+```bash
+curl http://192.168.1.1:3000/api/updates \
+  -H 'X-API-Key: your_secret_key'
+```
+
+#### Successful Response (`200 OK`)
+
+```json
+{
+  "busy": false,
+  "skeen": {
+    "phase": "done",
+    "result": "available",
+    "current": "5.16.0",
+    "latest": "5.17.0",
+    "tag": "SKeen-v5.17.0",
+    "url": "https://github.com/jinndi/SKeen/releases/tag/SKeen-v5.17.0",
+    "first_install": false
+  },
+  "singbox": { "phase": "idle" },
+  "api": { "phase": "idle", "current": "1.2.0", "restart_required": false }
+}
+```
+
+| Field | Description |
+| ----- | ----- |
+| `busy` | The shared update lock is held. This can also reflect a CLI update. |
+| `phase` | `idle` before a status is recorded, `done` on completion, or an active phase such as `check`, `apply`, `download`, `prepare`, `deps`, `install`, or `restart`. The phases depend on the component and operation. |
+| `result` | Outcome when `phase` is `done`. `available` and `build_available` indicate an installable release or an alternative sing-box build. `current` means no update is offered, `installed` means the file was installed, and `interrupted` means an operation stopped before a final status was recorded. |
+| `current`, `latest` | Installed version and version found by the release check, when known. Values may be absent or empty. |
+| `tag`, `url` | Release tag to submit with `apply` and the release page when available. SKeen API reports a tag without a release URL. |
+| `first_install` | `true` when the sing-box check or installation targets a first-time install. |
+| `api.restart_required` | The installed API version differs from the version running in memory. |
+
+Other terminal results include `disabled` (updates are disabled in SKeen settings), `external` (sing-box is managed externally), `missing` (the existing sing-box target could not be used), and failures such as `check_failed`, `install_failed`, `insufficient_space`, or `deps_failed`. `refresh_failed` means the SKeen script was replaced but its runtime copy could not be refreshed. `restart_failed` means sing-box was installed but the service could not be restarted. `recovery` means the updater could not restore service operation after an error.
+
+### 11. POST /api/updates
+
+> Available starting with SKeen API 1.7.0 and SKeen 5.18.0.
+
+Starts a background release check or installation on the router. An accepted operation continues if the client closes the dashboard or disconnects.
+
+- **Method**: `POST`
+- **Header**: `Content-Type: application/json`
+- **Authentication**: A configured `secret` and a valid `X-API-Key` are required.
+- **Body limit**: 512 bytes.
+
+#### Request Body (JSON)
+
+| Field | Accepted Values |
+| ----- | ----- |
+| `component` | `skeen`, `singbox`, or `api`. |
+| `operation` | `check` to find a release, or `apply` to install the release from a successful check. |
+| `tag` | Required for `apply`. Copy the exact tag reported by `GET /api/updates` for the same component. Up to 88 characters using ASCII letters, digits, `.` and `-`. |
+
+#### Request Examples
+
+```bash
+curl -X POST http://192.168.1.1:3000/api/updates \
+  -H 'X-API-Key: your_secret_key' \
+  -H 'Content-Type: application/json' \
+  -d '{"component":"skeen","operation":"check"}'
+```
+
+Poll `GET /api/updates` about once per second until the component has `phase: "done"` and `busy` is `false`. If the API returns `429`, wait for the interval in `Retry-After`. If the result is `available` or `build_available`, submit the returned tag.
+
+```bash
+curl -X POST http://192.168.1.1:3000/api/updates \
+  -H 'X-API-Key: your_secret_key' \
+  -H 'Content-Type: application/json' \
+  -d '{"component":"skeen","operation":"apply","tag":"SKeen-v5.17.0"}'
+```
+
+#### Successful Response (`202 Accepted`)
+
+```json
+{"accepted": true}
+```
+
+Poll `GET /api/updates` for progress and the final result. If the selected release changes and the final result is `release_changed`, run a new check. SKeen checks the candidate script's syntax and dependencies before replacing it and leaves the running service alone. A sing-box update can briefly interrupt the connection if the service was running. After a first sing-box installation, start the service separately when its configuration is ready. After an API update, wait for the lock to clear and use `POST /api/exec` with `{"param":"areload"}` if `api.restart_required` is `true`.
+
+#### Request Errors
+
+| Code | `error` | Description |
+| ----- | ----- | ----- |
+| `400` | `invalid_request` | Wrong content type, body over 512 bytes, or invalid JSON or fields. |
+| `403` | `key_required` | No API key is configured. A missing or invalid request key returns `401` when a key is configured. |
+| `409` | `busy`, `check_required` | An operation holds the lock, or `apply` requires a new check and its matching tag. |
+| `503` | `missing_flock`, `update_dir_failed`, `update_lock_failed`, `update_state_failed`, `worker_unavailable` | The update process could not be started. |
+
 ## 7. HTTP Response Codes
 
 | Code | Status | Description |
 | ----- | ----- | ----- |
 | `200` | **OK** | Request completed successfully. |
+| `202` | **Accepted** | An update operation started in the background. |
 | `204` | **No Content** | Successful response for `OPTIONS` CORS preflight request. |
 | `400` | **Bad Request** | Malformed HTTP request, invalid JSON, or unregistered command in `/api/exec`. |
 | `401` | **Unauthorized** | Missing or invalid `X-API-Key` header. |
+| `403` | **Forbidden** | `/api/updates` requires a configured API key. |
 | `404` | **Not Found** | Route does not exist or Dashboard is disabled. |
 | `406` | **Not Acceptable** | The client did not send the required `Accept-Encoding: gzip` header needed to serve the embedded dashboard at `/`. |
+| `409` | **Conflict** | The update lock is held or an installation requires a matching release check. |
 | `413` | **Payload Too Large** | Request body size exceeds the **1 MB** limit. |
 | `429` | **Too Many Requests** | Rate limit exceeded. See the `Retry-After` header. |
 | `431` | **Request Header Fields Too Large** | Number of header lines exceeds the **50 line** limit (Slowloris mitigation). |
 | `500` | **Internal Server Error** | File write error, or `jsonfilter` could not be started / could not parse a JSON file for `GET /api/file`. |
+| `503` | **Service Unavailable** | The update process could not be started. |

@@ -83,7 +83,8 @@ curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 │       ├── config.json         # Конфигурация sing-box
 │       └── ruleset/            # Папка с .srs файлами для начального старта
 │
-└── tmp/                        # Временные файлы загрузки
+├── tmp/                        # Временные файлы загрузки
+└── var/lib/skeen-updates/      # Статус обновления из панели
 
 /tmp/  (RAM-диск) - синхранизируется в память:
 ├── .skeen/
