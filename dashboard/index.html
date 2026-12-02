@@ -33,8 +33,8 @@
   --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--control-surface-opacity) * 100%), transparent);
   --code-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
   --pre-bg: color-mix(in srgb, var(--pre-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --editor-surface-bg: color-mix(in srgb, var(--editor-surface-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --control-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --editor-surface-bg: var(--surface-inset);
+  --control-bg: var(--code-bg);
   --control-bg-soft: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 120%), transparent);
   --surface-glass: var(--control-card-bg);
   --blur-glass: 4px;
@@ -47,7 +47,6 @@
   --accent-fill-base: color-mix(in srgb, var(--accent-color) 70%, #05070c);
   --accent-fill: var(--accent-fill-base);
   --accent-contrast: #fff;
-  --accent-glow: rgba(137, 180, 250, 0.15);
   --success-color: oklch(68% .07 165);
   --danger-color: #f38ba8;
   --warning-color: #f9e2af;
@@ -67,7 +66,6 @@
   /* Code surfaces */
   --code-bg-base: #1c1c2b;
   --pre-bg-base: #11111b;
-  --editor-surface-bg-base: rgba(10, 10, 14, 0.4);
   --active-line-bg: rgba(137, 180, 250, 0.07);
   --folded-line-bg: rgba(69, 92, 140, 0.2);
   --fold-placeholder-fg: rgba(205, 214, 244, 0.4);
@@ -98,12 +96,13 @@
   --transition-base: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 
   /* Btn */
-  --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --btn-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
+  --btn-shadow: none;
+  --btn-shadow-hover: none;
   --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #fff);
   --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 12%, var(--control-bg-soft));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 22%, var(--control-bg-soft));
+  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 24%, var(--border-color));
+  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 14%, var(--control-bg-soft));
 }
 
 [data-theme="light"] {
@@ -120,7 +119,6 @@
   --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in srgb, var(--accent-color) 80%, #0b1220);
   --accent-contrast: #fff;
-  --accent-glow: rgba(25, 113, 194, 0.15);
   --success-color: #2b8a3e;
   --danger-color: #c92a2a;
   --warning-color: #e67700;
@@ -135,7 +133,6 @@
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
   --code-bg-base: #fff;
   --pre-bg-base: #f4f5f7;
-  --editor-surface-bg-base: #f1f3f5;
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
   --fold-placeholder-fg: rgba(94, 98, 125, 0.55);
@@ -147,12 +144,13 @@
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px -18px rgba(16, 24, 40, 0.28);
   --shadow-raised: 0 2px 6px rgba(16, 24, 40, 0.08), 0 14px 36px -20px rgba(16, 24, 40, 0.3);
   --shadow-overlay: 0 2px 8px rgba(16, 24, 40, 0.1), 0 28px 72px -32px rgba(16, 24, 40, 0.35);
-  --btn-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
-  --btn-shadow-hover: 0 2px 6px rgba(16, 24, 40, 0.14);
+  --btn-shadow: none;
+  --btn-shadow-hover: none;
   --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #000);
   --btn-bg-active: color-mix(in srgb, var(--accent-fill) 84%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 13%, var(--control-bg-soft));
+  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 4%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 20%, var(--border-color));
+  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 8%, var(--control-bg-soft));
 }
 
 /* ==========================================================================
@@ -240,7 +238,7 @@ body {
   flex-shrink: 0;
   gap: 3px;
   padding: 0;
-  background-color: var(--navbar-bg);
+  background-color: var(--control-bg);
   border-radius: calc(var(--radius-md) - 2px);
   border: 1px solid var(--border-color);
 }
@@ -345,7 +343,7 @@ button.secondary {
 
 button.secondary:hover:not(:disabled) {
   background-color: var(--btn-bg-soft-hover);
-  border-color: var(--border-focus);
+  border-color: var(--btn-border-soft-hover);
 }
 
 button.secondary:active:not(:disabled) {
@@ -353,14 +351,14 @@ button.secondary:active:not(:disabled) {
 }
 
 button.danger {
-  background-color: color-mix(in srgb, var(--danger-color) 15%, transparent);
+  background-color: color-mix(in srgb, var(--danger-color) 8%, var(--control-bg-soft));
   color: var(--danger-ink);
-  border: 1px solid color-mix(in srgb, var(--danger-color) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger-color) 16%, var(--border-color));
 }
 
 button.danger:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--danger-color) 24%, transparent);
-  border-color: color-mix(in srgb, var(--danger-color) 70%, transparent);
+  background-color: color-mix(in srgb, var(--danger-color) 12%, var(--control-bg-soft));
+  border-color: color-mix(in srgb, var(--danger-color) 42%, var(--border-color));
 }
 
 button.danger:active:not(:disabled) {
@@ -368,14 +366,14 @@ button.danger:active:not(:disabled) {
 }
 
 button.success-btn {
-  background-color: color-mix(in srgb, var(--success-color) 15%, transparent);
+  background-color: color-mix(in srgb, var(--success-color) 8%, var(--control-bg-soft));
   color: var(--success-ink);
-  border: 1px solid color-mix(in srgb, var(--success-color) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success-color) 16%, var(--border-color));
 }
 
 button.success-btn:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--success-color) 24%, transparent);
-  border-color: color-mix(in srgb, var(--success-color) 70%, transparent);
+  background-color: color-mix(in srgb, var(--success-color) 12%, var(--control-bg-soft));
+  border-color: color-mix(in srgb, var(--success-color) 42%, var(--border-color));
 }
 
 button.success-btn:active:not(:disabled) {
@@ -453,7 +451,7 @@ button.success-btn:active:not(:disabled) {
 
 .icon-btn-sm.secondary:hover:not(:disabled) {
   background-color: var(--btn-bg-soft-hover);
-  border-color: var(--border-focus);
+  border-color: var(--btn-border-soft-hover);
 }
 
 .icon-btn-sm.danger {
@@ -2519,6 +2517,11 @@ body.preload * {
   height: 32px;
   flex-shrink: 0;
   background-color: var(--control-bg);
+}
+
+#serviceFullscreenBtn:hover:not(:disabled) {
+  background-color: var(--control-bg-soft);
+  border-color: var(--border-focus);
 }
 
 #serviceFullscreenSvg {
@@ -7146,7 +7149,6 @@ function applyThemeAccent(color) {
 
   if (!color || color === 'default') {
     root.style.removeProperty('--accent-color');
-    root.style.removeProperty('--accent-glow');
     root.style.removeProperty('--active-line-bg');
     applyAccentInk();
     if (dot) {
@@ -7161,7 +7163,6 @@ function applyThemeAccent(color) {
     const hex = preset ? preset.hex : color;
 
     root.style.setProperty('--accent-color', hex);
-    root.style.setProperty('--accent-glow', hexToRgba(hex, 0.2));
     root.style.setProperty('--active-line-bg', hexToRgba(hex, 0.1));
     applyAccentInk();
 
