@@ -40,5 +40,6 @@ for locale in en ru; do
     go run .
   ) < "$BUILD_DIR/$output.formatted" > "$BUILD_DIR/$output"
   sh -n "$BUILD_DIR/$output"
+  chmod 755 "$BUILD_DIR/$output"
   mv "$BUILD_DIR/$output" "$OUTPUT_DIR/$output"
 done

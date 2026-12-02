@@ -148,6 +148,7 @@ async function build() {
 
   fs.mkdirSync(path.dirname(apiOutputPath), { recursive: true });
   fs.writeFileSync(apiOutputPath, cleanLua, "utf8");
+  fs.chmodSync(apiOutputPath, 0o755);
 
   console.log(
     `Done! Release file dist/skeen-api created (${outputSize} bytes).`,
