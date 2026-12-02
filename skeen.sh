@@ -1267,6 +1267,9 @@ install() {
 
   echomsg "--CONFIGURE_SINGBOX_NAME_BY_EDITING_CONFIG--"
   echomsg "--CONFIGURE_SKEEN_NAME_BY_EDITING_SKEEN_CO--"
+
+  [ -f "$SERVICE_API_SCRIPT" ] && "$SERVICE_API_SCRIPT" start; get_api_links
+
   echook "--INSTALLATION_COMPLETED--"
 
   if [ -z "$AUTO" ]; then press_any_key_to_menu; fi
