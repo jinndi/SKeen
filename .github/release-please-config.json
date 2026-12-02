@@ -22,8 +22,6 @@
     { "type": "env", "section": "🌐 Env" },
     { "type": "config", "section": "⚙️ Config" },
     { "type": "test", "section": "🧪 Test" },
-    { "type": "api", "section": "🔌 API" },
-    { "type": "dashboard", "section": "📊 Dashboard" },
     { "type": "chore", "section": "🧰 Chore" }
   ]
 }
