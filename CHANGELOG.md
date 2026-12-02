@@ -1,5 +1,25 @@
 # Changelog
 
+## [5.18.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.17.0...SKeen-v5.18.0) (2026-12-02)
+
+
+### 🚀 Feat
+
+* **install:** start service api and display links after installation ([537ab4d](https://github.com/jinndi/SKeen/commit/537ab4dbd17d2857a14c7b9c837dd6d7324a6b19))
+* **update:** implement concurrency safety and modular sing-box updates ([1f2fd65](https://github.com/jinndi/SKeen/commit/1f2fd654d73f731c91dc20183b17918e6f82bb78))
+
+
+### 📦 Build
+
+* **api:** use package.json for API version management ([2832213](https://github.com/jinndi/SKeen/commit/2832213986e8e220f901f65d3307ad4615719497))
+* **tools:** add automated API changelog generation ([29da7b5](https://github.com/jinndi/SKeen/commit/29da7b5a87cf6781da365b578f742b62147fe03b))
+
+
+### 🧰 Chore
+
+* **docs:** update documentation for update status and API endpoints ([d551485](https://github.com/jinndi/SKeen/commit/d551485dc4ee868e8a0285b097e0bdacc1be705e))
+* **release:** remove api and dashboard sections from release-please config ([59e7c44](https://github.com/jinndi/SKeen/commit/59e7c44eb4544e688cf551dc69edd604d078a7db))
+
 ## [5.17.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.16.0...SKeen-v5.17.0) (2026-11-28)
 
 
