@@ -1346,11 +1346,20 @@ label {
   width: 100%;
   height: 100%;
   background-color: var(--overlay-bg);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 350ms ease, backdrop-filter 350ms ease;
+  -webkit-transition: background-color 350ms ease, -webkit-backdrop-filter 350ms ease;
   justify-content: center;
   align-items: center;
   z-index: 1000;
   padding: 10px;
+}
+
+.modal.background-range-adjusting {
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .modal.open {
@@ -6970,7 +6979,64 @@ async function clearBackgroundImage() {
   if ($('backgroundFileInput')) $('backgroundFileInput').value = '';
 }
 
+function initializeBackgroundRangeInteractions() {
+  const inputs = [$('backgroundOpacityInput'), $('backgroundBlurInput')].filter(Boolean);
+  let activeModal = null;
+  let pointerActive = false;
+  let restoreTimer = null;
+  const activeKeys = new Set();
+  const adjustmentKeys = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+
+  const updateModalFilter = () => {
+    if (pointerActive || activeKeys.size > 0 || !activeModal) return;
+    clearTimeout(restoreTimer);
+    restoreTimer = setTimeout(() => {
+      activeModal?.classList.remove('background-range-adjusting');
+      activeModal = null;
+      restoreTimer = null;
+    }, 1000);
+  };
+  const startAdjusting = input => {
+    clearTimeout(restoreTimer);
+    restoreTimer = null;
+    activeModal = input.closest('.modal');
+    activeModal?.classList.add('background-range-adjusting');
+  };
+
+  inputs.forEach(input => {
+    input.addEventListener('pointerdown', () => {
+      startAdjusting(input);
+      pointerActive = true;
+    });
+    input.addEventListener('keydown', event => {
+      if (adjustmentKeys.has(event.key)) {
+        startAdjusting(input);
+        activeKeys.add(event.key);
+      }
+    });
+    input.addEventListener('blur', () => {
+      pointerActive = false;
+      activeKeys.clear();
+      updateModalFilter();
+    });
+  });
+
+  const stopPointerAdjustment = () => {
+    pointerActive = false;
+    updateModalFilter();
+  };
+  document.addEventListener('pointerup', stopPointerAdjustment);
+  document.addEventListener('pointercancel', stopPointerAdjustment);
+  document.addEventListener('keyup', event => {
+    if (adjustmentKeys.has(event.key)) {
+      activeKeys.delete(event.key);
+      updateModalFilter();
+    }
+  });
+}
+
 function initializeBackgroundSettings() {
+  initializeBackgroundRangeInteractions();
   const savedOpacity = Number.parseInt(prefGet(BACKGROUND_OPACITY_PREF, '0'), 10);
   const savedBlur = Number.parseInt(prefGet(BACKGROUND_BLUR_PREF, '0'), 10);
   setBackgroundOpacity(Number.isFinite(savedOpacity) ? savedOpacity : 0, false);
