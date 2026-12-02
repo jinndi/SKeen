@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+
+## [1.7.0](https://github.com/jinndi/SKeen/compare/aea2971d5382eb0a058facfbff9834b679fb4d06...5a5b689949e0e7e229ea86fe593b9857009e824e) (2026-12-03)
+
+* **api:** Bump API version to v1.7.0 ([5a5b689](https://github.com/jinndi/SKeen/commit/5a5b689949e0e7e229ea86fe593b9857009e824e))
 * **dashboard:** add styles for updates panel and component grid ([ef7c139](https://github.com/jinndi/SKeen/commit/ef7c13908b9bfcd964f649b7682a87ec86ba6cfd))
 * **api:** decommission self-update logic in favor of serialized updates ([f3d7e46](https://github.com/jinndi/SKeen/commit/f3d7e46e9cc1b9e59a88fb6d873378b307ed3a07))
 * **api:** use package.json for API version management ([2832213](https://github.com/jinndi/SKeen/commit/2832213986e8e220f901f65d3307ad4615719497))
