@@ -985,6 +985,7 @@ label {
 
 /* Scrollbar styling */
 .output-wrapper,
+.updates-panel,
 .code-editor-wrapper {
   scrollbar-width: auto;
   scrollbar-color: var(--scrollbar-thumb) transparent;
@@ -992,6 +993,7 @@ label {
 
 /* Chrome, Edge, Safari */
 .output-wrapper::-webkit-scrollbar,
+.updates-panel::-webkit-scrollbar,
 .code-editor-wrapper::-webkit-scrollbar,
 .sk-select-menu::-webkit-scrollbar,
 #connList::-webkit-scrollbar {
@@ -1004,6 +1006,7 @@ label {
 }
 
 .output-wrapper::-webkit-scrollbar-track,
+.updates-panel::-webkit-scrollbar-track,
 .code-editor-wrapper::-webkit-scrollbar-track,
 .sk-select-menu::-webkit-scrollbar-track,
 #connList::-webkit-scrollbar-track {
@@ -1011,6 +1014,7 @@ label {
 }
 
 .output-wrapper::-webkit-scrollbar-thumb,
+.updates-panel::-webkit-scrollbar-thumb,
 .code-editor-wrapper::-webkit-scrollbar-thumb,
 .sk-select-menu::-webkit-scrollbar-thumb,
 #connList::-webkit-scrollbar-thumb {
@@ -1022,6 +1026,7 @@ label {
 }
 
 .output-wrapper::-webkit-scrollbar-thumb:hover,
+.updates-panel::-webkit-scrollbar-thumb:hover,
 .code-editor-wrapper::-webkit-scrollbar-thumb:hover,
 .sk-select-menu::-webkit-scrollbar-thumb:hover,
 #connList::-webkit-scrollbar-thumb:hover {
@@ -1029,6 +1034,7 @@ label {
 }
 
 .output-wrapper::-webkit-scrollbar-corner,
+.updates-panel::-webkit-scrollbar-corner,
 .code-editor-wrapper::-webkit-scrollbar-corner,
 .sk-select-menu::-webkit-scrollbar-corner,
 #connList::-webkit-scrollbar-corner {
@@ -2273,6 +2279,184 @@ label {
   font-size: 1rem;
 }
 
+
+#extraExecute[hidden], #terminalGroup[hidden], #updatesPanel [hidden], #updatesPanel[hidden] {
+  display: none;
+}
+
+#skeenTab > .card.updates-active > :not(.updates-panel) {
+  flex-shrink: 0;
+}
+
+[data-update-controls][inert] :is(button, select, a) {
+  opacity: 0.85;
+}
+
+.updates-panel {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  margin-top: 4px;
+  overflow-y: auto;
+}
+
+.updates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+
+.update-component {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(12px, 2vw, 16px);
+  text-align: start;
+}
+
+.update-component-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  text-align: start;
+}
+
+.update-component-heading {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.2;
+}
+
+.update-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--control-bg-soft);
+  color: var(--accent-color);
+  font: 700 1.35rem/1 var(--font-mono);
+}
+
+.update-icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.update-current-version {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.update-current-version, .update-latest-version {
+  font: 0.75rem/1.25 var(--font-mono);
+}
+
+.update-component a[href] {
+  color: var(--accent-color);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.update-message, .update-stage {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.update-message:not(:empty) { margin-bottom: 10px; }
+.update-stage--empty, .update-current-version:empty, .update-latest-version:empty { display: none; }
+
+.update-component progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent-color);
+}
+
+.update-component progress[aria-hidden="true"] { visibility: hidden; }
+
+.update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.update-actions button {
+  flex: 1 1 auto;
+  min-height: 40px;
+  white-space: normal;
+}
+
+@media (width > 620px) {
+  @supports (grid-template-rows: subgrid) {
+    .update-component {
+      display: grid;
+      grid-row: span 4;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+    }
+
+    .update-component > :not(:first-child) { margin-top: 8px; }
+    .update-component-header { grid-row: 1; }
+    .update-component progress { grid-row: 2; }
+    .update-stage { grid-row: 3; }
+    .update-actions {
+      grid-row: 4;
+      align-self: start;
+    }
+  }
+}
+
+@media (max-width: 620px) {
+  .updates-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .update-component {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 10px;
+    padding: 10px 12px;
+  }
+
+  .update-component-header { grid-area: 1 / 1 / 2 / -1; }
+  .update-component progress {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 8px 0 0;
+  }
+
+  .update-stage {
+    grid-area: 3 / 1;
+    margin-top: 8px;
+  }
+
+  .update-actions {
+    grid-area: 3 / 2;
+    margin-top: 8px;
+    padding-top: 0;
+    justify-content: flex-end;
+  }
+
+  .update-component:has(.update-actions button:not(:first-child):not([hidden])) .update-stage {
+    grid-column: 1 / -1;
+  }
+
+  .update-actions:has(button:not(:first-child):not([hidden])) {
+    grid-area: 4 / 1 / 5 / -1;
+  }
+}
+
 .modal-content--sm {
   max-width: 340px;
 }
@@ -3176,7 +3360,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 <!-- Dashboard application -->
 <div class="container">
   <!-- Navbar -->
-  <div class="navbar">
+  <div class="navbar" data-update-controls>
     <div class="nav-tabs">
       <button type="button" class="tab-btn" onclick="switchTab('skeenTab', this)">
         <span data-icon="skeen"></span>
@@ -3224,13 +3408,13 @@ input[type="checkbox"].sk-checkbox:disabled {
       </div>
 
       <!-- Dynamic Action Buttons -->
-      <div id="dynamicActions" class="action-buttons-group"></div>
+      <div id="dynamicActions" class="action-buttons-group" data-update-controls></div>
 
       <!-- Extra Service Commands -->
-      <div class="form-group form-group-extra">
+      <div class="form-group form-group-extra" data-update-controls>
         <div class="form-row flex-row-gap-8">
           <select id="extraParam" class="flex-2" onchange="handleExtraParamChange()"></select>
-          <button type="button" class="secondary flex-1" onclick="executeExtraCommand()">
+          <button type="button" id="extraExecute" class="secondary flex-1" onclick="executeExtraCommand()">
             <span data-icon="play"></span>
             <span data-i18n="btnExecute">Выполнить</span>
           </button>
@@ -3240,7 +3424,7 @@ input[type="checkbox"].sk-checkbox:disabled {
       </div>
 
       <!-- Terminal Output -->
-      <div class="form-group terminal-group">
+      <div id="terminalGroup" class="form-group terminal-group">
         <div class="terminal-container">
           <button type="button" class="terminal-clear-btn" onclick="clearTerminalOutput()" title="Очистить"
             data-i18n-title="btnClearOutput">
@@ -3249,6 +3433,34 @@ input[type="checkbox"].sk-checkbox:disabled {
           <pre id="cmdOutput" class="surface surface--inset surface--compact output-wrapper" data-i18n="waitingOutput">Ожидание выполнения команды...</pre>
         </div>
       </div>
+      <section id="updatesPanel" class="updates-panel" aria-labelledby="updateTitle" hidden>
+        <h2 id="updateTitle" class="border-none padding-0" data-i18n="upd_title">Обновления</h2>
+        <div class="update-message" id="updateMessage" role="status"></div>
+        <button type="button" id="updateConnect" class="secondary" onclick="openConnModal()"
+          data-i18n="upd_connect_button" hidden>Настроить подключение</button>
+        <div class="updates-grid" id="updatesGrid"></div>
+        <template id="updateCardTemplate">
+          <article class="surface surface--inset update-component">
+            <div class="update-component-header">
+              <span class="update-icon" aria-hidden="true"></span>
+              <div>
+                <h4 class="update-component-heading"></h4>
+                <a class="update-current-version" data-current-version target="_blank" rel="noopener noreferrer"></a>
+              </div>
+            </div>
+            <progress max="6" value="0" aria-hidden="true"></progress>
+            <div class="update-stage" role="status">
+              <span data-stage></span>
+              <a class="update-latest-version" data-release-version target="_blank" rel="noopener noreferrer"></a>
+            </div>
+            <div class="update-actions">
+              <button type="button" class="secondary" data-i18n="upd_check_button">Проверить</button>
+              <button type="button" data-i18n="upd_apply_button" hidden>Установить</button>
+              <button type="button" data-i18n="upd_api_restart_button" hidden>Перезапустить</button>
+            </div>
+          </article>
+        </template>
+      </section>
     </div>
   </div>
 
@@ -3832,6 +4044,61 @@ const translations = {
   cmdSync: { ru: "sync - Синхронизировать конфиг", en: "sync - Synchronize config" },
   cmdStatus: { ru: "status - Показать статус", en: "status - Show status" },
   cmdKill: { ru: "kill - Принудительная остановка", en: "kill - Force stop" },
+  cmdUpdate: { ru: "update - Проверить обновления", en: "update - Check for updates" },
+  upd_title: { ru: "Обновления", en: "Updates" },
+  upd_connect_button: { ru: "Настроить подключение", en: "Configure connection" },
+  upd_api_restarting: { ru: "Перезапуск API…", en: "Restarting API…" },
+  upd_api_restart_failed: { ru: "Не удалось отправить запрос на перезапуск API. Проверьте состояние и повторите попытку.", en: "Could not request an API restart. Check its status and try again." },
+  upd_check_button: { ru: "Проверить", en: "Check" },
+  upd_apply_button: { ru: "Установить", en: "Install" },
+  upd_switch_button: { ru: "Сменить сборку", en: "Switch build" },
+  upd_api_changelog: { ru: "Список изменений SKeen API", en: "SKeen API changelog" },
+  upd_api_confirm: { ru: "После установки можно перезапустить API, чтобы применить обновление.", en: "Restart the API after installing to apply the update." },
+  upd_api_restart_pending: { ru: "Обновление установлено. Перезапустите API, чтобы применить его.", en: "Update installed. Restart the API to apply it." },
+  upd_api_restart_button: { ru: "Перезапустить", en: "Restart" },
+  upd_api_restart_confirm: { ru: "Перезапустить API и перезагрузить страницу панели?", en: "Restart the API and reload the dashboard?" },
+  upd_confirm: { ru: "Подключение может прерваться на время перезапуска.", en: "The restart may briefly interrupt the connection." },
+  upd_install_background: { ru: "Установка продолжится, даже если закрыть страницу панели.", en: "Installation will continue even if you close the dashboard page." },
+  upd_confirm_switch: { ru: "Заменить установленную сборку на релиз выбранного канала?", en: "Replace the installed build with the release from the selected channel?" },
+  upd_confirm_first_install: { ru: "Службу можно запустить отдельно, когда конфигурация готова.", en: "Start the service separately once the configuration is ready." },
+  upd_not_installed: { ru: "Не установлен", en: "Not installed" },
+  upd_check: { ru: "Проверка релиза…", en: "Checking the release\u2026" },
+  upd_apply: { ru: "Повторная проверка релиза…", en: "Rechecking the release\u2026" },
+  upd_download: { ru: "Загрузка…", en: "Downloading\u2026" },
+  upd_prepare: { ru: "Подготовка файла…", en: "Preparing the file\u2026" },
+  upd_deps: { ru: "Проверка и установка зависимостей…", en: "Checking and installing dependencies\u2026" },
+  upd_install: { ru: "Замена файла…", en: "Replacing the file\u2026" },
+  upd_restart: { ru: "Перезапуск службы…", en: "Restarting the service\u2026" },
+  upd_available: { ru: "Доступна новая версия:", en: "Update available:" },
+  upd_build_available: { ru: "Доступна другая сборка:", en: "Different build available:" },
+  upd_install_available: { ru: "Доступна установка:", en: "Ready to install:" },
+  upd_current: { ru: "Новых версий нет.", en: "No newer version found." },
+  upd_disabled: { ru: "Обновления отключены в настройках SKeen.", en: "Updates are disabled in SKeen settings." },
+  upd_external: { ru: "Внешний sing-box обновляется отдельно.", en: "Update the external sing-box separately." },
+  upd_missing: { ru: "Не удалось определить версию установленного sing-box.", en: "Could not detect the installed sing-box version." },
+  upd_installed: { ru: "Обновление установлено.", en: "Update installed." },
+  upd_restart_failed: { ru: "Обновление установлено, но службу не удалось запустить. Проверьте конфигурацию и журнал службы.", en: "The update is installed, but the service failed to start. Check the configuration and service log." },
+  upd_refresh_failed: { ru: "Новая версия SKeen установлена, но не удалось обновить рабочую копию скрипта. Проверьте роутер.", en: "The new SKeen version is installed, but its runtime copy could not be updated. Check the router." },
+  upd_first_installed: { ru: "sing-box установлен.", en: "sing-box installed." },
+  upd_rolled_back: { ru: "Запуск не удался. Предыдущая версия восстановлена.", en: "Startup failed. The previous version was restored." },
+  upd_recovery: { ru: "Не удалось восстановить работу службы. Проверьте роутер.", en: "The service could not be recovered. Check the router." },
+  upd_release_changed: { ru: "Релиз изменился. Проверьте обновления ещё раз.", en: "The release changed. Check for updates again." },
+  upd_check_failed: { ru: "Не удалось проверить обновления. Проверьте настройки и доступ к GitHub.", en: "Could not check for updates. Check the settings and access to GitHub." },
+  upd_install_failed: { ru: "Не удалось установить обновление. Проверьте свободное место, сеть и конфигурацию.", en: "Installation failed. Check available storage, the network, and the configuration." },
+  upd_deps_failed: { ru: "Проверка зависимостей не прошла. Текущая версия SKeen сохранена. Проверьте opkg командой skeen deps или обновитесь через skeen update.", en: "The dependency check failed. The current SKeen version was kept. Check opkg with skeen deps or update with skeen update." },
+  upd_insufficient_space: { ru: "Недостаточно свободного места для подготовки обновления.", en: "Not enough free space to prepare the update." },
+  upd_interrupted: { ru: "Задача прервалась. Проверьте состояние службы.", en: "The job was interrupted. Check the service status." },
+  upd_key_required: { ru: "Задайте секрет API в настройках SKeen и добавьте его в подключение панели.", en: "Set the API secret in SKeen settings and add it to the dashboard connection." },
+  upd_unauthorized: { ru: "Проверьте ключ API в настройках подключения.", en: "Check the API key in the connection settings." },
+  upd_api_unsupported: { ru: "Подключённый SKeen API не поддерживает обновления из панели. Установите сборку SKeen API с поддержкой обновлений из панели и перезапустите API.", en: "The connected SKeen API does not support dashboard updates. Install a build with dashboard update support and restart the API." },
+  upd_worker_unavailable: { ru: "SKeen API не смог запустить задачу обновления на роутере.", en: "SKeen API could not start the update task on the router." },
+  upd_missing_flock: { ru: "Установите flock командой opkg install flock.", en: "Install flock with opkg install flock." },
+  upd_update_dir_failed: { ru: "Не удалось создать каталог состояния обновлений на роутере.", en: "Could not create the update status directory on the router." },
+  upd_update_lock_failed: { ru: "Не удалось получить блокировку обновления. Проверьте пакет flock.", en: "Could not acquire the update lock. Check the flock package." },
+  upd_update_state_failed: { ru: "Не удалось записать состояние задачи. Проверьте свободное место на накопителе Entware.", en: "Could not write the job status. Check available space on the Entware drive." },
+  upd_busy: { ru: "На роутере уже выполняется задача обновления.", en: "An update task is already running on the router." },
+  upd_check_required: { ru: "Проверьте обновления ещё раз.", en: "Check for updates again." },
+  upd_connection: { ru: "Связь с роутером потеряна. Панель повторит запрос состояния.", en: "Connection to the router was lost. The dashboard will retry the status request." },
   cmdVersion: { ru: "version - Показать версию", en: "version - Show version" },
   cmdIface: { ru: "iface - Таблица сетевых интерфейсов", en: "iface - Interface table" },
   cmdConnstat: { ru: "connstat - Диагностика соединений", en: "connstat - Diagnostics" },
@@ -3847,7 +4114,6 @@ const translations = {
   cmdHeaders: { ru: "headers - Сгенерировать заголовки", en: "headers - Generate headers" },
   cmdTun: { ru: "OpkgTun (KeeneticOS v5+)", en: "OpkgTun (KeeneticOS v5+)" },
   cmdApiReload: { ru: "areload - Перезагрузка API", en: "areload - Reload API" },
-  cmdApiUpdate: { ru: "aupdate - Обновление API", en: "aupdate - Update API" },
   btnStart: { ru: "Запустить SKeen", en: "Start SKeen" },
   btnStop: { ru: "Остановить", en: "Stop" },
   btnRestart: { ru: "Перезапустить", en: "Restart" },
@@ -5222,6 +5488,7 @@ function initStoredState() {
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
+  initUpdateCards();
   initIcons();
   document.body.classList.add('preload');
 
@@ -5361,6 +5628,7 @@ function closeConnModal() {
 }
 
 function renderConnList() {
+  syncUpdatesPanel();
   const listEl = $('connList');
   listEl.innerHTML = '';
   if (connectionState.connections.length === 0) {
@@ -5746,6 +6014,7 @@ function executeSwitchTab(tabId, btn, save) {
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   $(tabId).classList.add('active');
+  syncUpdatesPanel();
   btn.classList.add('active');
   updateTabIndicator(save);
   if (save) prefSet('keen_active_tab', tabId);
@@ -7738,6 +8007,7 @@ function renderExtraParamOptions() {
     { val: "sync", icon: "sync", label: t('cmdSync') },
     { val: "status", icon: "telemetry", label: t('cmdStatus') },
     { val: "kill", icon: "stopFill", label: t('cmdKill') },
+    { val: "update", icon: "update", label: t('cmdUpdate') },
     { val: "version", icon: "info", label: t('cmdVersion') },
     { val: "iface", icon: "globe", label: t('cmdIface') },
     { val: "connstat", icon: "services", label: t('cmdConnstat') },
@@ -7753,7 +8023,6 @@ function renderExtraParamOptions() {
     { val: "headers", icon: "configs", label: t('cmdHeaders') },
     { val: "tun", icon: "lightning", label: t('cmdTun') },
     { val: "areload", icon: "refresh", label: t('cmdApiReload') },
-    { val: "aupdate", icon: "update", label: t('cmdApiUpdate') },
   ];
 
   const currentValue = select.value;
@@ -7781,6 +8050,7 @@ function handleExtraParamChange() {
 }
 
 function renderExtraParamPanel(val) {
+  syncUpdatesPanel();
   const container = $('extraParamsContainer');
   container.innerHTML = '';
 
@@ -7847,6 +8117,7 @@ function handleTunSubChange() {
 }
 
 async function executeCommandParam(param) {
+  if (updatesControlsLocked()) return;
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
 
@@ -7873,7 +8144,7 @@ async function executeCommandParam(param) {
     const data = await res.json();
     outputEl.innerHTML = renderAnsiOutput(data.stdout || t('emptyOutput'));
 
-    shouldReload = param === 'areload' || (param === 'aupdate' && data.updated === true);
+    shouldReload = param === 'areload';
     if (shouldReload) {
       setTimeout(() => {
         window.location.reload();
@@ -7888,16 +8159,270 @@ async function executeCommandParam(param) {
     errorOutput.textContent = `${t('errorPrefix')}${errorMessage}`;
     outputEl.replaceChildren(errorOutput);
   } finally {
-    if (param !== 'areload' && !shouldReload) {
+    if (!shouldReload) {
       disabledElements.forEach(el => el.disabled = false);
+      if (updateSession) renderUpdatesPanel();
       await fetchServiceStatus();
       startPolling();
     }
   }
 }
 
+const updateComponents = {
+  skeen: { name: 'SKeen' },
+  api: { name: 'SKeen-API', icon: 'services' },
+  singbox: { name: 'sing-box', icon: 'box' },
+};
+const updatePhases = { check: 1, apply: 1, download: 2, prepare: 3, deps: 4, install: 5, restart: 6 };
+let updateSession;
+
+function initUpdateCards() {
+  const template = $('updateCardTemplate').content.firstElementChild;
+  for (const [component, { name, icon }] of Object.entries(updateComponents)) {
+    const card = template.cloneNode(true);
+    card.id = `update-${component}`;
+    card.hidden = component === 'api';
+    card.querySelector('.update-component-heading').textContent = name;
+    card.querySelector('.update-icon').append(icon ? renderIcon(icon) : 'S');
+    card.querySelector('progress').setAttribute('aria-label', name);
+    const [check, apply, restart] = card.querySelectorAll('button');
+    check.onclick = () => runComponentUpdate(component);
+    apply.onclick = () => confirmComponentUpdate(component);
+    if (component === 'api') restart.onclick = confirmApiUpdateRestart;
+    else restart.remove();
+    $('updatesGrid').append(card);
+  }
+}
+
+function updatesControlsLocked() {
+  return Boolean(updateSession?.pending || (updateSession?.ready && updateSession.data.busy));
+}
+
+function setUpdatesControlsLocked(locked) {
+  if (locked) closeCustomSelect(activeCustomSelect);
+  document.querySelectorAll('[data-update-controls]').forEach(group => {
+    group.inert = locked;
+  });
+}
+
+function syncUpdatesPanel() {
+  const panel = $('updatesPanel');
+  const selected = $('extraParam').value === 'update';
+  panel.hidden = !selected;
+  $('extraExecute').hidden = selected;
+  $('terminalGroup').hidden = selected;
+  panel.closest('.card').classList.toggle('updates-active', selected);
+
+  const active = selected && $('skeenTab').classList.contains('active');
+  const key = active ? getConfigConnectionKey() : null;
+  if (updateSession && updateSession.key !== key) {
+    clearTimeout(updateSession.timer);
+    updateSession = null;
+    setUpdatesControlsLocked(false);
+  }
+  if (!active) return;
+
+  $('updateConnect').hidden = Boolean(key);
+  $('updatesGrid').hidden = !key;
+  if (!key) {
+    $('updateMessage').textContent = t('alertNeedSetup');
+  } else if (updateSession) {
+    renderUpdatesPanel();
+  } else {
+    const session = { key, url: getBaseUrl(), headers: getHeaders(), data: {}, pending: true };
+    updateSession = session;
+    renderUpdatesPanel();
+    refreshUpdates(session);
+  }
+}
+
+function canApplyComponentUpdate(status) {
+  return status?.result === 'available' || status?.result === 'build_available';
+}
+
+function renderUpdatesPanel() {
+  const session = updateSession;
+  const locked = updatesControlsLocked();
+  setUpdatesControlsLocked(locked);
+  const blocked = locked || !session.ready || $('extraExecute').disabled;
+  $('updateMessage').textContent = session.restarting ? t('upd_api_restarting') :
+    session.error ? t(`upd_${session.error}`) : '';
+  for (const component of Object.keys(updateComponents)) {
+    const status = session.data[component] || {};
+    const row = $(`update-${component}`);
+    if (component === 'api') row.hidden = !session.data.api;
+    const progress = row.querySelector('progress');
+    const step = updatePhases[status.phase];
+    progress.setAttribute('aria-hidden', String(!step));
+    progress.value = step || 0;
+    const current = status.first_install && status.result !== 'installed'
+      ? t('upd_not_installed') : status.current || '';
+    const currentVersion = row.querySelector('[data-current-version]');
+    const releaseVersion = row.querySelector('[data-release-version]');
+    const available = canApplyComponentUpdate(status);
+    currentVersion.textContent = current;
+    releaseVersion.textContent = available ? status.latest || '' : '';
+    currentVersion.title = current;
+    releaseVersion.title = '';
+
+    const safeUrl = component === 'api'
+      ? 'https://github.com/jinndi/SKeen/blob/main/CHANGELOG-API.md'
+      : status.latest && typeof status.url === 'string' &&
+        /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/releases\/tag\/[\w.-]+$/.test(status.url)
+        ? status.url : '';
+    const releaseLink = available ? releaseVersion : current === status.latest ? currentVersion : null;
+    if (component === 'api' && releaseLink) releaseLink.title = t('upd_api_changelog');
+    for (const version of [currentVersion, releaseVersion]) {
+      if (safeUrl && version === releaseLink) version.href = safeUrl;
+      else version.removeAttribute('href');
+      version.inert = locked;
+    }
+    let stage = status.result || (step ? status.phase : '');
+    if (status.first_install && stage === 'available') stage = 'install_available';
+    if (status.first_install && stage === 'installed') stage = 'first_installed';
+    if (status.restart_required && (stage === 'installed' || stage === 'current')) {
+      stage = 'api_restart_pending';
+    }
+    const stageLabel = row.querySelector('[data-stage]');
+    stageLabel.textContent = stage ? t(`upd_${stage}`) : '';
+    stageLabel.parentElement.classList.toggle('update-stage--empty', !stage);
+    const [check, apply, restart] = row.querySelectorAll('button');
+    if (component === 'api') {
+      restart.hidden = !status.restart_required;
+      restart.disabled = blocked;
+    }
+    check.disabled = blocked;
+    apply.hidden = !available;
+    apply.disabled = blocked;
+    const applyLabel = status.result === 'build_available' ? 'upd_switch_button' : 'upd_apply_button';
+    apply.setAttribute('data-i18n', applyLabel);
+    apply.textContent = t(applyLabel);
+  }
+}
+
+async function updateRequest(session, request) {
+  const response = await fetchWithTimeout(`${session.url}/api/updates`, {
+    method: request ? 'POST' : 'GET', headers: session.headers,
+    body: request ? JSON.stringify(request) : undefined,
+  }, 6000);
+  if (response.status === 401) throw new Error('unauthorized');
+  if (response.status === 404) throw new Error('api_unsupported');
+  if (!response.ok) throw await apiError(response);
+  return response.json();
+}
+
+function updateError(error) {
+  return ['key_required', 'unauthorized', 'api_unsupported', 'worker_unavailable',
+    'missing_flock', 'busy', 'check_required',
+    'update_dir_failed', 'update_lock_failed', 'update_state_failed'].includes(error.message)
+    ? error.message : 'connection';
+}
+
+async function refreshUpdates(session, preserveError = false) {
+  if (updateSession !== session) return;
+  clearTimeout(session.timer);
+  const refresh = Symbol();
+  session.refresh = refresh;
+  try {
+    const data = await updateRequest(session);
+    if (updateSession !== session || session.refresh !== refresh) return;
+    if (data.busy) {
+      for (const component of Object.keys(updateComponents)) {
+        const status = data[component];
+        const previous = session.data[component];
+        // The launcher publishes the phase before the worker reads the installed version.
+        if (previous && (status?.phase === 'check' || status?.phase === 'apply') &&
+            !status.current && !status.first_install) {
+          status.current = previous.current;
+          status.first_install = previous.first_install;
+        }
+      }
+    }
+    session.data = data;
+    session.ready = true;
+    if (!preserveError) session.error = '';
+  } catch (error) {
+    if (updateSession !== session || session.refresh !== refresh) return;
+    session.ready = false;
+    session.error = updateError(error);
+  }
+  session.pending = false;
+  renderUpdatesPanel();
+  if (!['key_required', 'unauthorized', 'api_unsupported'].includes(session.error)) {
+    session.timer = setTimeout(() => refreshUpdates(session), session.data.busy ? 2000 : 5000);
+  }
+}
+
+function confirmComponentUpdate(component) {
+  const session = updateSession;
+  const status = session?.data[component];
+  if (!canApplyComponentUpdate(status)) return;
+  const { name } = updateComponents[component];
+  const current = status.first_install ? t('upd_not_installed') : status.current;
+  const lines = [`${name} ${current} → ${status.latest}`];
+  if (status.result === 'build_available') lines.push(t('upd_confirm_switch'));
+  if (component === 'api') lines.push(t('upd_api_confirm'));
+  if (component === 'singbox') {
+    lines.push(t(status.first_install ? 'upd_confirm_first_install' : 'upd_confirm'));
+  }
+  lines.push(t('upd_install_background'));
+  showConfirmModal(lines.join('\n'), () => {
+    if (updateSession === session) runComponentUpdate(component, status);
+  });
+}
+
+function confirmApiUpdateRestart() {
+  const session = updateSession;
+  if (!session?.data.api?.restart_required) return;
+  showConfirmModal(t('upd_api_restart_confirm'), () => {
+    if (session.data.api?.restart_required) restartUpdatedApi(session);
+  });
+}
+
+function beginUpdateAction(session, restarting = false) {
+  if (!session?.ready || updateSession !== session || updatesControlsLocked()) return false;
+  clearTimeout(session.timer);
+  session.refresh = null;
+  session.pending = true;
+  session.restarting = restarting;
+  session.error = '';
+  renderUpdatesPanel();
+  return true;
+}
+
+async function restartUpdatedApi(session) {
+  if (!beginUpdateAction(session, true)) return;
+  try {
+    const response = await fetchWithTimeout(`${session.url}/api/exec`, {
+      method: 'POST', headers: session.headers, body: JSON.stringify({ param: 'areload' }),
+    }, 6000);
+    if (!response.ok) throw await apiError(response);
+    setTimeout(() => {
+      if (getConfigConnectionKey() === session.key) window.location.reload();
+    }, 3000);
+  } catch {
+    session.restarting = false;
+    session.error = 'api_restart_failed';
+    await refreshUpdates(session, true);
+  }
+}
+
+async function runComponentUpdate(component, release) {
+  const session = updateSession;
+  if (!beginUpdateAction(session)) return;
+  try {
+    await updateRequest(session, release
+      ? { component, operation: 'apply', tag: release.tag }
+      : { component, operation: 'check' });
+  } catch (error) {
+    session.error = updateError(error);
+  }
+  await refreshUpdates(session, true);
+}
+
 async function executeExtraCommand() {
   const selectedCmd = $('extraParam').value;
+  if (selectedCmd === 'update') return;
   let finalParam = selectedCmd;
 
   if (selectedCmd === 'restore') {
