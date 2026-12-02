@@ -225,115 +225,6 @@ local function daemon_status()
     " (peak: " .. format_memory(peak) .. ")")
 end
 
--- Function to check and automatically update the API script from a remote repository
-local function update_script()
-  local version_tmp = SCRIPT .. ".version.tmp"
-  local script_tmp = SCRIPT .. ".update.tmp"
-
-  local function cleanup()
-    os.remove(version_tmp)
-    os.remove(script_tmp)
-  end
-
-  local function download(url, path)
-    return run_command(
-      "curl -fsSL --connect-timeout 5 --max-time 30 -o " ..
-      shell_quote(path) .. " " .. shell_quote(url) ..
-      " >/dev/null 2>&1"
-    )
-  end
-
-  if not download(VERSION_URL, version_tmp) then
-    cleanup()
-    io.stderr:write("[ERROR] Failed to check for API updates; using current version\n")
-    return false
-  end
-
-  local file = io.open(version_tmp, "r")
-  if not file then
-    cleanup()
-    io.stderr:write("[ERROR] Failed to read the remote API version\n")
-    return false
-  end
-
-  local remote_version = file:read("*a")
-  file:close()
-
-  remote_version = remote_version:match("^%s*(.-)%s*$")
-  remote_version = remote_version:gsub("^v", "")
-
-  if not remote_version:match("^%d+%.%d+%.%d+[%w%.%-]*$") then
-    cleanup()
-    io.stderr:write("[ERROR] Invalid remote API version\n")
-    return false
-  end
-
-  if remote_version == VERSION then
-    cleanup()
-    print("[OK] API script is already up to date (v" .. VERSION .. ")")
-    return false
-  end
-
-  print("Updating API script: v" .. VERSION .. " -> v" .. remote_version)
-
-  if not download(SCRIPT_URL, script_tmp) then
-    cleanup()
-    io.stderr:write("[ERROR] Failed to download the API script; using current version\n")
-    return false
-  end
-
-  if not run_command(
-        "chmod 755 " .. shell_quote(script_tmp) .. " >/dev/null 2>&1"
-      ) then
-    cleanup()
-    io.stderr:write("Failed to set API script permissions\n")
-    return false
-  end
-
-  if not run_command(
-        "mv -f " .. shell_quote(script_tmp) .. " " .. shell_quote(SCRIPT) ..
-        " >/dev/null 2>&1"
-      ) then
-    cleanup()
-    io.stderr:write("[ERROR] Failed to install the API script update\n")
-    return false
-  end
-
-  cleanup()
-  print("[OK] API script updated to v" .. remote_version)
-  return true
-end
-
--- Process command line arguments upon script invocation
-local command = arg and arg[1]
-
-if command == "version" or command == "-v" then
-  print("v" .. VERSION)
-  os.exit(0)
-elseif command == "start" then
-  daemon_start()
-  os.exit(0)
-elseif command == "stop" then
-  daemon_stop()
-  os.exit(0)
-elseif command == "restart" then
-  daemon_restart()
-  os.exit(0)
-elseif command == "status" then
-  daemon_status()
-  os.exit(0)
-elseif command == "update" then
-  if not update_script() then
-    os.exit(1)
-  end
-  os.exit(0)
-elseif command ~= "run" then
-  io.stderr:write(
-    "Usage: skeen-api {start|stop|restart|run|status|update|version}\n"
-  )
-  os.exit(1)
-end
-
 -------------------------------------------------------------------------------
 -- 1. CONSTANTS AND DEFAULT SETTINGS
 -------------------------------------------------------------------------------
@@ -794,6 +685,187 @@ local function write_raw_file(filepath, content)
   local renamed = os.rename(tmp_path, filepath)
   if not renamed then os.remove(tmp_path) end
   return renamed ~= nil
+end
+
+-- Match DASH_UPDATE_DIR in skeen.sh so all component updates are serialized.
+local UPDATE_DIR = "/opt/var/lib/skeen-updates"
+local UPDATE_PATH = "PATH=/opt/bin:/usr/bin:/bin "
+
+local function update_status_path(component)
+  return UPDATE_DIR .. "/" .. component .. ".json"
+end
+
+local function read_update_status(component)
+  local raw = read_file(update_status_path(component)) or ""
+  local ok, status = pcall(json.decode, raw)
+  if not ok or type(status) ~= "table" then return { phase = "idle" } end
+  -- Status fields can be added when building the response.
+  status.__order = nil
+  return status
+end
+
+local function capture_line(command)
+  local handle = io.popen(command)
+  if not handle then return nil end
+  local line = handle:read("*l")
+  handle:close()
+  return line
+end
+
+local function api_version(value)
+  local version = (value or ""):match("^%s*v?(%d+%.%d+%.%d+[%w.%-]*)%s*$")
+  return version and #version <= 80 and version or nil
+end
+
+local function read_api_version(path)
+  return api_version(capture_line(shell_quote(LUA_BIN) .. " " .. shell_quote(path) ..
+      " version 2>/dev/null"))
+end
+
+-- Use a separate process for dashboard jobs. The launcher acquires descriptor 9,
+-- and the worker inherits it until the last status write and cleanup.
+local function api_update_command(action, tag)
+  local lock = shell_quote(UPDATE_DIR .. "/lock")
+  return UPDATE_PATH .. "sh -c " .. shell_quote(table.concat({
+    "umask 077",
+    "command -v flock >/dev/null || { echo missing_flock; exit 1; }",
+    "mkdir -p " .. shell_quote(UPDATE_DIR) .. " || { echo update_dir_failed; exit 1; }",
+    "command exec 9>>" .. lock .. " || { echo update_lock_failed; exit 1; }",
+    "flock -n -E 75 9",
+    "case $? in 0) ;; 75) echo busy; exit 1;; *) echo update_lock_failed; exit 1;; esac",
+    "trap '' HUP",
+    "exec " .. shell_quote(LUA_BIN) .. " " .. shell_quote(SCRIPT) ..
+        " update-launch " .. shell_quote(action) .. " " .. shell_quote(tag or "")
+  }, "\n")) .. " 2>/dev/null"
+end
+
+local function write_api_update_status(status, phase, result)
+  status.phase, status.result = phase, result
+  return write_raw_file(update_status_path("api"), json.encode(status))
+end
+
+local function run_api_update(operation, expected, status)
+  local function finish(result)
+    if not write_api_update_status(status, "done", result) then return "update_state_failed" end
+    return result
+  end
+  status.current = read_api_version(SCRIPT)
+  if not status.current then return finish("check_failed") end
+
+  local stage = capture_line("umask 077; mktemp -d " .. shell_quote(SCRIPT .. ".update.XXXXXX"))
+  if not stage then return finish(operation == "check" and "check_failed" or "install_failed") end
+  local manifest, candidate = stage .. "/api-version", stage .. "/skeen-api"
+  local function download(url, path, limit)
+    return run_command("curl -q -fsSL --proto '=https' --proto-redir '=https'" ..
+        " --connect-timeout 5 --max-time 30 --max-filesize " .. limit .. " -o " ..
+        shell_quote(path) .. " " .. shell_quote(url))
+  end
+
+  local function update()
+    if not download(VERSION_URL, manifest, 1024) then return "check_failed" end
+    status.latest = api_version(read_file(manifest))
+    if not status.latest then return "check_failed" end
+    status.tag = "v" .. status.latest
+    if operation == "apply" and
+        (expected.tag ~= status.tag or expected.current ~= status.current) then
+      return "release_changed"
+    end
+    if status.current == status.latest then return "current" end
+    if operation == "check" then return "available" end
+
+    if not write_api_update_status(status, "download") then return "update_state_failed" end
+    if not download(SCRIPT_URL, candidate, 8388608) then return "install_failed" end
+    if not write_api_update_status(status, "prepare") then return "update_state_failed" end
+    if not loadfile(candidate) then return "install_failed" end
+    -- The static branch can change between fetching the version and the script.
+    local actual = read_api_version(candidate)
+    if not actual then return "install_failed" end
+    if actual ~= status.latest then return "release_changed" end
+    if not run_command("chmod 755 " .. shell_quote(candidate)) then return "install_failed" end
+    if not write_api_update_status(status, "install") then return "update_state_failed" end
+    if not os.rename(candidate, SCRIPT) then return "install_failed" end
+    status.current = actual
+    return "installed"
+  end
+
+  local result = update()
+  os.remove(manifest)
+  os.remove(candidate)
+  os.remove(stage)
+  return finish(result)
+end
+
+local function launch_api_update(operation, tag)
+  local previous = read_update_status("api")
+  if operation == "apply" and (previous.result ~= "available" or previous.tag ~= tag or
+      not api_version(previous.current)) then
+    print("check_required")
+    return false
+  end
+  local status = { current = previous.current }
+  if not write_api_update_status(status, operation == "auto" and "check" or operation) then
+    print("update_state_failed")
+    return false
+  end
+  if operation == "auto" then
+    local result = run_api_update(operation, nil, status)
+    if result == "installed" then
+      print("[OK] API script updated to v" .. status.current)
+      return true
+    elseif result == "current" then
+      print("[OK] API script is already up to date (v" .. status.current .. ")")
+    else
+      print("[ERROR] API update failed: " .. result)
+    end
+    return false
+  end
+
+  local args = shell_quote(operation) .. " " .. shell_quote(tag) .. " " ..
+      shell_quote(previous.current or "")
+  local launched = run_command("(" .. shell_quote(LUA_BIN) .. " " .. shell_quote(SCRIPT) ..
+      " update-worker " .. args .. ") </dev/null >/dev/null 2>&1 &")
+  print(launched and "started" or "update_state_failed")
+  return launched
+end
+
+local function update_script()
+  local output = capture_line(api_update_command("auto")) or "worker_unavailable"
+  local updated = output:match("^%[OK%] API script updated to v") ~= nil
+  return updated, output
+end
+
+local command = arg and arg[1]
+if command == "version" or command == "-v" then
+  print("v" .. VERSION)
+  os.exit(0)
+elseif command == "start" then
+  daemon_start()
+  os.exit(0)
+elseif command == "stop" then
+  daemon_stop()
+  os.exit(0)
+elseif command == "restart" then
+  daemon_restart()
+  os.exit(0)
+elseif command == "status" then
+  daemon_status()
+  os.exit(0)
+elseif command == "update" then
+  local updated, output = update_script()
+  print(output)
+  os.exit(updated and 0 or 1)
+elseif command == "update-launch" or command == "update-worker" then
+  local operation, tag = arg[2], arg[3]
+  if operation ~= "check" and operation ~= "apply" and
+      not (command == "update-launch" and operation == "auto") then os.exit(1) end
+  if command == "update-launch" then
+    os.exit(launch_api_update(operation, tag or "") and 0 or 1)
+  end
+  run_api_update(operation, { tag = tag, current = arg[4] }, { current = arg[4] })
+  os.exit(0)
+elseif command ~= "run" then
+  io.stderr:write("Usage: skeen-api {start|stop|restart|run|status|update|version}\n")
+  os.exit(1)
 end
 
 -- Build a map of configuration files available for reading/editing via the API
@@ -1455,6 +1527,83 @@ local function consume_rate_limit(limiter, now)
   return true
 end
 
+-- Update workers survive a restart of the API server.
+local UPDATE_COMPONENTS = { "skeen", "singbox", "api" }
+
+local function update_in_progress()
+  local path = shell_quote(UPDATE_DIR .. "/lock")
+  local _, code = run_command("[ -f " .. path .. " ] && " ..
+      UPDATE_PATH .. "flock -n -E 75 " .. path .. " true >/dev/null 2>&1")
+  return code == 75 or code == 75 * 256
+end
+
+local function read_update_statuses(worker_stopped)
+  local result = {}
+  for _, component in ipairs(UPDATE_COMPONENTS) do
+    local status = read_update_status(component)
+    if worker_stopped and status.phase ~= "idle" and status.phase ~= "done" then
+      status.phase, status.result = "done", "interrupted"
+    end
+    result[component] = status
+  end
+  return result
+end
+
+local function handle_update_request(method, body, headers)
+  if SECRET == "" then
+    return json_response({ error = "key_required" }, "403 Forbidden")
+  end
+
+  if method == "GET" then
+    -- Read phases before probing the lock. If the worker just exited, read its final state.
+    local result = read_update_statuses()
+    local busy = update_in_progress()
+    if not busy then result = read_update_statuses(true) end
+    result.busy = busy
+    local api = result.api
+    api.current = api_version(api.current) or VERSION
+    api.restart_required = api.current ~= VERSION
+    return json_response(result)
+  end
+
+  local content_type = (headers["content-type"] or ""):match("^([^;]+)")
+  if content_type ~= "application/json" or #body > 512 then
+    return json_response({ error = "invalid_request" }, "400 Bad Request")
+  end
+  local ok, request = pcall(json.decode, body)
+  if not ok or type(request) ~= "table" or
+      (request.component ~= "skeen" and request.component ~= "singbox" and request.component ~= "api") or
+      (request.operation ~= "check" and request.operation ~= "apply") then
+    return json_response({ error = "invalid_request" }, "400 Bad Request")
+  end
+  local tag = ""
+  if request.operation == "apply" then
+    tag = request.tag
+    if type(tag) ~= "string" or #tag > 88 or not tag:match("^[A-Za-z0-9.%-]+$") then
+      return json_response({ error = "invalid_request" }, "400 Bad Request")
+    end
+  end
+
+  local result
+  if request.component == "api" then
+    result = capture_line(api_update_command(request.operation, tag))
+  else
+    local args = table.concat({request.operation, request.component, shell_quote(tag)}, " ")
+    local script = shell_quote(SKEEN_OPT_SCRIPT)
+    result = capture_line(script .. " dashboard_update " .. args .. " 2>/dev/null")
+  end
+  if result == "started" then
+    return json_response({ accepted = true }, "202 Accepted")
+  elseif result == "busy" or result == "check_required" then
+    return json_response({ error = result }, "409 Conflict")
+  elseif result == "missing_flock" or
+      result == "update_dir_failed" or result == "update_lock_failed" or
+      result == "update_state_failed" then
+    return json_response({ error = result }, "503 Service Unavailable")
+  end
+  return json_response({ error = "worker_unavailable" }, "503 Service Unavailable")
+end
+
 -- Handle file read/write API requests
 local function handle_file_request(method, path, body)
   if method == "GET" then
@@ -1493,6 +1642,9 @@ local function handle_file_request(method, path, body)
     return '{"success":true,"content":"' .. escaped_content .. '"}', "200 OK", "text/plain"
   end
 
+  if update_in_progress() then
+    return json_response({ error = "An update is in progress" }, "409 Conflict")
+  end
   local success, req_json = pcall(json.decode, body)
   local file_key = success and type(req_json) == "table" and req_json.name or nil
   local target = get_allowed_files_map()[file_key]
@@ -1533,6 +1685,9 @@ local function handle_exec_request(body)
     return json_response({ error = "Invalid or unauthorized parameter" }, "400 Bad Request")
   end
 
+  if update_in_progress() then
+    return json_response({ error = "An update is in progress" }, "409 Conflict")
+  end
   local response_data
   if param == "areload" then
     -- Restart in the background so the current request can return first.
@@ -1542,28 +1697,11 @@ local function handle_exec_request(body)
       stdout = "API reload initiated, restarting in 2 seconds..."
     }
   elseif param == "aupdate" then
-    local log_buffer = {}
-    local old_print = _G.print
-    _G.print = function(...)
-      table.insert(log_buffer, table.concat({ ... }, "\t"))
-    end
-
-    local success_pcall, did_update = pcall(update_script)
-    _G.print = old_print
-
-    local result = table.concat(log_buffer, "\n")
-    if not success_pcall then
-      result = result .. "\nError: " .. tostring(did_update)
-    end
-    if success_pcall and did_update == true then
+    local updated, output = update_script()
+    if updated then
       os.execute('(sleep 2 && "' .. SCRIPT .. '" restart) >/dev/null 2>&1 &')
     end
-
-    response_data = {
-      success = success_pcall,
-      updated = success_pcall and did_update == true,
-      stdout = result ~= "" and result or ""
-    }
+    response_data = { success = true, updated = updated, stdout = output }
   else
     local command_args = param
     local sync_url = param:match("^sync%s+(https?://.+)$")
@@ -1646,6 +1784,8 @@ local function route_request(method, path, body, request_headers)
   elseif (path == "/api/file" or path:match("^/api/file%?")) and method == "GET" or
       (path == "/api/file" and method == "POST") then
     return handle_file_request(method, path, body)
+  elseif path == "/api/updates" and (method == "GET" or method == "POST") then
+    return handle_update_request(method, body, request_headers)
   elseif path == "/api/exec" and method == "POST" then
     return handle_exec_request(body)
   end
