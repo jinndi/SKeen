@@ -33,7 +33,7 @@ jobs:
           npm ci --prefix dashboard
           npm --prefix dashboard run build:api
           cp dist/skeen-api skeen-api_tmp
-          cp api-version api-version_tmp
+          node -e 'const { version } = require("./dashboard/package.json"); require("fs").writeFileSync("api-version_tmp", `v${version}\n`);'
           cp install.sh install.sh_tmp
 
       - name: Build optimized shell scripts

@@ -5,7 +5,7 @@ local socket = require("socket")
 -------------------------------------------------------------------------------
 -- 0. VERSION AND COMMAND LINE ARGUMENT (CLI) HANDLING
 -------------------------------------------------------------------------------
-local VERSION = "1.6.1"
+local VERSION = "__API_VERSION_PLACEHOLDER__"
 local SCRIPT = "/opt/bin/skeen-api"
 local LUA_BIN = "/opt/bin/lua"
 local PID_FILE = "/tmp/run/skeen-api.pid"

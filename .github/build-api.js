@@ -16,7 +16,7 @@ async function build() {
   const dashboardHtmlPath = path.join(dashboardDir, "index.html");
   const dashboardOutputPath = path.join(dashboardDir, "index.min.html");
   const apiTemplatePath = path.join(repositoryDir, "skeen-api.lua");
-  const apiVersionPath = path.join(repositoryDir, "api-version");
+  const packageJsonPath = path.join(dashboardDir, "package.json");
   const apiOutputPath = path.join(repositoryDir, "dist", "skeen-api");
 
   if (!fs.existsSync(dashboardHtmlPath)) {
@@ -27,8 +27,8 @@ async function build() {
     throw new Error("skeen-api.lua not found!");
   }
 
-  if (!fs.existsSync(apiVersionPath)) {
-    throw new Error("api-version not found!");
+  if (!fs.existsSync(packageJsonPath)) {
+    throw new Error("dashboard/package.json not found!");
   }
 
   // 1. Minify dashboard HTML.
@@ -63,29 +63,26 @@ async function build() {
     `Gzip Lua literal (${gzipHtml.length} -> ${Buffer.byteLength(gzipLuaString)} bytes)`,
   );
 
-  // 4. Read and validate API version.
-  const version = fs
-    .readFileSync(apiVersionPath, "utf8")
-    .trim()
-    .replace(/^v/, "");
+  // 4. Read and validate API version from the dashboard package metadata.
+  const { version } = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
 
-  if (!/^\d+\.\d+\.\d+[A-Za-z0-9.-]*$/.test(version)) {
-    throw new Error(`Invalid API version in api-version: ${version}`);
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+[A-Za-z0-9.-]*$/.test(version)) {
+    throw new Error(`Invalid API version in dashboard/package.json: ${version}`);
   }
 
-  // 5. Read Lua template.
+  // 5. Read Lua template and replace the API version placeholder.
   const luaTemplate = fs.readFileSync(apiTemplatePath, "utf8");
+  const versionPlaceholder = "__API_VERSION_PLACEHOLDER__";
+  const versionPlaceholderCount = luaTemplate.split(versionPlaceholder).length - 1;
 
-  const versionPattern = /local VERSION = "[^"]+"/;
-
-  if (!versionPattern.test(luaTemplate)) {
+  if (versionPlaceholderCount !== 1) {
     throw new Error(
-      "Could not find the API version declaration in skeen-api.lua",
+      `Expected exactly one API version placeholder in skeen-api.lua, found ${versionPlaceholderCount}`,
     );
   }
 
-  const placeholderCount =
-    luaTemplate.split(HTML_GZIP_PLACEHOLDER).length - 1;
+  const versionedLuaTemplate = luaTemplate.replace(versionPlaceholder, version);
+  const placeholderCount = luaTemplate.split(HTML_GZIP_PLACEHOLDER).length - 1;
 
   if (placeholderCount !== 1) {
     throw new Error(
@@ -93,10 +90,6 @@ async function build() {
     );
   }
 
-  const versionedLuaTemplate = luaTemplate.replace(
-    versionPattern,
-    `local VERSION = "${version}"`,
-  );
 
   // 6. Minify Lua BEFORE inserting the Base64 data.
   console.log("Minifying Lua script...");

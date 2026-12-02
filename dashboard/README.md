@@ -54,7 +54,7 @@ Run these commands from `dashboard/`:
 
 The dashboard build writes `index.min.html` in this folder. Generated build output and `node_modules/` are excluded from Git by the repository-root `.gitignore`; CI installs dependencies from this folder and builds the required output during deployment.
 
-The API version is defined by the repository-root `api-version` file. The API build embeds it into the Lua file, and the static-branch workflow publishes the same file for the update mechanism. The npm package version is unrelated.
+The API version is defined by the `version` field in `dashboard/package.json`. The API build embeds it into `skeen-api.lua`, and the static-branch workflow publishes the same version in `api-version` for the update mechanism.
 
 ## Related documentation
 
