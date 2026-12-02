@@ -23,15 +23,21 @@
   --surface-2-base: #24243a;
   --card-hover-base: #2a2a3c;
   --surface-inset-base: #191926;
+  --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.66);
+  --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.55);
   --card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
-  --surface-2: color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
-  --card-hover: color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
-  --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
-  --code-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
-  --pre-bg: color-mix(in srgb, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
-  --editor-surface-bg: color-mix(in srgb, var(--editor-surface-bg-base) calc(var(--dashboard-surface-opacity) * 70%), transparent);
-  --surface-glass: color-mix(in srgb, var(--card-bg) 88%, transparent);
-  --blur-glass: 14px;
+  --control-card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --navbar-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--navbar-surface-opacity) * 100%), transparent);
+  --surface-2: color-mix(in srgb, var(--surface-2-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --card-hover: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --code-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --pre-bg: color-mix(in srgb, var(--pre-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --editor-surface-bg: color-mix(in srgb, var(--editor-surface-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --control-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --control-bg-soft: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 120%), transparent);
+  --surface-glass: var(--control-card-bg);
+  --blur-glass: 4px;
 
   /* Text & accents */
   --text-color: #cdd6f4;
@@ -66,7 +72,7 @@
   --folded-line-bg: rgba(69, 92, 140, 0.2);
   --fold-placeholder-fg: rgba(205, 214, 244, 0.4);
   --editor-line-height: 18px;
-  --modal-tab-bg: var(--surface-inset);
+  --modal-tab-bg: var(--control-bg);
   --code-color: var(--text-color);
   --syntax-number: #e3a15a;
   --syntax-boolean: #c4a5f7;
@@ -96,8 +102,8 @@
   --btn-shadow-hover: 0 2px 6px rgba(0, 0, 0, 0.32);
   --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #fff);
   --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 12%, var(--card-hover));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 22%, var(--card-hover));
+  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 12%, var(--control-bg-soft));
+  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 22%, var(--control-bg-soft));
 }
 
 [data-theme="light"] {
@@ -133,7 +139,7 @@
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
   --fold-placeholder-fg: rgba(94, 98, 125, 0.55);
-  --modal-tab-bg: var(--surface-inset);
+  --modal-tab-bg: var(--control-bg);
   --code-color: var(--text-color);
   --syntax-number: #b45309;
   --syntax-boolean: #7c3aed;
@@ -145,8 +151,8 @@
   --btn-shadow-hover: 0 2px 6px rgba(16, 24, 40, 0.14);
   --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #000);
   --btn-bg-active: color-mix(in srgb, var(--accent-fill) 84%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--card-hover));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 13%, var(--card-hover));
+  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
+  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 13%, var(--control-bg-soft));
 }
 
 /* ==========================================================================
@@ -193,7 +199,6 @@ body {
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  filter: blur(var(--dashboard-background-blur, 0px));
   transform: scale(1.03);
 }
 
@@ -213,7 +218,9 @@ body {
    3. Navigation & Header
    ========================================================================== */
 .navbar {
-  background-color: var(--card-bg);
+  background-color: var(--navbar-bg);
+  backdrop-filter: blur(var(--dashboard-background-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--dashboard-background-blur, 0px));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: clamp(4px, 0.8vh, 6px) clamp(6px, 1vw, 10px);
@@ -233,7 +240,7 @@ body {
   flex-shrink: 0;
   gap: 3px;
   padding: 0;
-  background-color: var(--surface-inset);
+  background-color: var(--navbar-bg);
   border-radius: calc(var(--radius-md) - 2px);
   border: 1px solid var(--border-color);
 }
@@ -331,7 +338,7 @@ button:not(:where(
 }
 
 button.secondary {
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
   color: var(--text-color);
   border: 1px solid var(--border-color);
 }
@@ -387,19 +394,19 @@ button.success-btn:active:not(:disabled) {
 }
 
 .icon-btn {
-  background-color: transparent;
+  background-color: var(--control-bg);
   color: var(--text-color);
   padding: 0;
   width: 32px;
   height: 32px;
   min-width: 32px;
   flex-shrink: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
 }
 
 .icon-btn:hover {
   border-color: var(--border-focus);
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
 }
 
 .icon-btn:active {
@@ -426,7 +433,7 @@ button.success-btn:active:not(:disabled) {
 }
 
 .icon-btn-sm:hover:not(:disabled) {
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
   border-color: var(--border-focus);
 }
 
@@ -438,6 +445,10 @@ button.success-btn:active:not(:disabled) {
   width: 14px;
   height: 14px;
   stroke-width: 1.75;
+}
+
+.icon-btn-sm.secondary {
+  background-color: var(--control-bg-soft);
 }
 
 .icon-btn-sm.secondary:hover:not(:disabled) {
@@ -471,7 +482,7 @@ button.success-btn:active:not(:disabled) {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(var(--blur-glass));
 }
 
 .fold-all-btn {
@@ -557,7 +568,7 @@ input {
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
-  background-color: var(--code-bg);
+  background-color: var(--control-bg);
   background-repeat: no-repeat;
   background-position: right 10px center;
   border: 1px solid var(--border-color);
@@ -574,7 +585,7 @@ input {
 }
 
 select option {
-  background-color: var(--code-bg);
+  background-color: var(--control-bg);
   color: var(--text-color);
 }
 
@@ -631,7 +642,7 @@ input[type="checkbox"] {
   width: 18px;
   height: var(--editor-line-height);
   min-width: 18px;
-  background-color: var(--code-bg);
+  background-color: var(--control-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-xs);
   cursor: pointer;
@@ -712,6 +723,8 @@ select:disabled:hover {
   flex-direction: column;
   min-height: 0;
   min-width: 0;
+  backdrop-filter: blur(var(--dashboard-background-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--dashboard-background-blur, 0px));
   box-shadow: var(--shadow-soft);
 }
 
@@ -731,6 +744,12 @@ select:disabled:hover {
   flex-direction: column;
   gap: clamp(8px, 1.2vh, 12px);
   min-width: 0;
+}
+
+/* A backdrop-filter ancestor traps fixed descendants inside its bounds. */
+.editor-card.editor-fullscreen-active {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .tab-content {
@@ -925,7 +944,7 @@ label {
   right: 10px;
   z-index: 25;
   box-shadow: var(--shadow-raised);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--blur-glass));
   border: 1px solid var(--border-color);
   pointer-events: none;
 }
@@ -1030,7 +1049,7 @@ label {
   align-self: flex-start;
   padding: 3px;
   margin-bottom: 8px;
-  background-color: var(--surface-inset);
+  background-color: var(--control-bg);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-color);
 }
@@ -1060,7 +1079,7 @@ label {
 }
 
 .mode-btn:hover {
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
   color: var(--text-color);
 }
 
@@ -1090,6 +1109,8 @@ label {
   overflow: hidden;
   transition: var(--transition-fast);
   flex-shrink: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
 }
 
 .accordion-item:hover {
@@ -1118,7 +1139,7 @@ label {
 }
 
 .accordion-header:hover {
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
 }
 
 .accordion-item.active .accordion-title {
@@ -1246,7 +1267,7 @@ label {
 }
 
 .help-btn {
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
   color: var(--text-muted);
   width: 15px;
   height: 15px;
@@ -1327,7 +1348,7 @@ label {
   width: 100%;
   height: 100%;
   background-color: var(--overlay-bg);
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(12px);
   justify-content: center;
   align-items: center;
   z-index: 1000;
@@ -1347,6 +1368,8 @@ label {
   gap: 10px;
   max-height: 90vh;
   overflow: hidden;
+  backdrop-filter: blur(var(--dashboard-background-blur, 0px));
+  -webkit-backdrop-filter: blur(var(--dashboard-background-blur, 0px));
   box-shadow: var(--shadow-overlay);
 }
 
@@ -1374,7 +1397,7 @@ label {
 
 .modal-tab-btn:hover {
   color: var(--text-color);
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
 }
 
 .modal-tab-btn.active {
@@ -1585,13 +1608,13 @@ label {
 .background-range-control input[type="range"]::-webkit-slider-runnable-track {
   height: 6px;
   border-radius: var(--radius-full);
-  background: linear-gradient(90deg, var(--accent-fill) 0 var(--range-progress, 0%), var(--surface-2) var(--range-progress, 0%) 100%);
+  background: linear-gradient(90deg, var(--accent-fill) 0 var(--range-progress, 0%), var(--control-bg-soft) var(--range-progress, 0%) 100%);
 }
 
 .background-range-control input[type="range"]::-moz-range-track {
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--surface-2);
+  background: var(--control-bg-soft);
 }
 
 .background-range-control input[type="range"]::-moz-range-track,
@@ -1714,7 +1737,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background-color: var(--surface-inset);
+  background-color: var(--surface-2);
   justify-content: flex-start;
   margin: 10px 0;
   border-radius: var(--radius-md);
@@ -1847,7 +1870,6 @@ label {
    ========================================================================== */
 .code-editor-wrapper {
   display: flex;
-  background-color: var(--code-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   flex: 1;
@@ -2496,6 +2518,7 @@ body.preload * {
   width: 32px;
   height: 32px;
   flex-shrink: 0;
+  background-color: var(--control-bg);
 }
 
 #serviceFullscreenSvg {
@@ -2573,7 +2596,7 @@ body.preload * {
   margin-top: 10px;
   margin-bottom: 15px;
   font-size: 13px;
-  background: var(--card-bg);
+  background: var(--surface-inset);
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--border-color);
@@ -2717,7 +2740,7 @@ select.sk-select-source {
   justify-content: space-between;
   gap: 8px;
 
-  background: var(--code-bg);
+  background: var(--control-bg);
   color: var(--text-color);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -2733,7 +2756,7 @@ select.sk-select-source {
 
 .sk-select-trigger:hover {
   border-color: var(--border-focus);
-  background: color-mix(in srgb, var(--accent-color) 6%, var(--code-bg));
+  background: color-mix(in srgb, var(--accent-color) 6%, var(--control-bg));
   opacity: 1;
   transform: none;
 }
@@ -2793,9 +2816,9 @@ select.sk-select-source {
 
 .sk-select-menu {
   position: absolute;
-  background-color: var(--card-bg);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
+  background-color: var(--control-bg);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
   z-index: 10050;
   padding: 5px;
   overflow-x: hidden;
@@ -2855,7 +2878,7 @@ select.sk-select-source {
 
 .sk-select-option:hover,
 .sk-select-option.active{
-  background: var(--card-hover);
+  background: var(--control-bg-soft);
   color: var(--accent-color);
   opacity: 1;
   transform: none;
@@ -2919,7 +2942,7 @@ input[type="text"].sk-input.cursor-pointer {
 
 .password-toggle-btn:hover {
   color: var(--text-color);
-  background-color: var(--card-hover);
+  background-color: var(--control-bg-soft);
   transform: none !important;
 }
 
@@ -2950,7 +2973,7 @@ input[type="checkbox"].sk-checkbox {
   -moz-appearance: none;
   width: 40px;
   height: 23px;
-  background-color: var(--code-bg);
+  background-color: var(--control-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
   position: relative;
@@ -3019,7 +3042,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 }
 
 .theme-picker-trigger {
-  background-color: var(--code-bg);
+  background-color: var(--control-bg);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 6px 10px;
@@ -3038,7 +3061,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
 .theme-picker-trigger:hover {
   border-color: var(--border-focus);
-  background-color: color-mix(in srgb, var(--accent-color) 6%, var(--code-bg));
+  background-color: color-mix(in srgb, var(--accent-color) 6%, var(--control-bg));
   opacity: 1;
   transform: initial;
 }
@@ -3532,7 +3555,7 @@ input[type="checkbox"].sk-checkbox:disabled {
           <div class="setting-item-row background-range-setting" hidden>
             <label class="setting-label-group" for="backgroundBlurInput" data-i18n="labelBackgroundBlur">Размытие</label>
             <div class="background-range-control">
-              <input id="backgroundBlurInput" type="range" min="0" max="24" step="1" value="0" oninput="setBackgroundBlur(this.value)">
+              <input id="backgroundBlurInput" type="range" min="0" max="40" step="1" value="0" oninput="setBackgroundBlur(this.value)">
             </div>
           </div>
         </div>
@@ -6378,7 +6401,7 @@ function renderSection(title, rowsHtml) {
 function renderAccordion(index, titleText, iconSvg, contentHtml) {
   const isActive = formState.activeAccordionIndex === index ? 'active' : '';
   return `
-    <div class="surface surface--inset accordion-item ${isActive}">
+    <div class="accordion-item ${isActive}">
       <div class="accordion-header" onclick="toggleAccordion(${index})">
         <div class="accordion-title">
           ${iconSvg}
@@ -6778,6 +6801,7 @@ function toggleFullscreen() {
 
   editorWrapper.classList.toggle('fullscreen-mode');
   const isFull = editorWrapper.classList.contains('fullscreen-mode');
+  editorWrapper.closest('.editor-card')?.classList.toggle('editor-fullscreen-active', isFull);
 
   if (isFull) {
     svg.innerHTML = renderIcon('restore')?.innerHTML || "";
@@ -6833,7 +6857,7 @@ function setBackgroundOpacity(value, persist = true) {
 }
 
 function setBackgroundBlur(value, persist = true) {
-  const blur = Math.max(0, Math.min(24, Number(value) || 0));
+  const blur = Math.max(0, Math.min(40, Number(value) || 0));
   document.documentElement.style.setProperty('--dashboard-background-blur', `${blur}px`);
   const input = $('backgroundBlurInput');
   if (input) {
