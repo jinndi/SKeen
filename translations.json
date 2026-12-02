@@ -384,7 +384,7 @@
     "ru": "Загрузка конфигурации {SINGBOX_NAME}..."
   },
   "DOWNLOADING_SKEEN_NAME_SCRIPT_AT_SKEEN_S": {
-    "en": "Downloading {SKEEN_NAME} script at {SKEEN_SCRIPT}",
+    "en": "Downloading {SKEEN_NAME} script...",
     "ru": "Загрузка скрипта {SKEEN_NAME}..."
   },
   "INSTALLING_CURRENT_SKEEN_SCRIPT_AT_SKEEN_S": {
@@ -1146,6 +1146,22 @@
   "UPDATES_ARE_DISABLED_IN_THE_SKEEN_NAME_C": {
     "en": "Updates are disabled in the {SKEEN_NAME} configuration!",
     "ru": "Обновления отключены в конфигурации {SKEEN_NAME}!"
+  },
+  "UPDATE_ALREADY_RUNNING": {
+    "en": "Another SKeen or sing-box update task is running. Try again when it finishes.",
+    "ru": "Уже выполняется задача обновления SKeen или sing-box. Повторите попытку после её завершения."
+  },
+  "UPDATE_CANNOT_LOCK": {
+    "en": "Could not acquire the update lock.",
+    "ru": "Не удалось получить блокировку обновления."
+  },
+  "UPDATE_FLOCK_MISSING": {
+    "en": "The flock utility is required for updates. Install the flock package in Entware.",
+    "ru": "Для обновления нужна утилита flock. Установите пакет flock в Entware."
+  },
+  "UPDATE_INSTALLED_VERSION_CHANGED": {
+    "en": "The installed sing-box version changed. Check for updates again.",
+    "ru": "Установленная версия sing-box изменилась. Проверьте обновления ещё раз."
   },
   "UPTIME_S_N": {
     "en": "Uptime: %s\\n",

@@ -19,7 +19,7 @@ CALLER="${2:-}"
 [ -z "$CALLER" ] && CALLER="cli"
 [ -z "$ACTION" ] && CALLER="menu"
 
-readonly DEPENDENCIES="lua luasocket skeen-api iptables ip-full ipset net-tools conntrack curl tar jsonfilter logger"
+readonly DEPENDENCIES="lua luasocket skeen-api iptables ip-full ipset net-tools conntrack curl tar jsonfilter logger flock"
 
 readonly ENTWARE_DIR="/opt"
 readonly WORK_DIR="${ENTWARE_DIR}/etc/skeen"
@@ -126,6 +126,10 @@ readonly RESERVED_IPV6="
 fe80::/10          # Link-Local Unicast (RFC 4291)
 ff00::/8           # Multicast (RFC 4291)
 "
+
+# Keep update state under the Entware installation so service restarts cannot clear it.
+# Match UPDATE_DIR in skeen-api.lua.
+readonly DASH_UPDATE_DIR="${ENTWARE_DIR}/var/lib/skeen-updates"
 
 readonly DELIMETER="------------------------------------------------"
 
@@ -279,7 +283,7 @@ EOF
 }
 
 get_skeen_config_path() {
-  if [ -f "${SKEEN_RUN_CONFIG:-}" ]; then
+  if [ "${update_disk_config:-0}" != 1 ] && [ -f "${SKEEN_RUN_CONFIG:-}" ]; then
     echo "$SKEEN_RUN_CONFIG"
   elif [ -f "${SKEEN_CONFIG:-}" ]; then
     echo "$SKEEN_CONFIG"
@@ -599,6 +603,14 @@ run_curl() {
   curl -fL --connect-timeout 5 --speed-limit 1000 --speed-time 15 $proxy_opts "$@"
 }
 
+download_release_asset() {
+  local repo="${1:-}" tag="${2:-}" asset="${3:-}"
+  shift 3
+  # shellcheck disable=SC2086
+  run_curl --proto '=https' --proto-redir '=https' "$@" $CURL_RESOLVE_FIX \
+    "https://github.com/$repo/releases/download/$tag/$asset"
+}
+
 get_current_version() {
   local proc="${1:-}"
 
@@ -734,6 +746,7 @@ ask_install_singbox() {
         opt="$auto_fork"; auto_fork=""
       else
         printf '\n'; cyan "--FORK_CHANNEL_OPTIONS_HEADER--"; echo
+        # shellcheck disable=SC2034
         local gh="https://github.com/"
         # shellcheck disable=SC3045
         printf "--FORK_CHANNEL_OPTIONS--"
@@ -879,34 +892,18 @@ install_dependencies() {
   echook "--DEPENDENCY_CHECK_COMPLETED--"
 }
 
-download_singbox() {
-  local beta="${1:-}" version="${2:-$latest_version}"
-  local channel="${FORK_CHANNEL:-official}" variant="official" repo="$SINGBOX_REPO" api_url suffix
-  local required_mb=120 reserve_mb=2 tmp_free_mb opt_free_mb old_binary_kb=0 old_binary_mb path free_mb
-  local dl_pkg_path="" dl_active=0
-
-  cleanup_download() { if [ "${dl_active:-0}" = "1" ] && [ -n "${dl_pkg_path:-}" ]; then rm -f "$dl_pkg_path"; fi }
-  on_download_interrupt() { cleanup_download; trap - INT TERM HUP; exit 130; }
-
-  PKG_TMP_DIR="$TMP_DIR"
-
+select_singbox_channel() {
+  channel="${FORK_CHANNEL:-official}"; variant="official"; repo="$SINGBOX_REPO"; required_mb=120
   case "$channel" in
     skb|skb-upx) repo="$FORK_SKB_REPO"; variant="skb"; required_mb=80 ;;
     pdk|pdk-full) repo="$FORK_PDK_REPO"; variant="pdk"; required_mb=55 ;;
     lx|lx-upx) repo="$FORK_LX_REPO"; variant="lx" ;;
+    *) channel="official" ;;
   esac
+}
 
-  api_url="https://github.com/${repo}/releases/latest"
-  [ "$beta" = "1" ] && api_url="https://github.com/${repo}/releases.atom"
-
-  if [ -z "$version" ]; then
-    echomsg "--FETCHING_THE_LATEST_VERSION--"
-    version="$(get_latest_version "$api_url" "$beta")"
-    [ -z "$version" ] && echoerr "--FAILED_TO_FETCH_VERSION--" && exit 1
-    reserve_mb=20
-    echook "--LATEST_VERSION_IS_VERSION--"
-  fi
-
+select_singbox_asset() {
+  local version="$1" suffix
   case "$variant:$PKG_ARCH" in
     official:*) PKG_FORMAT="ipk"; PKG_NAME="sing-box_${version}_${PKG_OS}_${PKG_ARCH}${PKG_SUFFIX}" ;;
     skb:aarch64_*) PKG_FORMAT="binary"; suffix="arm64_naive"; PKG_NAME="sing-box_${version}_linux_${suffix}" ;;
@@ -924,13 +921,48 @@ download_singbox() {
     pdk-full:*) PKG_NAME="podkop-engine-full_${version}_${suffix}${PKG_SUFFIX}"; required_mb=70 ;;
     lx-upx:aarch64_*|lx-upx:mipsel_*) PKG_NAME="${PKG_NAME%.tar.gz}.upx.tar.gz"; required_mb=40 ;;
   esac
+}
 
-  tmp_free_mb="$(df -Pm /tmp 2>/dev/null | awk 'NR == 2 {print $4}')"
-  case "$tmp_free_mb" in ''|*[!0-9]*) ;;
-    *) if [ "$tmp_free_mb" -ge "$required_mb" ]; then PKG_TMP_DIR="/tmp"; fi ;;
-  esac
+free_space_mb() {
+  df -Pm "$1" 2>/dev/null | awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}'
+}
 
-  opt_free_mb="$(df -Pm "$ENTWARE_DIR" 2>/dev/null | awk 'NR == 2 {print $4}')"
+select_singbox_work_dir() {
+  local tmp_free_mb; tmp_free_mb="$(free_space_mb /tmp)"
+
+  if [ "${tmp_free_mb:-0}" -ge "$1" ]; then
+    printf '%s\n' /tmp
+  else
+    printf '%s\n' "$TMP_DIR"
+  fi
+}
+
+download_singbox() {
+  local beta="${1:-}" version="${2:-$latest_version}" mode="${3:-}"
+  local channel variant repo api_url
+  local required_mb reserve_mb=2 opt_free_mb old_binary_kb=0 old_binary_mb path free_mb
+  local dl_pkg_path="" dl_active=0
+
+  cleanup_download() { if [ "${dl_active:-0}" = "1" ] && [ -n "${dl_pkg_path:-}" ]; then rm -f "$dl_pkg_path"; fi }
+  on_download_interrupt() { cleanup_download; trap - INT TERM HUP; exit 130; }
+
+  select_singbox_channel
+
+  api_url="https://github.com/${repo}/releases/latest"
+  [ "$beta" = "1" ] && api_url="https://github.com/${repo}/releases.atom"
+
+  if [ -z "$version" ]; then
+    echomsg "--FETCHING_THE_LATEST_VERSION--"
+    version="$(get_latest_version "$api_url" "$beta")"
+    [ -z "$version" ] && echoerr "--FAILED_TO_FETCH_VERSION--" && exit 1
+    reserve_mb=20
+    echook "--LATEST_VERSION_IS_VERSION--"
+  fi
+
+  select_singbox_asset "$version" || return 1
+
+  PKG_TMP_DIR="$(select_singbox_work_dir "$required_mb")"
+  opt_free_mb="$(free_space_mb "$ENTWARE_DIR")"
   if [ -f "$SINGBOX_BIN_PATH" ]; then
     old_binary_kb="$(du -k "$SINGBOX_BIN_PATH" 2>/dev/null | awk 'NR == 1 {print $1}')"
     case "$old_binary_kb" in ''|*[!0-9]*) old_binary_kb=0 ;; esac
@@ -944,15 +976,17 @@ download_singbox() {
     [ -n "$latest_version" ] && return 1; exit 1
   fi ;; esac
 
+  mkdir -p "$PKG_TMP_DIR" || return 1
+  if [ "$mode" = update ]; then
+    cli_payload_dir="$(mktemp -d "$PKG_TMP_DIR/.skeen-update.XXXXXX")" || return 1
+    PKG_TMP_DIR="$cli_payload_dir"
+  fi
   dl_pkg_path="${PKG_TMP_DIR}/${PKG_NAME}"; dl_active=1
 
   echomsg "--DOWNLOADING_PKG_NAME--"
-  mkdir -p "$PKG_TMP_DIR"
   trap on_download_interrupt INT TERM HUP
 
-  # shellcheck disable=SC2086
-  if run_curl --max-time 1800 -o "$dl_pkg_path" $CURL_RESOLVE_FIX \
-    "https://github.com/${repo}/releases/download/v${version}/${PKG_NAME}"; then
+  if download_release_asset "$repo" "v$version" "$PKG_NAME" --max-time 1800 -o "$dl_pkg_path"; then
     dl_active=0; trap - INT TERM HUP
     echook "--DOWNLOADED_PKG_NAME_SUCCESSFULLY--"
     return 0
@@ -961,6 +995,38 @@ download_singbox() {
   trap - INT TERM HUP; cleanup_download; dl_active=0
   echoerr "--FAILED_TO_DOWNLOAD_PKG_NAME--"
   [ -n "$latest_version" ] && return 1; exit 1
+}
+
+prepare_singbox_binary() {
+  local pkg_path="${1:-}" format="${2:-}" work_dir="${3:-}" candidate="${4:-}"
+  local unpack_dir="" binary_path=""
+
+  case "$format" in
+    binary) cp "$pkg_path" "$candidate" ;;
+    ipk)
+      # Extract only the package payload and binary, without applying archive metadata.
+      { tar -xOzf "$pkg_path" ./data.tar.gz 2>/dev/null ||
+        tar -xOzf "$pkg_path" data.tar.gz; } > "$work_dir/data.tar.gz" || return 1
+      { tar -xOzf "$work_dir/data.tar.gz" ./usr/bin/sing-box 2>/dev/null ||
+        tar -xOzf "$work_dir/data.tar.gz" usr/bin/sing-box; } > "$candidate"
+      ;;
+    tar.gz)
+      unpack_dir="$(mktemp -d "$work_dir/unpack.XXXXXX")" || return 1
+      if ! tar -xzf "$pkg_path" -C "$unpack_dir"; then
+        rm -rf "$unpack_dir"
+        return 1
+      fi
+      binary_path="$(find "$unpack_dir" -type f -size +5M ! -name '*.*' -print 2>/dev/null | sed -n '1p')"
+      if [ -z "$binary_path" ] || ! mv -f "$binary_path" "$candidate"; then
+        rm -rf "$unpack_dir"
+        return 1
+      fi
+      rm -rf "$unpack_dir"
+      ;;
+    *) return 1 ;;
+  esac
+
+  [ -f "$candidate" ]
 }
 
 install_singbox() {
@@ -973,22 +1039,13 @@ install_singbox() {
   finish_install() { cleanup_install; trap - INT TERM HUP; }
   trap on_interrupt INT TERM HUP
 
-  if [ "${PKG_FORMAT:-}" = "binary" ]; then
-    binary_path="$pkg_path"
-  else
-    tmp_unpack_dir="$(mktemp -d "${base_tmp_dir}/sing-box-unpack.XXXXXX")" || {
-      echoerr "--FAILED_TO_CREATE_TEMPORARY_DIRECTORY_FOR--"; finish_install; return 1
-    }
-
-    echomsg "--EXTRACTING_PKG_NAME--"
-    if ! {
-      tar -xzf "$pkg_path" -C "$tmp_unpack_dir" &&
-      { [ "${PKG_FORMAT:-}" = "tar.gz" ] || { [ -f "$tmp_unpack_dir/data.tar.gz" ] &&
-        tar -xzf "$tmp_unpack_dir/data.tar.gz" -C "$tmp_unpack_dir"; }; }
-    }; then
-      echoerr "--EXTRACTION_ERROR_FOR_PKG_NAME--"; finish_install; return 1
-    fi
-    binary_path="$(find "$tmp_unpack_dir" -type f -size +5M ! -name '*.*' -print 2>/dev/null | sed -n '1p')"
+  tmp_unpack_dir="$(mktemp -d "${base_tmp_dir}/sing-box-unpack.XXXXXX")" || {
+    echoerr "--FAILED_TO_CREATE_TEMPORARY_DIRECTORY_FOR--"; finish_install; return 1
+  }
+  binary_path="$tmp_unpack_dir/candidate"
+  echomsg "--EXTRACTING_PKG_NAME--"
+  if ! prepare_singbox_binary "$pkg_path" "${PKG_FORMAT:-}" "$tmp_unpack_dir" "$binary_path"; then
+    echoerr "--EXTRACTION_ERROR_FOR_PKG_NAME--"; finish_install; return 1
   fi
 
   if [ ! -f "$binary_path" ]; then
@@ -1124,13 +1181,12 @@ create_skeen_group() {
 }
 
 download_skeen_script() {
-  local action="${1:-}"
   local backup_script="${SKEEN_SCRIPT}.bak"
   local script_url="$SKEEN_SCRIPT_URL $CURL_RESOLVE_FIX"
   local current_script="${0:-}"
   local install_script_tmp="${SKEEN_SCRIPT}.tmp.$$"
 
-  if [ "$action" != "update" ] && [ -f "$current_script" ] && [ -r "$current_script" ] && [ "$current_script" != "$SKEEN_SCRIPT" ]; then
+  if [ -f "$current_script" ] && [ -r "$current_script" ] && [ "$current_script" != "$SKEEN_SCRIPT" ]; then
     echomsg "--INSTALLING_CURRENT_SKEEN_SCRIPT_AT_SKEEN_S--"
     if cp "$current_script" "$install_script_tmp" && chmod 755 "$install_script_tmp" && mv -f "$install_script_tmp" "$SKEEN_SCRIPT"; then
       echook "--CURRENT_SKEEN_SCRIPT_INSTALLED_SUCCESSFULL--"
@@ -1147,8 +1203,7 @@ download_skeen_script() {
   if ! run_curl --max-time 120 -o "$SKEEN_SCRIPT" $script_url; then
     [ -f "$backup_script" ] && mv -f "$backup_script" "$SKEEN_SCRIPT"
     echoerr "--FAILED_TO_DOWNLOAD_SKEEN_NAME_SCRIPT--"
-    [ "$action" != "update" ] && exit 1
-    return 1
+    exit 1
   fi
 
   chmod 755 "$SKEEN_SCRIPT"; chmod +x "$SKEEN_SCRIPT"
@@ -3178,21 +3233,384 @@ show_connstat() {
   fi
 }
 
-update_core() {
-  get_os_release
-  get_architecture
-  download_singbox "$UPDATE_SINGBOX_BETA" || return 1
-  if is_running; then stop || exit 1; fi
-  install_singbox
-  echook "--SINGBOX_NAME_CORE_HAS_BEEN_SUCCESSFULLY--"
+update_state() {
+  # Versions, URLs and stages are validated or constructed locally.
+  printf '{"phase":"%s","current":"%s","latest":"%s","url":"%s","result":"%s","tag":"%s","first_install":%s}\n' \
+    "${1:-}" "$installed" "$latest" "$release_url" "${2:-}" "$tag" "$first_install" > "$state.tmp" && mv -f "$state.tmp" "$state"
 }
 
+update_version_valid() {
+  case "${1:-}" in *[!a-zA-Z0-9.-]*) return 1 ;; esac
+  [ "${#1}" -le 80 ] && printf '%s\n' "$1" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$'
+}
+
+update_current_version() {
+  "${1:-}" version 9>&- 2>/dev/null | awk 'NR == 1 && $1 == "sing-box" && $2 == "version" {print $3}'
+}
+
+update_is_newer() {
+  local current="$installed"
+  # Podkop's executable reports X.Y.Z-pdk-rN, while its release uses X.Y.Z-rN.
+  case "$repo:$current" in
+    "$FORK_PDK_REPO":*-pdk-r*) current="${current%-pdk-r*}-r${current##*-pdk-r}" ;;
+  esac
+  local old_base="${current%%-*}" new_base="${latest%%-*}"
+  [ "$current" != "$latest" ] || return 1
+  if [ "$old_base" != "$new_base" ]; then
+    [ "$(printf '%s\n' "$old_base" "$new_base" | sort -V | sed -n '2p')" = "$new_base" ]
+    return
+  fi
+  # A stable upstream release supersedes its prereleases. Distribution
+  # suffixes identify a fork and are ordered naturally within that channel.
+  [ "$latest" = "$new_base" ] && return 0; [ "$current" = "$old_base" ] && return 1
+  [ "$(printf '%s\n' "$current" "$latest" | sort -V | sed -n '2p')" = "$latest" ]
+}
+
+update_is_build_switch() {
+  local installed_variant
+  case "${installed#*-}" in
+    skb|skb-*) installed_variant=skb ;;
+    pdk-r*) installed_variant=pdk ;;
+    lx|lx.*|lx-*) installed_variant=lx ;;
+    *) installed_variant=official ;;
+  esac
+  [ "$installed_variant" != "${1:-}" ]
+}
+
+update_release() {
+  local channel variant releases_url beta=0 prefix
+  local config_path="$SKEEN_CONFIG"
+  # Use the on-disk settings without initializing configs or touching the running service.
+  local update_disk_config=1
+  check_skeen_config >/dev/null 2>&1 || return 1
+  get_update_config
+  case "$component" in
+    skeen)
+      installed="$SKEEN_VERSION"
+      [ "$UPDATE_SKEEN_ENABLED" = 1 ] || { update_state "done" "disabled"; return 1; }
+      repo="jinndi/SKeen"; prefix="SKeen-v"; releases_url="$SKEEN_API_URL"
+      asset="${SKEEN_SCRIPT_URL##*/}"
+      case "$asset" in skeen|skeen_ru) ;; *) asset=skeen ;; esac
+      target="$SKEEN_SCRIPT"
+      ;;
+    singbox)
+      local external external_path
+      external="$(jsonfilter -i "$config_path" -e '@.singbox.external.enabled' 2>/dev/null)"
+      target="$SINGBOX_BIN_PATH"
+      if [ "$external" = 1 ]; then
+        external_path="$(jsonfilter -i "$config_path" -e '@.singbox.external.path' 2>/dev/null)"
+        installed="$(update_current_version "${external_path:-/opt/bin/sing-box}")"
+        update_version_valid "$installed" || installed=""
+        update_state "done" "external"; return 1
+      fi
+      if [ ! -e "$target" ] && [ ! -L "$target" ]; then
+        first_install=true
+      elif [ -f "$target" ] && [ ! -L "$target" ]; then
+        installed="$(update_current_version "$target")"
+        update_version_valid "$installed" || installed=""
+      fi
+      [ "$UPDATE_SINGBOX_ENABLED" = 1 ] || { update_state "done" "disabled"; return 1; }
+      if [ "$first_install" = false ] && [ -z "$installed" ]; then
+        update_state "done" "missing"
+        return 1
+      fi
+      FORK_CHANNEL="${UPDATE_SINGBOX_CHANNEL:-official}"
+      select_singbox_channel
+      prefix=v; beta="$UPDATE_SINGBOX_BETA"
+      releases_url="https://github.com/$repo/releases/latest"
+      [ "$beta" != 1 ] || releases_url="https://github.com/$repo/releases.atom"
+      ;;
+  esac
+
+  local version
+  version="$(get_latest_version "$releases_url" "$beta")" || return 1
+  update_version_valid "$version" || return 1
+  latest="$version"; tag="$prefix$version"
+  release_url="https://github.com/$repo/releases/tag/$tag"
+  if [ "$first_install" = false ]; then
+    if [ "$component" = singbox ] && update_is_build_switch "$variant"; then
+      check_result=build_available
+    elif ! update_is_newer; then
+      update_state "done" "current"
+      return 1
+    fi
+  fi
+
+  if [ "$component" = singbox ]; then
+    get_os_release; get_architecture
+    select_singbox_asset "$latest" || return 1
+    asset="$PKG_NAME"; format="$PKG_FORMAT"
+  fi
+}
+
+update_validate() {
+  local candidate_version expected_version="$latest"
+  if [ "$component" = skeen ]; then
+    sh -n "$stage/candidate"
+    return
+  fi
+  case "$repo:$latest" in
+    "$FORK_PDK_REPO":*-r*) expected_version="${latest%-r*}-pdk-r${latest##*-r}" ;;
+  esac
+  candidate_version="$(update_current_version "$stage/candidate")"
+  [ "$candidate_version" = "$expected_version" ]
+}
+
+update_service() (
+  umask 022
+  if [ "$component" = singbox ]; then
+    "$SKEEN_SCRIPT" "$1" update 9>&-
+  else
+    "$SKEEN_SCRIPT" "$1" 9>&-
+  fi
+)
+
+update_refresh_script() {
+  [ -f "$SKEEN_RUN_SCRIPT" ] || return 0
+  local temp_script
+  temp_script="$(mktemp "$RUN_DIR/.skeen-update-script.XXXXXX")" || return 1
+  if cp "$target" "$temp_script" && chmod 700 "$temp_script" && mv -f "$temp_script" "$SKEEN_RUN_SCRIPT"; then
+    return 0
+  fi
+  rm -f "$temp_script"
+  return 1
+}
+
+update_prepare_payload() {
+  local work_dir free_mb
+  payload_stage="$stage"
+  [ "$component" = singbox ] || return 0
+
+  work_dir="$(select_singbox_work_dir "$required_mb")"
+  mkdir -p "$work_dir" || return 1
+  # The download and unpacking must fit without removing the installed binary.
+  free_mb="$(free_space_mb "$work_dir")"
+  if [ "${free_mb:-0}" -lt "$required_mb" ]; then
+    update_state "done" "insufficient_space"
+    return 1
+  fi
+  payload_stage="$(mktemp -d "$work_dir/.skeen-update.XXXXXX")"
+}
+
+update_prepare_candidate() {
+  local candidate_size free_kb
+  prepare_singbox_binary "$payload_stage/download" "$format" "$payload_stage" "$payload_stage/candidate" || return 1
+  rm -f "$payload_stage/download" "$payload_stage/data.tar.gz"
+  if [ "$payload_stage" != "$stage" ]; then
+    candidate_size="$(wc -c < "$payload_stage/candidate")" || return 1
+    free_kb="$(df -Pk "$stage" 2>/dev/null | awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}')"
+    if [ "$(((candidate_size + 1023) / 1024))" -gt "${free_kb:-0}" ]; then
+      update_state "done" "insufficient_space"
+      return 1
+    fi
+    mv -f "$payload_stage/candidate" "$stage/candidate" || return 1
+  fi
+  chmod 755 "$stage/candidate" && update_validate
+}
+
+update_install() {
+  local was_running=0 refresh_ok=1
+  update_prepare_payload || return 1
+  update_state "download"
+  download_release_asset "$repo" "$tag" "$asset" -sS --max-time 600 --max-filesize 134217728 \
+    -o "$payload_stage/download" || return 1
+  update_state "prepare"
+  update_prepare_candidate || return 1
+
+  if [ "$first_install" = true ]; then
+    update_state "install"
+    # Link into the parent directory so an existing destination cannot be replaced.
+    local prepared="$stage/${target##*/}"
+    mv "$stage/candidate" "$prepared" && ln "$prepared" "${target%/*}" || return 1
+    rm -f "$SINGBOX_RUN_VERSION"
+    installed="$latest"
+    update_state "done" "installed"
+    return
+  fi
+
+  [ -f "$target" ] && [ ! -L "$target" ] || return 1
+  if [ "$component" = skeen ]; then
+    ln "$target" "$stage/previous" || return 1
+  fi
+  update_state "install"
+  if is_running; then
+    was_running=1
+    if ! update_service stop || is_running; then
+      if ! is_running && ! update_service start; then update_state "done" "recovery"; fi
+      return 1
+    fi
+  fi
+  if ! mv -f "$stage/candidate" "$target"; then
+    if [ "$was_running" = 1 ] && ! update_service start; then update_state "done" "recovery"; fi
+    return 1
+  fi
+  rm -f "$SINGBOX_RUN_VERSION"
+  if [ "$component" = singbox ]; then
+    installed="$(update_current_version "$target")"
+    if [ "$was_running" = 1 ]; then
+      update_state "restart"
+      if ! update_service start || ! sleep 3 || ! is_running; then
+        update_state "done" "restart_failed"
+        return
+      fi
+    fi
+    update_state "done" "installed"
+    return
+  fi
+
+  update_refresh_script || refresh_ok=0
+  if [ "$was_running" = 1 ] || [ "$refresh_ok" = 0 ]; then
+    update_state "restart"
+    if [ "$refresh_ok" = 0 ] || ! update_service start || ! sleep 3 || ! is_running; then
+      update_state rollback
+      stop_singbox || true
+      if ! mv -f "$stage/previous" "$target"; then
+        keep_stage=1; update_state "done" "recovery"; return 0
+      fi
+      rm -f "$SINGBOX_RUN_VERSION"
+      if update_refresh_script &&
+        { [ "$was_running" = 0 ] || { update_service start && sleep 3 && is_running; }; }; then
+        update_state "done" "rolled_back"
+      else
+        update_state "done" "recovery"
+      fi
+      return 0
+    fi
+  fi
+  installed="$latest"
+  update_state "done" "installed"
+}
+
+update_worker() (
+  local repo target asset format=binary stage payload_stage required_mb keep_stage=0
+  local failure="check_failed" check_result=available
+  # HUP is also ignored by the launcher until the worker takes over.
+  trap '' HUP; trap ':' TERM
+  # The worker may outlive the API process and owns descriptor 9 until exit.
+  trap '[ -z "$payload_stage" ] || [ "$payload_stage" = "$stage" ] || rm -rf "$payload_stage";
+    [ "$keep_stage" = 1 ] || [ -z "$stage" ] || rm -rf "$stage";
+    if ! grep -q '\''"phase":"done"'\'' "$state"; then update_state "done" "$failure"; fi' EXIT
+  stage="$(mktemp -d "$ENTWARE_DIR/bin/.skeen-update.XXXXXX")" || return 1
+  update_release || return 1
+  local release_plan="$tag|$repo|$asset"
+  [ "$first_install" = false ] || release_plan="$release_plan|install"
+  [ "$check_result" != build_available ] || release_plan="$release_plan|switch|$installed"
+  if [ "$operation" = check ]; then
+    printf '%s\n' "$release_plan" > "$plan" || return 1
+    update_state "done" "$check_result"
+  else
+    [ "$expected" = "$release_plan" ] || { update_state "done" "release_changed"; return 1; }
+    failure="install_failed"
+    update_install
+  fi
+)
+
+lock_updates() {
+  command -v flock >/dev/null 2>&1 || { lock_error=missing_flock; return 1; }
+  # Restrict new lock files without changing the caller's umask for installation.
+  if ! (umask 077; mkdir -p "$DASH_UPDATE_DIR"); then
+    lock_error=update_dir_failed
+    return 1
+  fi
+  local previous_umask; previous_umask="$(umask)"
+  umask 077
+  if ! command exec 9>> "$DASH_UPDATE_DIR/lock"; then
+    umask "$previous_umask"
+    lock_error=update_lock_failed
+    return 1
+  fi
+  umask "$previous_umask"
+
+  flock -n -E 75 9
+  case "$?" in
+    0) return 0 ;;
+    75) lock_error=busy ;;
+    *) lock_error=update_lock_failed ;;
+  esac
+  return 1
+}
+
+start_dashboard_update() {
+  local operation="$1" component="$2" requested="$3" expected
+  local first_install=false
+  local installed="" latest="" release_url="" tag=""
+  local state="$DASH_UPDATE_DIR/$component.json" plan="$DASH_UPDATE_DIR/$component.plan"
+  case "$operation" in check|apply) ;; *) return 1 ;; esac
+  case "$component" in skeen|singbox) ;; *) return 1 ;; esac
+  umask 077
+  local result lock_error
+  result="$(
+    lock_updates || { echo "$lock_error"; exit 1; }
+    if [ "$operation" = apply ]; then
+      IFS= read -r expected < "$plan" 2>/dev/null || { echo check_required; exit 1; }
+      [ "${expected%%|*}" = "$requested" ] || { echo check_required; exit 1; }
+    fi
+    if ! rm -f "$plan" || ! update_state "$operation"; then
+      echo update_state_failed; exit 1
+    fi
+    trap '' HUP
+    # Redirect the outer background subshell so it cannot hold the API pipe open.
+    (update_worker) </dev/null >/dev/null 2>&1 &
+    echo started
+  )"
+  printf '%s\n' "${result:-update_lock_failed}"
+  [ "$result" = started ]
+}
+
+update_core() (
+  local observed_version cli_payload_dir=""
+  cli_lock_updates || return 1
+  trap '[ -z "$cli_payload_dir" ] || rm -rf "$cli_payload_dir"' EXIT
+  trap 'exit 130' INT TERM HUP
+  observed_version="$(get_current_version sing 9>&-)"
+  [ -n "$observed_version" ] || observed_version="--CURRENT_VERSION_NOT_INSTALLED--"
+  if [ "$observed_version" != "$1" ]; then
+    echowarn "--UPDATE_INSTALLED_VERSION_CHANGED--"
+    return 1
+  fi
+
+  get_os_release
+  get_architecture
+  update_version_valid "$latest_version" || return 1
+  download_singbox "$UPDATE_SINGBOX_BETA" "$latest_version" update || return 1
+  if is_running; then on_restart=1 stop 9>&- || return 1; fi
+  install_singbox || return 1
+  echook "--SINGBOX_NAME_CORE_HAS_BEEN_SUCCESSFULLY--"
+)
+
+cli_lock_updates() {
+  local lock_error
+  if ! lock_updates; then
+    case "$lock_error" in
+      busy) echowarn "--UPDATE_ALREADY_RUNNING--" ;;
+      missing_flock) echoerr "--UPDATE_FLOCK_MISSING--" ;;
+      *) echoerr "--UPDATE_CANNOT_LOCK--" ;;
+    esac
+    return 1
+  fi
+}
+
+update_skeen_script() (
+  local tag="SKeen-v$latest_version" asset="${SKEEN_SCRIPT_URL##*/}"
+  local work_dir
+  cli_lock_updates || return 1
+  update_version_valid "$latest_version" || return 1
+  work_dir="$(mktemp -d "${SKEEN_SCRIPT%/*}/.skeen-update.XXXXXX")" || return 1
+  trap 'rm -rf "$work_dir"' EXIT
+  trap 'exit 130' INT TERM HUP
+
+  echomsg "--DOWNLOADING_SKEEN_NAME_SCRIPT_AT_SKEEN_S--"
+  download_release_asset "jinndi/SKeen" "$tag" "$asset" --max-time 120 -o "$work_dir/$asset" || return 1
+  sh -n "$work_dir/$asset" && chmod 755 "$work_dir/$asset" && mv -f "$work_dir/$asset" "$SKEEN_SCRIPT"
+)
+
 update_skeen() {
-  if download_skeen_script "update"; then
+  if update_skeen_script; then
     echook "--SKEEN_NAME_HAS_BEEN_SUCCESSFULLY_UPDATED--"
     is_update_skeen=1
   else
     echoerr "--FAILED_TO_UPDATE_SKEEN_NAME--"
+    return 1
   fi
 }
 
@@ -3249,7 +3667,7 @@ ask_and_update() {
 
       case $opt in
       y | Y)
-        "$update_fn" || return 1
+        "$update_fn" "$current_version" || return 1
         break
         ;;
       n | N) break ;;
@@ -3277,15 +3695,10 @@ check_updates() {
   # sing-box
   if get_singbox_config && [ "$SINGBOX_EXTERNAL_ENABLED" != "1" ]; then
     if [ "$UPDATE_SINGBOX_ENABLED" = "1" ]; then
-      local repo="$SINGBOX_REPO" api_url
+      local repo channel variant required_mb api_url
       FORK_CHANNEL="${UPDATE_SINGBOX_CHANNEL:-official}"
-
-      case "$FORK_CHANNEL" in
-        skb|skb-upx) repo="$FORK_SKB_REPO" ;;
-        pdk|pdk-full) repo="$FORK_PDK_REPO" ;;
-        lx|lx-upx) repo="$FORK_LX_REPO" ;;
-        *) FORK_CHANNEL="official" ;;
-      esac
+      select_singbox_channel
+      FORK_CHANNEL="$channel"
       api_url="https://github.com/${repo}/releases/latest"
       [ "$UPDATE_SINGBOX_BETA" = "1" ] && api_url="https://github.com/${repo}/releases.atom"
       ask_and_update "$SINGBOX_NAME $FORK_CHANNEL" "sing" "$api_url" update_core "https://github.com/${repo}/releases"
@@ -4059,8 +4472,17 @@ case "$CALLER:$ACTION" in
   netfilter:*) exit 0 ;;
 esac
 
+if [ "$ACTION" = dashboard_update ]; then
+  start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $?
+fi
+
 if [ -f "$SKEEN_SCRIPT" ]; then
   check_and_create_or_sync_skeen_config
+
+  case "$CALLER:$ACTION" in
+    # sing-box updates let startup report configuration errors after the swap.
+    update:start|update:stop) on_restart=1 ;;
+  esac
 
   case "$ACTION" in
   start) start ;;
