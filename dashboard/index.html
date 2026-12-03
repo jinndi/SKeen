@@ -2393,9 +2393,13 @@ label {
   padding-top: 4px;
 }
 
+.updates-panel button {
+  height: 32px;
+  padding-block: 0;
+}
+
 .update-actions button {
   flex: 1 1 auto;
-  min-height: 40px;
   white-space: normal;
 }
 
@@ -4047,6 +4051,7 @@ const translations = {
   cmdUpdate: { ru: "update - Проверить обновления", en: "update - Check for updates" },
   upd_title: { ru: "Обновления", en: "Updates" },
   upd_connect_button: { ru: "Настроить подключение", en: "Configure connection" },
+  upd_loading: { ru: "Загрузка состояния обновлений…", en: "Loading update status…" },
   upd_api_restarting: { ru: "Перезапуск API…", en: "Restarting API…" },
   upd_api_restart_failed: { ru: "Не удалось отправить запрос на перезапуск API. Проверьте состояние и повторите попытку.", en: "Could not request an API restart. Check its status and try again." },
   upd_check_button: { ru: "Проверить", en: "Check" },
@@ -5628,7 +5633,6 @@ function closeConnModal() {
 }
 
 function renderConnList() {
-  syncUpdatesPanel();
   const listEl = $('connList');
   listEl.innerHTML = '';
   if (connectionState.connections.length === 0) {
@@ -5775,6 +5779,7 @@ async function saveConnection() {
   clearConnForm();
   renderConnList();
   initConnections();
+  syncUpdatesPanel();
   restartConnectionPingPolling();
   fetchServiceStatus();
   updateServiceFrameUrl();
@@ -5804,6 +5809,7 @@ function deleteConnection(index) {
     clearConnForm();
     renderConnList();
     initConnections();
+    syncUpdatesPanel();
     restartConnectionPingPolling();
     updateServiceFrameUrl();
   });
@@ -5954,6 +5960,7 @@ function executeChangeConnection(nextIndex) {
   connectionState.activeIndex = nextIndex;
   prefSet('keen_active_index', connectionState.activeIndex);
   renderConnList();
+  syncUpdatesPanel();
   showStatus('jsonStatus', t('statusSwitchedTo') + (getActiveConnection().name || getActiveConnection().url));
   fetchServiceStatus();
   updateServiceFrameUrl();
@@ -7585,6 +7592,9 @@ function changeLanguage(langSetting) {
   renderConnList();
   renderDynamicActions();
   renderExtraParamOptions();
+  if (!$('updatesPanel').hidden && $('skeenTab').classList.contains('active')) {
+    renderUpdatesPanel();
+  }
   updateServiceFrameUrl();
   if (editorState.editorMode === 'form') {
     try {
@@ -8038,8 +8048,7 @@ function renderExtraParamOptions() {
     .join('');
   select.value = valueToSelect;
   refreshCustomSelects(select);
-  // Render only: the stored value must not be rewritten here, so that a value
-  // that is not among the current options is never persisted over the good one.
+  // Render the saved selection immediately. Tab activation starts the status request.
   renderExtraParamPanel(valueToSelect);
 }
 
@@ -8047,10 +8056,17 @@ function handleExtraParamChange() {
   const val = $('extraParam').value;
   prefSet('keen_extra_param', val);
   renderExtraParamPanel(val);
+  syncUpdatesPanel();
 }
 
 function renderExtraParamPanel(val) {
-  syncUpdatesPanel();
+  const showUpdates = val === 'update';
+  const panel = $('updatesPanel');
+  panel.hidden = !showUpdates;
+  $('extraExecute').hidden = showUpdates;
+  $('terminalGroup').hidden = showUpdates;
+  panel.closest('.card').classList.toggle('updates-active', showUpdates);
+
   const container = $('extraParamsContainer');
   container.innerHTML = '';
 
@@ -8181,7 +8197,6 @@ function initUpdateCards() {
   for (const [component, { name, icon }] of Object.entries(updateComponents)) {
     const card = template.cloneNode(true);
     card.id = `update-${component}`;
-    card.hidden = component === 'api';
     card.querySelector('.update-component-heading').textContent = name;
     card.querySelector('.update-icon').append(icon ? renderIcon(icon) : 'S');
     card.querySelector('progress').setAttribute('aria-label', name);
@@ -8206,34 +8221,21 @@ function setUpdatesControlsLocked(locked) {
 }
 
 function syncUpdatesPanel() {
-  const panel = $('updatesPanel');
-  const selected = $('extraParam').value === 'update';
-  panel.hidden = !selected;
-  $('extraExecute').hidden = selected;
-  $('terminalGroup').hidden = selected;
-  panel.closest('.card').classList.toggle('updates-active', selected);
-
-  const active = selected && $('skeenTab').classList.contains('active');
+  const active = !$('updatesPanel').hidden && $('skeenTab').classList.contains('active');
   const key = active ? getConfigConnectionKey() : null;
-  if (updateSession && updateSession.key !== key) {
+  if (updateSession && updateSession.key === key) return;
+  if (updateSession) {
     clearTimeout(updateSession.timer);
     updateSession = null;
     setUpdatesControlsLocked(false);
   }
   if (!active) return;
 
-  $('updateConnect').hidden = Boolean(key);
-  $('updatesGrid').hidden = !key;
-  if (!key) {
-    $('updateMessage').textContent = t('alertNeedSetup');
-  } else if (updateSession) {
-    renderUpdatesPanel();
-  } else {
-    const session = { key, url: getBaseUrl(), headers: getHeaders(), data: {}, pending: true };
-    updateSession = session;
-    renderUpdatesPanel();
-    refreshUpdates(session);
+  if (key) {
+    updateSession = { key, url: getBaseUrl(), headers: getHeaders(), data: {}, pending: true };
+    refreshUpdates(updateSession);
   }
+  renderUpdatesPanel();
 }
 
 function canApplyComponentUpdate(status) {
@@ -8244,13 +8246,15 @@ function renderUpdatesPanel() {
   const session = updateSession;
   const locked = updatesControlsLocked();
   setUpdatesControlsLocked(locked);
-  const blocked = locked || !session.ready || $('extraExecute').disabled;
-  $('updateMessage').textContent = session.restarting ? t('upd_api_restarting') :
-    session.error ? t(`upd_${session.error}`) : '';
+  const blocked = locked || !session?.ready || $('extraExecute').disabled;
+  $('updateConnect').hidden = Boolean(session);
+  $('updateMessage').textContent = !session ? t('alertNeedSetup') :
+    session.restarting ? t('upd_api_restarting') :
+    session.error ? t(`upd_${session.error}`) :
+    !session.ready && session.pending ? t('upd_loading') : '';
   for (const component of Object.keys(updateComponents)) {
-    const status = session.data[component] || {};
+    const status = session?.data[component] || {};
     const row = $(`update-${component}`);
-    if (component === 'api') row.hidden = !session.data.api;
     const progress = row.querySelector('progress');
     const step = updatePhases[status.phase];
     progress.setAttribute('aria-hidden', String(!step));
