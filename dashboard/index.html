@@ -2280,7 +2280,7 @@ label {
 }
 
 
-#extraExecute[hidden], #terminalGroup[hidden], #updatesPanel [hidden], #updatesPanel[hidden] {
+#terminalGroup[hidden], #updatesPanel [hidden], #updatesPanel[hidden] {
   display: none;
 }
 
@@ -4759,6 +4759,7 @@ const serviceState = {
   pollingTimer: null,
   isServiceRunning: false,
   statusRequestInProgress: false,
+  commandInProgress: false,
   telemetryPollingTimer: null,
   isServerConnected: false
 };
@@ -8063,7 +8064,7 @@ function renderExtraParamPanel(val) {
   const showUpdates = val === 'update';
   const panel = $('updatesPanel');
   panel.hidden = !showUpdates;
-  $('extraExecute').hidden = showUpdates;
+  if (!showUpdates) $('extraExecute').disabled = serviceState.commandInProgress;
   $('terminalGroup').hidden = showUpdates;
   panel.closest('.card').classList.toggle('updates-active', showUpdates);
 
@@ -8145,6 +8146,7 @@ async function executeCommandParam(param) {
   const outputEl = $('cmdOutput');
   outputEl.textContent = t('executing');
 
+  serviceState.commandInProgress = true;
   const disabledElements = document.querySelectorAll('button, select, input');
   disabledElements.forEach(el => el.disabled = true);
   let shouldReload = false;
@@ -8176,6 +8178,7 @@ async function executeCommandParam(param) {
     outputEl.replaceChildren(errorOutput);
   } finally {
     if (!shouldReload) {
+      serviceState.commandInProgress = false;
       disabledElements.forEach(el => el.disabled = false);
       if (updateSession) renderUpdatesPanel();
       await fetchServiceStatus();
@@ -8210,7 +8213,8 @@ function initUpdateCards() {
 }
 
 function updatesControlsLocked() {
-  return Boolean(updateSession?.pending || (updateSession?.ready && updateSession.data.busy));
+  return Boolean(updateSession?.pending || updateSession?.checkQueue?.length ||
+    (updateSession?.ready && updateSession.data.busy));
 }
 
 function setUpdatesControlsLocked(locked) {
@@ -8246,14 +8250,18 @@ function renderUpdatesPanel() {
   const session = updateSession;
   const locked = updatesControlsLocked();
   setUpdatesControlsLocked(locked);
-  const blocked = locked || !session?.ready || $('extraExecute').disabled;
+  const blocked = locked || !session?.ready || serviceState.commandInProgress;
+  $('extraExecute').disabled = blocked;
   $('updateConnect').hidden = Boolean(session);
   $('updateMessage').textContent = !session ? t('alertNeedSetup') :
     session.restarting ? t('upd_api_restarting') :
     session.error ? t(`upd_${session.error}`) :
     !session.ready && session.pending ? t('upd_loading') : '';
   for (const component of Object.keys(updateComponents)) {
-    const status = session?.data[component] || {};
+    const savedStatus = session?.data[component] || {};
+    const status = session?.checking === component
+      ? { ...savedStatus, phase: 'check', result: '' }
+      : savedStatus;
     const row = $(`update-${component}`);
     const progress = row.querySelector('progress');
     const step = updatePhases[status.phase];
@@ -8350,6 +8358,13 @@ async function refreshUpdates(session, preserveError = false) {
     session.ready = false;
     session.error = updateError(error);
   }
+  session.checking = null;
+  if (!session.ready || session.error) {
+    session.checkQueue = [];
+  } else if (!session.data.busy && session.checkQueue?.length) {
+    // The API accepts one update task at a time. Start the next check once it releases the lock.
+    return submitComponentUpdate(session, session.checkQueue.shift());
+  }
   session.pending = false;
   renderUpdatesPanel();
   if (!['key_required', 'unauthorized', 'api_unsupported'].includes(session.error)) {
@@ -8383,19 +8398,23 @@ function confirmApiUpdateRestart() {
   });
 }
 
-function beginUpdateAction(session, restarting = false) {
-  if (!session?.ready || updateSession !== session || updatesControlsLocked()) return false;
+function canStartUpdateAction(session) {
+  return session?.ready && updateSession === session && !updatesControlsLocked() &&
+    !serviceState.commandInProgress;
+}
+
+function beginUpdateAction(session) {
   clearTimeout(session.timer);
   session.refresh = null;
   session.pending = true;
-  session.restarting = restarting;
   session.error = '';
   renderUpdatesPanel();
-  return true;
 }
 
 async function restartUpdatedApi(session) {
-  if (!beginUpdateAction(session, true)) return;
+  if (!canStartUpdateAction(session)) return;
+  session.restarting = true;
+  beginUpdateAction(session);
   try {
     const response = await fetchWithTimeout(`${session.url}/api/exec`, {
       method: 'POST', headers: session.headers, body: JSON.stringify({ param: 'areload' }),
@@ -8411,9 +8430,22 @@ async function restartUpdatedApi(session) {
   }
 }
 
-async function runComponentUpdate(component, release) {
+function runComponentUpdate(component, release) {
   const session = updateSession;
-  if (!beginUpdateAction(session)) return;
+  if (canStartUpdateAction(session)) return submitComponentUpdate(session, component, release);
+}
+
+function checkAllUpdates() {
+  const session = updateSession;
+  if (!canStartUpdateAction(session)) return;
+  const [first, ...remaining] = Object.keys(updateComponents);
+  session.checkQueue = remaining;
+  return submitComponentUpdate(session, first);
+}
+
+async function submitComponentUpdate(session, component, release) {
+  session.checking = release ? null : component;
+  beginUpdateAction(session);
   try {
     await updateRequest(session, release
       ? { component, operation: 'apply', tag: release.tag }
@@ -8426,7 +8458,7 @@ async function runComponentUpdate(component, release) {
 
 async function executeExtraCommand() {
   const selectedCmd = $('extraParam').value;
-  if (selectedCmd === 'update') return;
+  if (selectedCmd === 'update') return checkAllUpdates();
   let finalParam = selectedCmd;
 
   if (selectedCmd === 'restore') {
