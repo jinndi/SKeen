@@ -5,6 +5,12 @@
 ## Unreleased
 
 
+## [1.7.1](https://github.com/jinndi/SKeen/compare/5a5b689949e0e7e229ea86fe593b9857009e824e...9740c56d5539fefcc7ac0b85be04173b57b7a284) (2026-12-03)
+
+* **api:** Bump API version to v1.7.1 ([9740c56](https://github.com/jinndi/SKeen/commit/9740c56d5539fefcc7ac0b85be04173b57b7a284))
+* **dashboard:** implement command execution state tracking and update queue ([9c80a52](https://github.com/jinndi/SKeen/commit/9c80a5217cc96dae6a724b209b8035660082d3a3))
+* **dashboard:** synchronize updates panel state with connection changes ([e5a0186](https://github.com/jinndi/SKeen/commit/e5a018610e7c1a245191c43ed03bb9864644d787))
+
 ## [1.7.0](https://github.com/jinndi/SKeen/compare/aea2971d5382eb0a058facfbff9834b679fb4d06...5a5b689949e0e7e229ea86fe593b9857009e824e) (2026-12-03)
 
 * **api:** Bump API version to v1.7.0 ([5a5b689](https://github.com/jinndi/SKeen/commit/5a5b689949e0e7e229ea86fe593b9857009e824e))
