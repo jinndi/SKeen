@@ -9,6 +9,7 @@
     "dev": "node dev-server.js",
     "build": "npm run build:dashboard",
     "build:dashboard": "node build.js",
+    "build:firebase": "node build-firebase.js",
     "build:api": "node ../.github/build-api.js",
     "build:all": "npm run build:dashboard && npm run build:api"
   },

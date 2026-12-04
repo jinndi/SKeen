@@ -24,13 +24,8 @@ jobs:
       - name: Install dashboard dependencies
         run: npm ci --prefix dashboard
 
-      - name: Build dashboard
-        run: npm --prefix dashboard run build:dashboard
-
-      - name: Prepare Firebase Hosting files
-        run: |
-          mkdir -p dashboard/dist
-          cp dashboard/index.min.html dashboard/dist/index.html
+      - name: Build dashboard for Firebase Hosting
+        run: npm --prefix dashboard run build:firebase
 
       - name: Deploy to Firebase Hosting
         uses: FirebaseExtended/action-hosting-deploy@v0

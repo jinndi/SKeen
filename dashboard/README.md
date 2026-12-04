@@ -35,6 +35,7 @@ PORT=5000 npm run dev
 | --- | --- |
 | `index.html` | Исходник панели: HTML-разметка, CSS и JavaScript. |
 | `build.js` | Минифицирует автономный HTML-файл. |
+| `build-firebase.js` | Собирает PWA-версию панели в папку `dist/` для Firebase Hosting. |
 | `dev-server.js` | Локальный сервер разработки; отдаёт исходный HTML без изменений. |
 | `package.json` | Зависимости frontend-проекта и npm-команды. |
 | `package-lock.json` | Lock-файл, создаваемый командой `npm install` в этой папке. |
@@ -51,6 +52,7 @@ PORT=5000 npm run dev
 | --- | --- |
 | `npm run build` | Собрать и минифицировать автономную веб-панель. |
 | `npm run build:dashboard` | То же, что и `npm run build`. |
+| `npm run build:firebase` | Собрать PWA-панель с Service Worker и манифестом для Firebase Hosting. |
 | `npm run build:api` | Собрать release-файл `dist/skeen-api` со встроенной веб-панелью. |
 | `npm run build:all` | Собрать автономную веб-панель и `dist/skeen-api`. |
 
