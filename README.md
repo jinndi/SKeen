@@ -1,97 +1,96 @@
 <p align="center">
-  <img src="/assets/logo.png" alt="SKeen" width="512" style="max-width: 100%; height: auto; display: block; margin: 0 auto; padding: 20px 0;" />
+  <img src="/assets/logo_ru.png" alt="SKeen" width="512" style="max-width: 100%; height: auto; display: block; margin: 0 auto; padding: 20px 0;" />
 </p>
 
 <h1 align="center">SKeen</h1>
 
-> Lightweight transparent proxy for Keenetic/Netcraze routers, powered by sing-box.
+> Лёгкий прозрачный прокси для роутеров Keenetic/Netcraze на базе sing-box.
 
 [![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/jinndi/SKeen)
 
-🇺🇸 **English** | [🇷🇺 На русском](./README-RU.md) | [🧩 FAQ](docs/FAQ.md)
+🇷🇺 **Русский** | [🇺🇸 English](./README-EN.md) | [🧩 FAQ](docs/FAQ-RU.md)
 
+## Особенности
 
-## Features
+- **Сетевые режимы:** TProxy, Redirect, Hybrid, Tun и DNS (IPv4 / IPv6), [базовые примеры](./examples/basic/).
+- **DNS и маршрутизация:** перехват или редирект DNS, проксирование по FakeIP.
+- **sing-box и конфигурации:** различные [каналы установки](./docs/SING-BOX-CHANNELS-RU.md) и [шаблоны конфигураций](./configs/).
+- **Управление и API:** очень лёгкий API-сервер на Lua со встроенной современной [панелью управления](./dashboard/).
+- **Синхронизация:** загрузка и обновление конфига sing-box по HTTP(S)-ссылке, [пример использования Sub-Store](./sub-store/).
+- **Дополнительно:** проксирование роутера, независимость от RCI API, оптимизация сетевых настроек.
 
-- **Network modes:** TProxy, Redirect, Hybrid, Tun and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
-- **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
-- **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
-- **Management and API:** a very lightweight Lua API server with a built-in modern [Dashboard](./dashboard/).
-- **Synchronization:** download and update the sing-box config via HTTP(S) link, [Sub-Store usage example](./sub-store/).
-- **Additional:** router proxying, independence from the RCI API, network settings optimization.
+## Требования
 
-## Requirements
+- Установленный и настроенный Entware.
+- Установленный компонент «Модули ядра подсистемы Netfilter».
+- Установленный `curl` (`opkg install curl`).
 
-- Entware installed and configured.
-- The "Kernel modules for Netfilter" component installed.
-- `curl` installed (`opkg install curl`).
+## Рекомендации
 
-## Recommendations
+- Рекомендуется не менее 256 МБ ОЗУ и процессор ARM для раскрытия большего потенциала.
+- Настроить [расписание перезагрузки](https://support.netcraze.ru/4g/nc-1213/ru/22354-rebooting-a-router-on-schedule.html) роутера минимум один раз в день.
+- Установить Sub-Store любым удобным способом для [синхронизации конфигурации](./sub-store/) sing-box.
 
-- At least 256 MB of RAM and an ARM processor are recommended to get the most out of it.
-- Set up a [reboot schedule](https://support.keenetic.com/peak/kn-2710/en/22354-rebooting-a-router-on-schedule.html) for the router at least once a day.
-- Install Sub-Store by any convenient method for [config synchronization](./sub-store/) of sing-box.
+## Установка
 
-## Installation
-
-**Run the command in SSH from the Entware environment:**
+**Выполните команду в SSH из среды Entware:**
 
 ```sh
 curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 ```
 
-The installer will ask you to choose a language. After that, you will be offered to install `sing-box`; all available installation options are described in the [sing-box channels table](./docs/SING-BOX-CHANNELS.md).
+Установщик предложит выбрать язык. После этого вам будет предложено установить `sing-box`, все доступные варианты установки описаны в [таблице каналов sing-box](./docs/SING-BOX-CHANNELS-RU.md).
 
 > [!TIP]
-> Nothing gets installed **at all**?
+> Ничего **совсем** не устанавливается?
 >
-> Try the [offline Entware installer with SKeen preinstalled](https://github.com/jinndi/SKeen/tree/static/entware).
+> Попробуйте [оффлайн-установщик Entware с предустановленным SKeen](https://github.com/jinndi/SKeen/tree/static/entware).
 
 <details>
-<summary>Folder and file structure</summary>
+<summary>Структура папок и файлов</summary>
 <br>
 
 ```
 /opt/
 ├── bin/
-│   ├── skeen                  # Main SKeen management script
-│   ├── skeen-api              # SKeen API script (starting from version 5.9.0)
-│   └── skeen-box              # sing-box binary (if installation was chosen)
+│   ├── skeen                   # Основной скрипт управления SKeen
+│   ├── skeen-api               # SKeen API-скрипт (начиная с версии 5.9.0)
+│   └── skeen-box               # Бинарник sing-box (если выбрали установку)
 │
 ├── etc/
 │   ├── init.d/
-│   │   └── S99SKeen           # Autostart script on system startup
+│   │   └── S99SKeen            # Скрипт автозапуска при старте системы
 │   ├── ndm/netfilter.d/
-│   │   └── skeen_firewall.sh  # Firewall rules (created on startup)
+│   │   └── skeen_firewall.sh   # Правила файрвола (создается при запуске)
 │   └── skeen/
-│       ├── skeen.json         # SKeen configuration
-│       ├── config.json        # sing-box configuration
-│       └── ruleset/           # Folder with .srs files for initial startup
+│       ├── skeen.json          # Конфигурация SKeen
+│       ├── config.json         # Конфигурация sing-box
+│       └── ruleset/            # Папка с .srs файлами для начального старта
 │
-├── tmp/                       # Temporary download files
-└── var/lib/skeen-updates/     # Dashboard update state
+├── tmp/                        # Временные файлы загрузки
+└── var/lib/skeen-updates/      # Статус обновления из панели
 
-/tmp/  (RAM disk) - synced to memory:
+/tmp/  (RAM-диск) - синхронизируется в память:
 ├── .skeen/
-│   ├── skeen.sh               # Copy of the script - after start/restart
-│   ├── skeen.json             # Config cache - when the source changes
-│   └── version                # sing-box version cache - when the binary changes
+│   ├── skeen.sh                # Копия скрипта - после старта/перезапуска
+│   ├── skeen.json              # Кэш конфига - при изменениях в источнике
+│   └── version                 # Кэш версии sing-box - при смене бинарного файла
 └── run/
-    ├── skeen.pid              # PID file of the sing-box process
-    └── skeen-api.pid          # PID file of the skeen-api process
+    ├── skeen.pid               # PID-файл sing-box процесса
+    └── skeen-api.pid           # PID-файл skeen-api процесса
 ```
 
-> The directory with all main settings (`/opt/etc/skeen`) is preserved when SKeen is removed and is not overwritten on reinstall if it already exists. Delete it manually if needed.
+> Директория всех основных настроек (`/opt/etc/skeen`) сохраняется при удалении SKeen и не перезаписывается при повторной установке, если уже существует. При необходимости удалите ее вручную.
 
 </details>
 
 <details>
-<summary>Installed dependencies</summary>
+<summary>Устанавливаемые зависимости</summary>
 <br>
 
-During installation, the following dependencies will be added via the opkg package manager:
+В процессе установки SKeen будут добавлены через opkg менеджер следующие зависимости:
 
-| Package | Size (KB) |
+| Пакет | Размер (КБ) |
 | --- | ---: |
 | `lua` | 20 |
 | `luasocket` | 248 |
@@ -104,57 +103,59 @@ During installation, the following dependencies will be added via the opkg packa
 | `jsonfilter` | 28 |
 | `logger` | 48 |
 | `flock` | 36 |
-| **Total** | **2236** |
+| **Итого** | **2236** |
 
-As you can see, these packages take up a little over 2 MB of disk space, and many of them are basic utilities common to many systems.
+Эти пакеты, как видно, занимают на диске чуть больше 2 МБ, а многие из них базовые утилиты для многих ОС.
 
-They will not be removed along with SKeen. If needed, simply remove them manually via `opkg remove <package_name>`.
+Они не будут удалены вместе со SKeen, при необходимости просто удалите их вручную через `opkg remove <имя_пакета>`.
 </details>
 
-## Configuration
+## Настройка
 
-**Configure the settings:**
+**Настройте конфигурацию:**
 
-1. SKeen - in the file [`/opt/etc/skeen/skeen.json`](./docs/CONFIGURATION.md).
-2. sing-box - in the file [`/opt/etc/skeen/config.json`](./examples/configs/stable/config-commented.jsonc).
+1. SKeen - в файле [`/opt/etc/skeen/skeen.json`](./docs/CONFIGURATION-RU.md).
+2. sing-box - в файле [`/opt/etc/skeen/config.json`](./examples/configs/stable/config-commented.jsonc).
 
-This can be done from the Dashboard.
+Сделать это можно из панели управления.
 
-## Dashboard
+## Панель управления
 
-To manage SKeen and sing-box on the local network and remotely, starting from version 5.9.0, you can use the web panel at https://skeen-dash.web.app or the built-in one running on the router (get the link in the terminal after installation).
+Для управления SKeen и sing-box в локальной сети и удаленно начиная с версии 5.9.0 можно использовать веб-панель https://skeen-dash.web.app либо встроенную, запущенную на роутере (ссылку получите в терминале после установки).
 
-By default, port `3000` is used (if not occupied) and there is no authorization; access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `services.api` section of the `skeen.json` file; the port can also be changed there and a secret key for authorization can be set.
+По умолчанию используется `3000` порт (если не занят) и без авторизации, доступ разрешен с любого домена. Если нужно его ограничить, укажите разрешенные источники в секции `services.api` файла `skeen.json`, там же меняется порт и устанавливается секретный ключ для авторизации.
 
-For more details, read the description and setup in [docs/SKEEN-API.md](./docs/SKEEN-API.md).
+Исходники панели (с предпросмотром): [dashboard/README.md](./dashboard/README.md).
 
-## CLI commands
+Подробнее читайте описание и настройку в [docs/SKEEN-API-RU.md](./docs/SKEEN-API-RU.md).
 
-Example of usage via SSH: starting the daemon with `skeen start`
+## CLI команды
 
-When using the router's Web CLI, add `exec` before the command. For example: `exec skeen reload`
+Пример использования через SSH: запуск демона `skeen start`
 
-> The output in the Web CLI is limited to 8 lines and by execution time, but this does not affect the correct execution of commands.
+При использовании Web CLI роутера добавляйте `exec` перед командой. Например: `exec skeen reload`
 
-Running the `skeen` command without parameters opens the management menu in SSH. Use `skeen help` for help.
+> Вывод ответа в Web CLI ограничен 8 строками и временем выполнения, но это не влияет на корректное выполнение команд.
 
-For the full list of commands, see [docs/COMMANDS.md](./docs/COMMANDS.md).
+Команда `skeen` без параметров запускает меню управления в SSH. Используйте `skeen help` для справки.
 
-## Useful links
+Полный список команд смотрите в [docs/COMMANDS-RU.md](./docs/COMMANDS-RU.md).
 
-**Synchronization**
-- [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) - on a VPS or locally via Docker.
-- [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) - desktop version based on Electron.
-- [Sub-Store Android](https://github.com/sionnx/SubCase) - for mobile management.
-- [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) - plugin (may still be working).
+## Полезное
 
-**Rulesets**
-- [jinndi](https://github.com/jinndi/singbox_ruleset) - SKeen rulesets.
-- [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - KaringX rulesets.
-- [senshinya](https://github.com/senshinya/singbox_ruleset/tree/main/rule) - another set.
+**Синхронизация**
+- [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) - на VPS или локально через Docker.
+- [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) - десктопная версия на Electron.
+- [Sub-Store Android](https://github.com/sionnx/SubCase) - для мобильного управления.
+- [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) - плагин (возможно, ещё работает).
 
-**Other**
-- [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) - sing-box reference.
-- [singbox-internals](https://singbox-internals.hidandelion.com/ru/) - sing-box from the inside.
-- [Review of modern sing-box 1.14](https://www.qichiyu.com/1111.html) - in Chinese.
-- [Full Sub-Store review](https://www.qichiyu.com/1119.html) - in Chinese.
+**Наборы правил**
+- [jinndi](https://github.com/jinndi/singbox_ruleset) - наборы правил SKeen.
+- [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - наборы правил KaringX.
+- [senshinya](https://github.com/senshinya/singbox_ruleset/tree/main/rule) - еще один набор.
+
+**Прочее**
+- [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) - справочник sing-box.
+- [singbox-internals](https://singbox-internals.hidandelion.com/ru/) - sing-box изнутри.
+- [Разбор современного sing-box 1.14](https://www.qichiyu.com/1111.html) - китайский язык.
+- [Полный разбор Sub-Store](https://www.qichiyu.com/1119.html) - китайский язык.
