@@ -6,18 +6,20 @@
 
 > Прозрачное проксирование на роутерах Keenetic и Netcraze на базе `sing-box`.
 
-[![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) ![Size](https://img.shields.io/github/languages/code-size/jinndi/SKeen) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/jinndi/SKeen)
+[![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) ![Size](https://img.shields.io/github/languages/code-size/jinndi/SKeen) [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-5B5BD6)](https://deepwiki.com/jinndi/SKeen)
 
 🇷🇺 **Русский** | [🇺🇸 English](./README-EN.md) | [🧩 FAQ](docs/FAQ-RU.md)
 
 ## Особенности
 
-- **Сетевые режимы:** TProxy, Redirect, Hybrid, Tun и DNS (IPv4 / IPv6), [базовые примеры](./examples/basic/).
-- **DNS и маршрутизация:** перехват или редирект DNS, проксирование по FakeIP.
-- **sing-box и конфигурации:** различные [каналы установки](./docs/SING-BOX-CHANNELS-RU.md) и [шаблоны конфигураций](./configs/).
-- **Управление и API:** очень лёгкий API-сервер на Lua со встроенной современной [панелью управления](./dashboard/).
-- **Синхронизация:** загрузка и обновление конфига sing-box по HTTP(S)-ссылке, [пример использования Sub-Store](./sub-store/).
-- **Дополнительно:** проксирование роутера, независимость от RCI API, оптимизация сетевых настроек.
+- 🌐 **Сетевые режимы:** TProxy, Redirect, Hybrid, Tun и DNS (IPv4 / IPv6), [базовые примеры](./examples/basic/).
+- 🗂️ **DNS и маршрутизация:** перехват или редирект DNS, проксирование по FakeIP.
+- 📦 **sing-box и конфигурации:** различные [каналы установки](./docs/SING-BOX-CHANNELS-RU.md) и [шаблоны конфигураций](./configs/).
+- 🧩 **Управление и API:** очень лёгкий API-сервер на Lua со встроенной [панелью управления](./dashboard/README.md).
+- 🔗 **Синхронизация:** интеграция с [Sub-Store](./sub-store/README.md) для синхронизации конфигурации sing-box.
+- 📊 **Потребление памяти.** Панель управления использует около 2–3 МБ ОЗУ роутера.
+- 💾 **Место на диске.** `skeen-api` занимает ~300 КБ, `skeen` ~100 КБ, а зависимости из `opkg` ~2 МБ.
+- 🛠️ **Дополнительно:** проксирование роутера, независимость от RCI API, оптимизация сети.
 
 ## Требования
 
@@ -30,6 +32,7 @@
 - Рекомендуется не менее 256 МБ ОЗУ и процессор ARM для раскрытия большего потенциала.
 - Настроить [расписание перезагрузки](https://support.netcraze.ru/4g/nc-1213/ru/22354-rebooting-a-router-on-schedule.html) роутера минимум один раз в день.
 - Установить Sub-Store любым удобным способом для [синхронизации конфигурации](./sub-store/) sing-box.
+- Любовь к sing-box и понимание того, как устроены его конфигурации.
 
 ## Установка
 

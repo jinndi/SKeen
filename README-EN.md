@@ -4,21 +4,23 @@
 
 <h1 align="center">SKeen</h1>
 
-> Transparent proxying on Keenetic and Netcraze routers with `sing-box`.
+> Transparent proxying on Keenetic and Netcraze routers, powered by `sing-box`.
 
-[![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) ![Size](https://img.shields.io/github/languages/code-size/jinndi/SKeen) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/jinndi/SKeen)
+[![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) ![Size](https://img.shields.io/github/languages/code-size/jinndi/SKeen) [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-5B5BD6)](https://deepwiki.com/jinndi/SKeen)
 
 🇺🇸 **English** | [🇷🇺 На русском](./README.md) | [🧩 FAQ](docs/FAQ.md)
 
 
 ## Features
 
-- **Network modes:** TProxy, Redirect, Hybrid, Tun and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
-- **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
-- **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
-- **Management and API:** a very lightweight Lua API server with a built-in modern [Dashboard](./dashboard/).
-- **Synchronization:** download and update the sing-box config via HTTP(S) link, [Sub-Store usage example](./sub-store/).
-- **Additional:** router proxying, independence from the RCI API, network settings optimization.
+- 🌐 **Network modes:** TProxy, Redirect, Hybrid, Tun and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
+- 🗂️ **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
+- 📦 **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
+- 🧩 **Dashboard and API:** a very lightweight Lua API server with a built-in [dashboard](./dashboard/README-EN.md).
+- 🔗 **Synchronization:** integration with [Sub-Store](./sub-store/README-EN.md) to sync the sing-box configuration.
+- 📊 **Memory usage.** The dashboard uses about 2–3 MB of the router's RAM.
+- 💾 **Disk space.** `skeen-api` and `skeen` files take up ~300 KB and ~100 KB respectively, `opkg` dependencies take up ~2 MB.
+- 🛠️ **Additional:** proxying the router's own traffic, independence from the RCI API, and optimized network.
 
 ## Requirements
 
@@ -31,6 +33,7 @@
 - At least 256 MB of RAM and an ARM processor are recommended to get the most out of it.
 - Set up a [reboot schedule](https://support.keenetic.com/peak/kn-2710/en/22354-rebooting-a-router-on-schedule.html) for the router at least once a day.
 - Install Sub-Store by any convenient method for [config synchronization](./sub-store/) of sing-box.
+- A love of sing-box and an understanding of how its configurations work.
 
 ## Installation
 
