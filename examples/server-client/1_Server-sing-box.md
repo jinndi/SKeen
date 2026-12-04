@@ -300,7 +300,7 @@ volumes:
     // ВНИМАНИЕ: Не размещайте это на сервере к которому у вас нет доступа по обычному WireGuad,
     // т.к. в основе Tailscale используется именно он для передачи данных.
     // Больше параметров смотрите в https://sing-box.sagernet.org/configuration/endpoint/tailscale/
-    // Настройка на роутере в файле endpoints.jsonc
+    // Настройка на роутере в файле 3_endpoints.jsonc
     // Получить ключ авторизации: https://console.tailscale.com/admin/settings/keys
     // При получении ключа:
     // 1. Не включайте Ephemeral т.к. устройства, аутентифицированные с помощью этого,
@@ -1034,9 +1034,9 @@ echo | openssl s_client -servername example.com -connect example.com:443 2>/dev/
 gg4S7BCgcc/FuadNMH/ev+sG7kWXM5ctHw6/iYZokY8=
 ```
 
-Именно эту строку необходимо скопировать и вставить в конфигурационный файл клиента в значение ключа `certificate_public_key_sha256` настройки `tls`, примеры смотрите в файле `outbounds.jsonc`.
+Именно эту строку необходимо скопировать и вставить в конфигурационный файл клиента в значение ключа `certificate_public_key_sha256` настройки `tls`, примеры смотрите в файле `2_outbounds.jsonc`.
 
-> Как это делатать автоматически для ваших подписок в Sub-Store смотрите в файле [sub-store/Examples.md](../sub-store/Examples.md)
+> Как это делатать автоматически для ваших подписок в Sub-Store смотрите в файле [sub-store/3_Examples.md](../sub-store/3_Examples.md)
 
 Можно абсолютно спокойно обойтись только `certificate_public_key_sha256` на стороне клиента. Настраивать `client_certificate_public_key_sha256` на сервере в 99% случаев для личного прокси не нужно.
 

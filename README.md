@@ -10,181 +10,151 @@
 
 🇺🇸 **English** | [🇷🇺 На русском](./README-RU.md) | [🧩 FAQ](docs/FAQ.md)
 
-SKeen configures transparent proxying on Keenetic and Netcraze routers using sing-box. It manages firewall rules, service lifecycle and configuration synchronization.
-
-The project's guiding principles are described in [SKeen's philosophy](docs/PHILOSOPHY.md).
 
 ## Features
 
-- **Network Modes:** TProxy, Redirect, Hybrid, Tun, and DNS (IPv4 / IPv6).
-- **DNS & Routing:** Functional sing-box DNS and FakeIP, FakeIP proxying at the `iptables` level.
-- **Sing-box Core:** Switch between official and third-party cores, ready-to-use configuration templates.
-- **Management & API:** Lightweight Lua API server with an integrated control panel, command execution via the router's WEB CLI.
-- **Synchronization:** Download and update configs via HTTP(S) link, Sub-Store usage examples [[1]](./sub-store/) [[2]](./examples/sub-store/).
-- **Additional Features:** Optional router self-proxying, independence from RCI API (no access token required), automatic network settings optimization.
+- **Network modes:** TProxy, Redirect, Hybrid, Tun and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
+- **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
+- **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
+- **Management and API:** a very lightweight Lua API server with a built-in modern [Dashboard](./dashboard/).
+- **Synchronization:** download and update the sing-box config via HTTP(S) link, [Sub-Store usage example](./sub-store/).
+- **Additional:** router proxying, independence from the RCI API, network settings optimization.
 
 ## Requirements
 
 - Entware installed and configured.
-- Netfilter Subsystem Kernel Module installed.
-- `curl` installed via `opkg install curl`.
-- Recommended: at least 256 MB of RAM and an ARM processor to unlock full potential.
+- The "Kernel modules for Netfilter" component installed.
+- `curl` installed (`opkg install curl`).
+
+## Recommendations
+
+- At least 256 MB of RAM and an ARM processor are recommended to get the most out of it.
+- Set up a [reboot schedule](https://support.keenetic.com/peak/kn-2710/en/22354-rebooting-a-router-on-schedule.html) for the router at least once a day.
+- Install Sub-Store by any convenient method for [config synchronization](./sub-store/) of sing-box.
 
 ## Installation
 
-Make sure that Entware is installed. Otherwise, find the instructions for your model in the [Support Center](https://support.keenetic.com/) → User Guide → Management → OPKG → Installing the Entware repository on a USB drive / Installing OPKG Entware on internal router memory.
-
-**Run the following command via SSH from the Entware environment:**
+**Run the command in SSH from the Entware environment:**
 
 ```sh
 curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 ```
 
-Before selecting a `sing-box` installation option, the installer prompts you to choose English or Russian.
+The installer will ask you to choose a language. After that, you will be offered to install `sing-box`; all available installation options are described in the [sing-box channels table](./docs/SING-BOX-CHANNELS.md).
 
 > [!TIP]
 > Nothing gets installed **at all**?
 >
 > Try the [offline Entware installer with SKeen preinstalled](https://github.com/jinndi/SKeen/tree/static/entware).
 
-> [!NOTE]
-> You will be prompted to install `sing-box` from the official repository (either the stable or beta version). You can also skip the installation to configure a custom binary file later in `skeen.json`. Other available installation options are listed in the [sing-box channels table](./docs/SING-BOX-CHANNELS.md).
-
-**Configure the following:**
-
-1. SKeen in [`/opt/etc/skeen/skeen.json`](./docs/CONFIGURATION.md).
-2. sing-box in [`/opt/etc/skeen/config.json`](./examples/configs/stable/config-commented.jsonc).
-3. The Sing-box web dashboard is accessible at `http://192.168.1.1:9090`. By default, it uses the router's IP address (typically `192.168.1.1`).
-4. SKeen API with its dashboard runs by default on port `3000` without authentication; for launch and configuration instructions, [see here](./docs/SKEEN-API.md) or below in the **Web Panels** section.
-
-**Important:**
-
-The `/opt/etc/skeen` directory is preserved when the program is uninstalled and is not overwritten during reinstallation if it already exists. Delete it manually if necessary.
-
-Manage SKeen using the `skeen` command.
-
-**File and directory structure after successful installation:**
+<details>
+<summary>Folder and file structure</summary>
+<br>
 
 ```
 /opt/
 ├── bin/
 │   ├── skeen                  # Main SKeen management script
-│   ├── skeen-api              # SKeen API (starting from version 5.9.0)
-│   └── skeen-box              # sing-box binary (if installation selected)
+│   ├── skeen-api              # SKeen API script (starting from version 5.9.0)
+│   └── skeen-box              # sing-box binary (if installation was chosen)
 │
 ├── etc/
 │   ├── init.d/
-│   │   └── S99SKeen           # System startup / autostart script
+│   │   └── S99SKeen           # Autostart script on system startup
 │   ├── ndm/netfilter.d/
-│   │   └── skeen_firewall.sh  # Firewall rules (generated on startup)
+│   │   └── skeen_firewall.sh  # Firewall rules (created on startup)
 │   └── skeen/
 │       ├── skeen.json         # SKeen configuration
 │       ├── config.json        # sing-box configuration
-│       └── ruleset/           # Folder with .srs files for the initial start
+│       └── ruleset/           # Folder with .srs files for initial startup
 │
 ├── tmp/                       # Temporary download files
 └── var/lib/skeen-updates/     # Dashboard update state
 
-/tmp/  (RAM Disk) - synced into memory:
+/tmp/  (RAM disk) - synced to memory:
 ├── .skeen/
-│   ├── skeen.sh               # Script copy - updated after start/reboot
-│   ├── skeen.json             # Config cache - synced on source changes
-│   └── version                # sing-box version cache - updated on binary change
+│   ├── skeen.sh               # Copy of the script - after start/restart
+│   ├── skeen.json             # Config cache - when the source changes
+│   └── version                # sing-box version cache - when the binary changes
 └── run/
     ├── skeen.pid              # PID file of the sing-box process
     └── skeen-api.pid          # PID file of the skeen-api process
 ```
 
-It is **recommended** to set up a router [reboot schedule](https://support.keenetic.com/peak/kn-2710/en/22354-rebooting-a-router-on-schedule.html) at least once a day.
+> The directory with all main settings (`/opt/etc/skeen`) is preserved when SKeen is removed and is not overwritten on reinstall if it already exists. Delete it manually if needed.
 
-### Web Panels
+</details>
 
-**To manage SKeen** locally or remotely starting with version 5.9.0, you can use the web dashboard at https://skeen-dash.web.app or the built-in one; for detailed configuration instructions, read [docs/SKEEN-API.md](./docs/SKEEN-API.md).
+<details>
+<summary>Installed dependencies</summary>
+<br>
 
-By default, access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `skeen.json` file (`services.api`).
+During installation, the following dependencies will be added via the opkg package manager:
 
-In the base `config.json` template, the following domains are pre-configured for accessing sing-box panels:
+| Package | Size (KB) |
+| --- | ---: |
+| `lua` | 20 |
+| `luasocket` | 248 |
+| `iptables` | 636 |
+| `ip-full` | 356 |
+| `ipset` | 8 |
+| `net-tools` | 292 |
+| `conntrack` | 88 |
+| `tar` | 476 |
+| `jsonfilter` | 28 |
+| `logger` | 48 |
+| `flock` | 36 |
+| **Total** | **2236** |
 
-| Dashboard URL | Used API | Panel Connection Address | Brief Description |
-| :--- | :--- | :--- | :--- |
-| **Zashboard** | Clash API (`9090`) | `http://192.168.1.1:9090` | A modern **Zashboard** frontend. (The dashboard files are stored locally on the router, so it can be accessed from any browser on the local network.) |
-| **[sing-box-dashboard.sagernet.org](https://sing-box-dashboard.sagernet.org)** *(Chrome only)*<br>[HTTP version](http://sing-box-dashboard.sagernet.org) *(other browsers)* | Native `sing-box` API (`9999`) | `http://192.168.1.1:9999` | Official `sing-box` web dashboard. |
-| **[sdash.u1.pw](https://sdash.u1.pw)** *(Chrome only)*<br>[HTTP version](http://sdash.u1.pw) *(other browsers)* | Native `sing-box` API (`9999`) | `http://192.168.1.1:9999` | Very lightweight web interface for managing `sing-box`. |
+As you can see, these packages take up a little over 2 MB of disk space, and many of them are basic utilities common to many systems.
 
-And others, they are easily accessible from the `SKeen dashboard` ("Services" tab)
+They will not be removed along with SKeen. If needed, simply remove them manually via `opkg remove <package_name>`.
+</details>
 
-Instead of a local connection, you can specify your KeenDNS domain address (just don't forget to set an access key in the `secret` field as well).
+## Configuration
 
-## Commands
+**Configure the settings:**
 
-Example Usage from SSH: start the daemon `skeen start`
+1. SKeen - in the file [`/opt/etc/skeen/skeen.json`](./docs/CONFIGURATION.md).
+2. sing-box - in the file [`/opt/etc/skeen/config.json`](./examples/configs/stable/config-commented.jsonc).
 
-When using the router’s Web CLI, add `exec` before the command. For example: `exec skeen reload`
+This can be done from the Dashboard.
 
-> The output in the Web CLI is limited to 8 lines and a certain execution time, but this does not affect the correct execution of commands.
+## Dashboard
 
-`skeen` without parameters launches the management menu from SSH, use `skeen help` for help
+To manage SKeen and sing-box on the local network and remotely, starting from version 5.9.0, you can use the web panel at https://skeen-dash.web.app or the built-in one running on the router (get the link in the terminal after installation).
 
-| Command | Description | Web CLI | API |
-| :--- | :--- | :---: | :---: |
-| `start` | Start service | ✓ | ✓ |
-| `stop` | Stop service | ✓ | ✓ |
-| `restart` | Full restart | ✓ | ✓ |
-| `reload` | Reload sing-box only | ✓ | ✓ |
-| `kill` | Force stop | ✓ | ✓ |
-| `status` | Show status | ✓ | ✓ |
-| `version` | Show version | ✓ | ✓ |
-| `help` | Help about any command | - | - |
-| `iface` | Show network interface table | - | ✓ |
-| `connstat` | Connection diagnostics | - | ✓ |
-| `update` | Check and install updates | - | ✓ |
-| `test` | Test firewall rules | ✓ | ✓ |
-| `deps` | Check dependencies | ✓ | ✓ |
-| `check` | Check configuration | ✓ | ✓ |
-| `format` | Format sing-box configuration | ✓ | ✓ |
-| `api` | sing-box API management commands | - | - |
-| `dash` | Get API links for management panels | ✓ | ✓ |
-| `backup` | Create archive of `/opt/etc/skeen` | ✓ | ✓ |
-| `backups` | List created archives in `/opt` | ✓ | ✓ |
-| `restore`¹ | Restore `/opt/etc/skeen` from archive in `/opt` | ✓ | ✓ |
-| `reset` | Reset `/opt/etc/skeen` to default | - | - |
-| `clean`² | Clear sing-box cache file | ✓ | ✓ |
-| `sync`³ | Synchronize sing-box configuration | ✓ | ✓ |
-| `headers` | Generate fake client headers for subscriptions | - | ✓ |
+By default, port `3000` is used (if not occupied) and there is no authorization; access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `services.api` section of the `skeen.json` file; the port can also be changed there and a secret key for authorization can be set.
 
-1 - archive name can be passed as the second parameter with a `.tar` extension to immediately start the backup restore process
+For more details, read the description and setup in [docs/SKEEN-API.md](./docs/SKEEN-API.md).
 
-2 - clears the cache file. This is required when using the `experimental.cache_file` feature in sing-box, for example, to reset the cache of loaded rule_set and DNS query history.
+## CLI commands
 
-3 - accepts the sing-box JSON configuration URL as the second parameter (HTTP or HTTPS); optional if the address is set in `singbox.config.url`
+Example of usage via SSH: starting the daemon with `skeen start`
 
-**OpkgTun manager (KeeneticOS v5+, from SSH & API)**
+When using the router's Web CLI, add `exec` before the command. For example: `exec skeen reload`
 
-| Command | Description |
-| :--- | :--- |
-| `skeen tun create <ipv4> <name>` | Create interface with IP address and name |
-| `skeen tun delete <name>` | Delete interface by name |
-| `skeen tun list` | List all OpkgTun interfaces |
+> The output in the Web CLI is limited to 8 lines and by execution time, but this does not affect the correct execution of commands.
 
+Running the `skeen` command without parameters opens the management menu in SSH. Use `skeen help` for help.
 
-## Settings
-
-The full configuration reference is available in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+For the full list of commands, see [docs/COMMANDS.md](./docs/COMMANDS.md).
 
 ## Useful links
 
-**Sync and GUI**
-- [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) — Docker build for VPS or local deployment.
-- [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) — desktop subscription manager.
-- [Sub-Store Android](https://github.com/sionnx/SubCase) — Android app for managing subscriptions.
-- [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) — plugin for importing profiles into SKeen.
+**Synchronization**
+- [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) - on a VPS or locally via Docker.
+- [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) - desktop version based on Electron.
+- [Sub-Store Android](https://github.com/sionnx/SubCase) - for mobile management.
+- [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) - plugin (may still be working).
 
 **Rulesets**
-- [Karing ruleset](https://github.com/KaringX/karing-ruleset/tree/sing) — rule sets for sing-box.
-- [Custom sing-box rulesets](https://github.com/jinndi/singbox_ruleset) — custom rule sets.
+- [jinndi](https://github.com/jinndi/singbox_ruleset) - SKeen rulesets.
+- [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - KaringX rulesets.
+- [senshinya](https://github.com/senshinya/singbox_ruleset/tree/main/rule) - another set.
 
 **Other**
-- [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) — sing-box reference guide.
-- [singbox-internals](https://singbox-internals.hidandelion.com) - sing-box Internals.
-- [An In-Depth Look at Modern sing-box 1.14](https://www.qichiyu.com/1111.html) — for Chinese speakers.
-- [Complete Sub-Store Guide](https://www.qichiyu.com/1119.html) — for Chinese speakers.
+- [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) - sing-box reference.
+- [singbox-internals](https://singbox-internals.hidandelion.com/ru/) - sing-box from the inside.
+- [Review of modern sing-box 1.14](https://www.qichiyu.com/1111.html) - in Chinese.
+- [Full Sub-Store review](https://www.qichiyu.com/1119.html) - in Chinese.

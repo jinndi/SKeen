@@ -39,7 +39,7 @@
 // для этого укажите его тег в параметре "default", либо задайте вместо "🌍 Proxy" в http_clients значение DIRECT,
 // если у вас нет проблем с доступом к GitHub и JsDelivr CDN
 
-// 7. Заполнять узлы и синхронизировать сам конфиг через "skeen sync" можно, настроив Sub-Store (смотрите файл Sync.md в папке sub-store)
+// 7. Заполнять узлы и синхронизировать сам конфиг через "skeen sync" можно, настроив Sub-Store (смотрите файл 1_Sync.md в папке sub-store)
 
 // 8. Очищенный от комментариев конфиг смотрите в файле config.json.
 
@@ -397,7 +397,7 @@
       "tls": { "enabled": true, "server_name": "example.ru" },
       "multiplex": { "enabled": true }
     }
-    // ...Больше примеров смотрите в файле outbounds.jsonc папки server-client
+    // ...Больше примеров смотрите в файле 2_outbounds.jsonc папки server-client
   ],
 
   // ══════════════════════════════════════════

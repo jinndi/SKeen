@@ -231,7 +231,7 @@ If your speed exceeds 20 Mbps, you've already crossed the threshold and are free
   <summary>14. Which self-hosted panel should I use?</summary>
   <br>
 
-For personal use, if you don't need traffic usage monitoring, it's better to skip the panel and deploy the required protocols using Docker - [examples](../examples/server-client/Server-sing-box.md).
+For personal use, if you don't need traffic usage monitoring, it's better to skip the panel and deploy the required protocols using Docker - [examples](../examples/server-client/1_Server-sing-box.md).
 
 If you need a web interface, consider [S-UI](https://github.com/alireza0/s-ui).
 
