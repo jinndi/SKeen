@@ -1,5 +1,28 @@
 # Changelog
 
+## [5.19.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.18.0...SKeen-v5.19.0) (2026-12-05)
+
+
+### 🚀 Feat
+
+* implement domain resolution for API links ([d004207](https://github.com/jinndi/SKeen/commit/d004207f9ad79e94aababef1ae4a1bf34acc13a1))
+
+
+### 🛠 Refactor
+
+* **cli:** remove obsolete configuration instructions ([6dc9849](https://github.com/jinndi/SKeen/commit/6dc9849623226a919764a10eefce329e14668dd1))
+
+
+### ⚙️ Config
+
+* add sdash.u1.pw to allowed origins clash_api ([5c49d47](https://github.com/jinndi/SKeen/commit/5c49d472326994027c5949f5ff32326a1197d6c3))
+* remove obsolete clash.razord.top origins ([d4d6025](https://github.com/jinndi/SKeen/commit/d4d60259685468b800e5dc16233bc34a9be39008))
+
+
+### 🧰 Chore
+
+* **uninstall:** clean up dashboard update directory during uninstall ([aca9f3e](https://github.com/jinndi/SKeen/commit/aca9f3ead2bd6021a44fa84505eaecfd51acf1fb))
+
 ## [5.18.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.17.0...SKeen-v5.18.0) (2026-12-02)
 
 
