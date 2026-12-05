@@ -5,6 +5,20 @@
 ## Unreleased
 
 
+## [1.8.0](https://github.com/jinndi/SKeen/compare/9740c56d5539fefcc7ac0b85be04173b57b7a284...0f632e5704ceeabf0b4e1dd2b140768588aa6815) (2026-12-05)
+
+* **api:** Bump API version to v1.8.0 ([0f632e5](https://github.com/jinndi/SKeen/commit/0f632e5704ceeabf0b4e1dd2b140768588aa6815))
+* **api, dashboard:** api(feat): implement PWA support and asset embedding ([10bf362](https://github.com/jinndi/SKeen/commit/10bf36243d404ab174701f97486065a8d03f3ad9))
+* **dashboard:** enhance connection management and telemetry stability ([afa9162](https://github.com/jinndi/SKeen/commit/afa9162d2f73eb95c3a1ffee8c5f3b5dd24bdbcb))
+* **dashboard:** update service labels in dashboard index ([6c9ff7c](https://github.com/jinndi/SKeen/commit/6c9ff7c4d8d48edcf4b11aa8fb7a3a8079cbe09b))
+* **dashboard:** remove Razord from dashboard examples and documentation ([f777bbf](https://github.com/jinndi/SKeen/commit/f777bbf8af3a66cb0b51c84372d87ca7be7f042e))
+* **dashboard:** adjust dropdown menu alignment ([4fee2c9](https://github.com/jinndi/SKeen/commit/4fee2c93772d6f3cb25f49667cfdeca810eaf8e6))
+* **dashboard:** refactor update progress logic to use phase-based steps ([34c5d30](https://github.com/jinndi/SKeen/commit/34c5d301335fd6f9d99ceced55dc2be2e3bb75f7))
+* **dashboard:** improve progress bar styling and remove unused CSS ([b113aaf](https://github.com/jinndi/SKeen/commit/b113aafde945ab3c8afbc0a26ce0a6fa8a1610b3))
+* **dashboard:** update help text and add panel access documentation ([b27a374](https://github.com/jinndi/SKeen/commit/b27a374f6911263f2d8d54da03aed71e6ff5668b))
+* **dashboard:** enhance service selection logic and URL display ([045cd28](https://github.com/jinndi/SKeen/commit/045cd28db735b70f817ef6e1d1dc55535a9fdebe))
+* **dashboard:** implement PWA support and Firebase hosting build ([dacef80](https://github.com/jinndi/SKeen/commit/dacef80bd1613e76d44458725caf39fdd8481013))
+
 ## [1.7.1](https://github.com/jinndi/SKeen/compare/5a5b689949e0e7e229ea86fe593b9857009e824e...9740c56d5539fefcc7ac0b85be04173b57b7a284) (2026-12-03)
 
 * **api:** Bump API version to v1.7.1 ([9740c56](https://github.com/jinndi/SKeen/commit/9740c56d5539fefcc7ac0b85be04173b57b7a284))
