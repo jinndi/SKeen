@@ -55,8 +55,8 @@ jobs:
 
       - name: Download installer
         run: |
-          wget -q "${{ matrix.installer_url }}" \
-            -O "${{ matrix.installer_file }}"
+          curl -fsSL --retry 5 --retry-delay 10 --connect-timeout 10 --max-time 120 \
+            --output "${{ matrix.installer_file }}" "${{ matrix.installer_url }}"
 
       - name: Prepare Entware root at /opt
         run: |
@@ -101,8 +101,25 @@ jobs:
             chmod 777 /opt/tmp
             ln -sf /bin/busybox /opt/bin/busybox
 
+            retry() (
+              attempt=1
+              delay=5
+              until "$@"; do
+                if [ "$attempt" -ge 5 ]; then
+                  return 1
+                fi
+                echo "Attempt $attempt/5 failed: $*. Retrying in ${delay}s..." >&2
+                sleep "$delay"
+                attempt=$((attempt + 1))
+                delay=$((delay * 2))
+              done
+            )
+
             # Initialize opkg and update package lists
-            opkg update
+            if ! retry opkg update; then
+              echo "=== Failed to update Entware package lists ===" >&2
+              exit 1
+            fi
 
             # Install essential packages
             for pkg in libgcc libc libpthread librt \
@@ -110,7 +127,7 @@ jobs:
               opkg zoneinfo-asia zoneinfo-europe opt-ndmsv2 \
               dropbear curl poorbox busybox; do
               echo "Installing $pkg..."
-              if ! opkg install "$pkg" --force-overwrite; then
+              if ! retry opkg install "$pkg" --force-overwrite; then
                 echo "=== Installation failed: $pkg ==="
                 ls -la /opt/tmp
                 exit 1
@@ -149,9 +166,11 @@ jobs:
           echo "Installing SKeen for ${{ matrix.arch }}"
           echo "sing-box option: AUTO: ${AUTO}"
 
-          curl -fsSL --connect-timeout 10 "$URL" |
-            sudo env AUTO="${AUTO}" INSTALL_LANG="${INSTALL_LANG}" TMPDIR="${TMPDIR}" \
-              SKIP_COMPATIBILITY_CHECKS="${SKIP_COMPATIBILITY_CHECKS}" chroot . /opt/bin/sh
+          installer="${RUNNER_TEMP}/skeen-install.sh"
+          curl -fsSL --retry 5 --retry-delay 10 --connect-timeout 10 --max-time 120 \
+            --output "$installer" "$URL"
+          sudo env AUTO="${AUTO}" INSTALL_LANG="${INSTALL_LANG}" TMPDIR="${TMPDIR}" \
+            SKIP_COMPATIBILITY_CHECKS="${SKIP_COMPATIBILITY_CHECKS}" chroot . /opt/bin/sh < "$installer"
 
           sudo mv opt/etc/init.d/S99SKeen opt/root/S99SKeen
 
