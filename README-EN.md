@@ -129,6 +129,8 @@ To manage SKeen and sing-box on the local network and remotely, starting from ve
 
 By default, port `3000` is used (if not occupied) and there is no authorization; access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `services.api` section of the `skeen.json` file; the port can also be changed there and a secret key for authorization can be set.
 
+**Install as an app (PWA).** Open the dashboard and choose “Install app” in your browser menu. On iPhone or iPad, use Share → Add to Home Screen in Safari. The built-in dashboard requires HTTPS with a trusted certificate for PWA installation; plain HTTP on the router’s IP address still works as a regular web page. Only the interface is available offline; managing SKeen requires a connection to the router. [Set up HTTPS for the built-in dashboard](./docs/SKEEN-API.md#installing-the-dashboard-as-a-pwa).
+
 Dashboard source (with preview): [dashboard/README-EN.md](./dashboard/README-EN.md).
 
 For more details, read the description and setup in [docs/SKEEN-API.md](./docs/SKEEN-API.md).
