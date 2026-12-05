@@ -4132,6 +4132,10 @@ run_api() {
   fi
 }
 
+get_domain_by_port() {
+  awk -v p="$1" '/server_name/ {d=$2; sub(/;$/, "", d)} /127\.0\.0\.1:/ && index($0, ":" p "\"") {print d; exit}' /tmp/nginx/nginx.conf
+}
+
 get_api_links() {
   get_singbox_config
   local f="$SINGBOX_CONFIG" json=0 o="" fst=1
@@ -4152,14 +4156,21 @@ get_api_links() {
     local type="$1" addr="$2" has_p="$3" base_name="$4" run_state="${5:-1}"
     [ -n "$addr" ] || return
 
+    local domain url http_addr="http://$addr"
+    domain="$(get_domain_by_port "${addr##*:}")"
+    url="$http_addr"; [ -n "$domain" ] && url="https://${domain%;}"
+
     if [ "$json" -eq 1 ]; then
       [ "$type" = "skeen_api" ] || [ "$has_p" -ne 1 ] || [ "$run_state" -eq 0 ] && return
       [ "$fst" -eq 0 ] && o="$o,"
-      o="$o{\"type\":\"$type\",\"url\":\"http://$addr\"}"
+      o="$o{\"type\":\"$type\",\"url\":\"$url\"}"
+
+      if [ -n "$domain" ]; then o="$o,{\"type\":\"$type\",\"url\":\"$http_addr\"}"; fi
+
       fst=0
     else
       local label; label="$(cyan "$base_name API$( [ "$has_p" -eq 1 ] && echo "+UI" )$( [ "$run_state" -eq 0 ] && red " (off)" )")"
-      [ "$has_p" -eq 1 ] && panels="$panels\n$label: http://$addr" || apis="$apis\n$label: http://$addr"
+      [ "$has_p" -eq 1 ] && panels="$panels\n$label: $url${domain:+ ($http_addr)}" || apis="$apis\n$label: $url${domain:+ ($http_addr)}"
     fi
   }
 
