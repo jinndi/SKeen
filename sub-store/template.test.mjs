@@ -17,6 +17,8 @@ async function runTemplate({
   fileProxies = proxies,
   fileEndpoints = [],
   subscriptionEndpoints = [],
+  onLog = () => {},
+  artifactError,
 }) {
   const context = {
     $arguments: {
@@ -35,6 +37,7 @@ async function runTemplate({
     }),
     ProxyUtils: {},
     produceArtifact: async ({ type }) => {
+      if (artifactError) throw artifactError
       if (type !== 'file' && !name && (!url || !url.trim())) {
         throw new Error('Unexpected subscription artifact request without a name or URL')
       }
@@ -43,7 +46,7 @@ async function runTemplate({
         endpoints: type === 'file' ? fileEndpoints : subscriptionEndpoints,
       })
     },
-    console: { log() {} },
+    console: { log: onLog },
   }
 
   const result = await vm.runInNewContext(
@@ -82,6 +85,52 @@ test('blank URL is ignored when fileName is provided', async () => {
   })
 
   assert.deepEqual(selector(config).outbounds, ['🇩🇪 Berlin'])
+})
+
+test('subscription URL secrets stay out of logs and errors', async () => {
+  const logs = []
+  const url = 'https://example.invalid/path-secret?token=query-secret'
+  const args = {
+    outbound: '📂Main🌐🚫',
+    url,
+    proxies: [],
+    templateOutbounds: [{ tag: 'Main', type: 'selector', outbounds: [] }],
+    onLog: message => logs.push(message),
+  }
+
+  await runTemplate(args)
+  await assert.rejects(runTemplate({ ...args, artifactError: new Error(`Failed to fetch ${url}`) }), error => {
+    assert.match(error.message, /Не удалось загрузить подписку из URL/)
+    assert.doesNotMatch(error.message, /path-secret|query-secret/)
+    return true
+  })
+  assert.doesNotMatch(logs.join('\n'), /path-secret|query-secret/)
+})
+
+test('renamed references prefer nodes in the same source over other sources and the template', async () => {
+  const config = await runTemplate({
+    outbound: '📂^Main$🌐🚫',
+    fileName: 'local-config',
+    fileProxies: [
+      { tag: 'Exit', type: 'socks' },
+      { tag: 'File chain', type: 'socks', detour: 'Exit' },
+    ],
+    proxies: [
+      { tag: 'Exit', type: 'socks' },
+      { tag: 'Remote chain', type: 'socks', detour: 'Exit' },
+      { tag: 'Remote group', type: 'selector', outbounds: ['Exit', 'File chain'], default: 'Exit' },
+    ],
+    templateOutbounds: [
+      { tag: 'Main', type: 'selector', outbounds: ['Exit'] },
+      { tag: 'Exit', type: 'direct' },
+    ],
+  })
+
+  assert.equal(selector(config, 'File chain').detour, 'Exit-1')
+  assert.equal(selector(config, 'Remote chain').detour, 'Exit-2')
+  assert.equal(selector(config, 'Remote group').default, 'Exit-2')
+  assert.deepEqual(selector(config, 'Remote group').outbounds, ['Exit-2', 'File chain'])
+  assert.equal(selector(config).outbounds[0], 'Exit')
 })
 
 test('file endpoints are listed after file outbounds and country groups', async () => {
@@ -393,6 +442,37 @@ test('one rule adds its matching nodes to every matching selector', async () => 
 
   assert.deepEqual(selector(config, 'Main A').outbounds, ['🇺🇸 vless'])
   assert.deepEqual(selector(config, 'Main B').outbounds, ['🇺🇸 vless'])
+})
+
+test('broad and overlapping rules only add nodes to groups without duplicate references', async () => {
+  const config = await runTemplate({
+    outbound: '📂.*🌐🚫📂Main🔖node🌐🚫',
+    proxies: [{ type: 'vless', tag: 'node' }],
+    templateOutbounds: [
+      { tag: 'Main', type: 'selector', outbounds: ['node'] },
+      { tag: 'Auto', type: 'urltest' },
+      { tag: 'Direct', type: 'direct' },
+    ],
+  })
+
+  assert.deepEqual(selector(config).outbounds, ['node'])
+  assert.deepEqual(selector(config, 'Auto').outbounds, ['node'])
+  assert.deepEqual(selector(config, 'Direct'), { tag: 'Direct', type: 'direct' })
+})
+
+test('explicit flags override country codes in tag text for groups and node filters', async () => {
+  const config = await runTemplate({
+    outbound: '📂Main🔖🚫📂Norway🔖no🌐🚫',
+    proxies: [{ tag: '🇫🇮 Helsinki NO TCP' }, { tag: 'Oslo' }],
+    templateOutbounds: [
+      { tag: 'Main', type: 'selector', outbounds: ['Oslo'] },
+      { tag: 'Norway', type: 'selector', outbounds: [] },
+    ],
+  })
+
+  assert.deepEqual(selector(config).outbounds, ['Oslo', '🇫🇮 Helsinki NO TCP'])
+  assert.deepEqual(selector(config, 'Norway').outbounds, ['Oslo'])
+  assert.equal(selector(config, '🇳🇴 Norway'), undefined)
 })
 
 test('🔖🚫 disables ordinary node selection while 🌐 adds country groups and singletons', async () => {

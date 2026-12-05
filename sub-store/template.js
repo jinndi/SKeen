@@ -286,6 +286,8 @@ COUNTRY_RULES.forEach(country => {
 
 const COUNTRY_CATALOG = createCountryCatalog()
 const COUNTRY_BY_FLAG = new Map(COUNTRY_CATALOG.map(country => [country.flag, country]))
+const COUNTRY_FLAGS_BY_TAG = new Map()
+const COUNTRY_FALLBACK_PATTERNS = new WeakMap()
 const COUNTRY_BY_ENGLISH_NAME = new Map(
   COUNTRY_CATALOG.map(country => [country.name.toLowerCase(), country])
 )
@@ -310,7 +312,7 @@ const entries = [
   ['includeUnsupportedProxy', includeUnsupportedProxy],
   ['countryUrltestTolerance', countryUrltestTolerance],
   ['countryExcludeType', countryExcludeType],
-  ['url', url],
+  ['url', typeof url === 'string' && url.trim() ? '[скрыт]' : undefined],
 ]
 
 const isPresent = (val) => val !== undefined && val !== null && !(typeof val === 'string' && val.trim() === '')
@@ -357,15 +359,12 @@ try {
 
 log(`② Загрузка узлов подписки`)
 
-let proxies = []
-let outbounds = []
-let endpoints = []
 let data = {}
 let dataFile = {}
 
 // Загрузка нод из URL или из сохраненной подписки в Sub-Store
 if (isPresent(url)) {
-  log(`Чтение подписки напрямую из URL: ${url}`)
+  log('Чтение подписки напрямую из URL')
   try {
     data = parser.parse(await produceArtifact({
       name,
@@ -380,9 +379,8 @@ if (isPresent(url)) {
         source: 'remote',
       },
     }))
-  } catch (e) {
-    log(`${e.message ?? e}`)
-    throw new Error(`Не удалось загрузить подписку из URL '${url}'. Проверьте формат, требование к HWID и User-Agent.`)
+  } catch {
+    throw new Error('Не удалось загрузить подписку из URL. Проверьте формат, требования к HWID и User-Agent.')
   }
 } else if (isPresent(name)) {
   log(`Загрузка подписки "${name}" (тип: ${type === 'collection' ? 'коллекция' : 'одиночная'})`)
@@ -395,8 +393,7 @@ if (isPresent(url)) {
         'include-unsupported-proxy': includeUnsupportedProxy,
       },
     }))
-  } catch (e) {
-    log(`${e.message ?? e}`)
+  } catch {
     throw new Error(`Не удалось загрузить подписку '${name}'. Проверьте формат, требование к HWID и User-Agent.`)
   }
 }
@@ -411,30 +408,28 @@ if (isPresent(fileName)) {
         'include-unsupported-proxy': includeUnsupportedProxy,
       },
     }))
-  } catch (e) {
-    log(`${e.message ?? e}`)
+  } catch {
     throw new Error(`Не удалось загрузить файл '${fileName}'. Проверьте имя и формат файла.`)
   }
 }
 
 // Слияние полученного ответа для записи в отдельные массивы sing-box.
-outbounds = [...dataFile.outbounds ?? [], ...data.outbounds ?? []]
-endpoints = [...dataFile.endpoints ?? [], ...data.endpoints ?? []]
+const outbounds = [...dataFile.outbounds ?? [], ...data.outbounds ?? []]
+const endpoints = [...dataFile.endpoints ?? [], ...data.endpoints ?? []]
 
 // Для selector-групп сохраняем порядок источников: сначала fileName
 // (outbounds и endpoints), затем подписка (endpoints и outbounds).
-proxies = [
-  ...(dataFile.outbounds ?? []),
-  ...(dataFile.endpoints ?? []),
-  ...(data.endpoints ?? []),
-  ...(data.outbounds ?? []),
+const proxySources = [
+  [...dataFile.outbounds ?? [], ...dataFile.endpoints ?? []],
+  [...data.endpoints ?? [], ...data.outbounds ?? []],
 ]
+const proxies = proxySources.flat()
 log(`Загружено: ${outbounds.length} узлов (outbounds), ${endpoints.length} эндпоинтов (endpoints)`)
 
 // Теги из шаблона резервируем, но не изменяем. При совпадениях переименовываем
 // только пришедшие узлы, чтобы не было коллизий ни с шаблоном, ни друг с другом.
 const occupiedTags = collectConfigTagDefinitions(config)
-const renamedProxyTags = normalizeProxyTags(proxies, occupiedTags)
+const renamedProxyTags = normalizeProxyTags(proxySources, occupiedTags)
 if (renamedProxyTags > 0) {
   log(`Переименовано совпадающих тегов узлов: ${renamedProxyTags} (добавлен числовой постфикс через дефис)`)
 }
@@ -474,34 +469,37 @@ const templateGroupOutbounds = new Map(
 // Каждое правило независимо добавляет подходящие обычные узлы в совпавшие группы.
 const nodeTagsByRule = new Map()
 config.outbounds.forEach(group => {
+  if (group.type !== 'selector' && group.type !== 'urltest') return
+  let seenTags
   outboundRules.forEach(rule => {
     if (!rule.groupRegex.test(group.tag)) return
     if (!Array.isArray(group.outbounds)) group.outbounds = []
+    seenTags ??= new Set(group.outbounds)
 
     if (!nodeTagsByRule.has(rule)) {
       nodeTagsByRule.set(rule, rule.includeNodes ? getTags(proxies, rule.nodeMatcher) : [])
     }
-    const tags = nodeTagsByRule.get(rule)
-    log(`Группа 📂 "${group.tag}" совпала с ${rule.groupRegex}. Добавлено нод: ${tags.length}`)
-    group.outbounds.push(...tags)
+    let added = 0
+    for (const tag of nodeTagsByRule.get(rule)) {
+      if (seenTags.has(tag)) continue
+      seenTags.add(tag)
+      group.outbounds.push(tag)
+      added++
+    }
+    log(`Группа 📂 "${group.tag}" совпала с ${rule.groupRegex}. Добавлено нод: ${added}`)
   })
 })
 
 log(`⑤ Поиск стран и создание urltest-групп`)
 
-addFlagCountries(COUNTRY_CATALOG, proxies)
 const excludedTypeRegex = isPresent(countryExcludeType)
   ? new RegExp(String(countryExcludeType).trim(), 'i')
   : null
-const countryProxies = excludedTypeRegex
-  ? proxies.filter(proxy => !excludedTypeRegex.test(String(proxy.type ?? '')))
-  : proxies
-const detectedCountries = COUNTRY_CATALOG
-  .map(country => ({
-    ...country,
-    tags: countryProxies.filter(proxy => countryMatchesTag(country, proxy.tag)).map(proxy => proxy.tag),
-  }))
-  .filter(country => country.tags.length > 0)
+const detectedCountries = outboundRules.some(rule => rule.countryFilter)
+  ? detectCountries(excludedTypeRegex
+    ? proxies.filter(proxy => !excludedTypeRegex.test(String(proxy.type ?? '')))
+    : proxies)
+  : []
 const countriesByNodeTag = new Map()
 detectedCountries.forEach(country => {
   country.tags.forEach(tag => {
@@ -518,27 +516,17 @@ const ambiguousSingletonTags = new Set(detectedCountries
 const selectedSingletonCountries = detectedCountries.filter(country =>
   country.tags.length === 1 &&
   countriesByNodeTag.get(country.tags[0]).length === 1 &&
-  outboundRules.some(rule => rule.countryFilter(country))
+  outboundRules.some(rule => rule.countryFilter?.(country))
 )
 const selectedCountries = countriesWithEnoughNodes
-  .filter(country => outboundRules.some(rule => rule.countryFilter(country)))
+  .filter(country => outboundRules.some(rule => rule.countryFilter?.(country)))
   .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-const generatedCountryTags = new Set()
-selectedCountries.forEach(country => {
-  country.groupTag = createUniqueTag(country.tag, occupiedTags)
-  generatedCountryTags.add(country.groupTag)
-})
-
 if (countriesWithEnoughNodes.length === 0) {
   log(`Ни для одной страны не найдено минимум 2 узла по её паттерну; страновые urltest-группы не создаются`)
 } else {
   log(`Стран с 2+ совпавшими узлами: ${countriesWithEnoughNodes.length}; разрешено правилами outbound: ${selectedCountries.length}`)
   selectedCountries.forEach(country => {
-    // Не добавляем одну страновую группу повторно, если шаблон/правила запускались повторно.
-    if (config.outbounds.some(item => item.tag === country.groupTag)) {
-      log(`Группа "${country.groupTag}" уже существует в шаблоне — пропускаем динамическое создание`)
-      return
-    }
+    country.groupTag = createUniqueTag(country.tag, occupiedTags)
 
     // Базовый интервал — 3 минуты для минимальной группы из двух узлов.
     // На узлах 3–10 шаг равен 3 секундам, а с каждым следующим десятком
@@ -580,18 +568,15 @@ if (ambiguousSingletonTags.size > 0) {
 
 // Добавляем выбранные страновые urltest-группы и одиночные ноды в selector-группы.
 // Фильтр стран 🌐 независим от фильтра обычных узлов 🔖.
-if (generatedCountryTags.size > 0 || selectedSingletonCountries.length > 0) {
+if (selectedCountries.length > 0 || selectedSingletonCountries.length > 0) {
   config.outbounds.forEach(group => {
     if (group.type !== 'selector' || !Array.isArray(group.outbounds)) return
 
-    const matchingRules = outboundRules.filter(rule => rule.groupRegex.test(group.tag))
+    const matchingRules = outboundRules.filter(rule => rule.countryFilter && rule.groupRegex.test(group.tag))
     if (matchingRules.length === 0) return
 
     const countryGroupRefs = selectedCountries
-      .filter(country =>
-        generatedCountryTags.has(country.groupTag) &&
-        matchingRules.some(rule => rule.countryFilter(country))
-      )
+      .filter(country => matchingRules.some(rule => rule.countryFilter(country)))
       .map(country => country.groupTag)
 
     const singletonNodeRefs = []
@@ -607,7 +592,7 @@ if (generatedCountryTags.size > 0 || selectedSingletonCountries.length > 0) {
     if (countryGroupRefs.length > 0 || singletonNodeRefs.length > 0) {
       const templateRefs = templateGroupOutbounds.get(group) ?? []
       const nodeRefs = group.outbounds.slice(templateRefs.length)
-      const existingNodeRefs = new Set(nodeRefs)
+      const existingNodeRefs = new Set(group.outbounds)
       const newSingletonNodeRefs = singletonNodeRefs.filter(tag => !existingNodeRefs.has(tag))
       group.outbounds = [
         ...templateRefs,
@@ -726,26 +711,40 @@ function createCountryCatalog() {
   return [...new Set(catalogByCode.values())]
 }
 
-function addFlagCountries(catalog, proxies) {
-  const knownFlags = new Set(catalog.map(country => country.flag))
-  proxies.forEach(proxy => {
-    extractCountryFlags(proxy.tag).forEach(flag => {
-      if (knownFlags.has(flag)) return
+function detectCountries(proxies) {
+  const tagsByFlag = new Map()
+  const addTag = (flag, tag) => {
+    const tags = tagsByFlag.get(flag)
+    if (tags) tags.push(tag)
+    else tagsByFlag.set(flag, [tag])
+  }
 
-      const code = countryCodeFromFlag(flag)
-      const name = code.toUpperCase()
-      const country = {
-        tag: `${flag} ${name}`,
-        flag,
-        name,
-        codes: [code],
-        aliases: [],
-        pattern: null,
+  for (const { tag } of proxies) {
+    for (const flag of getTagCountryFlags(tag)) {
+      if (!COUNTRY_BY_FLAG.has(flag)) {
+        const code = countryCodeFromFlag(flag)
+        const name = code.toUpperCase()
+        const country = { tag: `${flag} ${name}`, flag, name, codes: [code], aliases: [], pattern: null }
+        COUNTRY_CATALOG.push(country)
+        COUNTRY_BY_FLAG.set(flag, country)
       }
-      catalog.push(country)
-      COUNTRY_BY_FLAG.set(flag, country)
-      knownFlags.add(flag)
-    })
+    }
+  }
+
+  for (const { tag } of proxies) {
+    const flags = getTagCountryFlags(tag)
+    if (flags.size > 0) {
+      flags.forEach(flag => addTag(flag, tag))
+    } else {
+      for (const country of COUNTRY_CATALOG) {
+        if (countryMatchesUnflaggedTag(country, tag)) addTag(country.flag, tag)
+      }
+    }
+  }
+
+  return COUNTRY_CATALOG.flatMap(country => {
+    const tags = tagsByFlag.get(country.flag)
+    return tags ? [{ ...country, tags }] : []
   })
 }
 
@@ -761,35 +760,42 @@ function countryCodeFromFlag(flag) {
   ).join('').toLowerCase()
 }
 
-function extractCountryFlags(value) {
-  const points = Array.from(String(value ?? ''), char => char.codePointAt(0))
-  const flags = []
+function getTagCountryFlags(tag) {
+  const cached = COUNTRY_FLAGS_BY_TAG.get(tag)
+  if (cached) return cached
+
+  const points = Array.from(tag, char => char.codePointAt(0))
+  const flags = new Set()
   for (let index = 0; index < points.length - 1; index++) {
     if (
       points[index] >= 0x1f1e6 && points[index] <= 0x1f1ff &&
       points[index + 1] >= 0x1f1e6 && points[index + 1] <= 0x1f1ff
     ) {
-      flags.push(String.fromCodePoint(points[index], points[index + 1]))
+      flags.add(String.fromCodePoint(points[index], points[index + 1]))
       index++
     }
   }
+  COUNTRY_FLAGS_BY_TAG.set(tag, flags)
   return flags
 }
 
 function countryMatchesTag(country, value) {
   const tag = String(value ?? '')
-  // Для встроенных стран pattern — источник истины; fallback нужен только для Intl/неизвестных флагов.
+  const flags = getTagCountryFlags(tag)
+  return flags.size > 0 ? flags.has(country.flag) : countryMatchesUnflaggedTag(country, tag)
+}
+
+function countryMatchesUnflaggedTag(country, tag) {
   if (country.pattern) return country.pattern.test(tag)
-  if (tag.includes(country.flag)) return true
-
-  const normalizedTag = tag.toLowerCase()
-  if ((country.aliases || []).some(alias => alias && normalizedTag.includes(alias.toLowerCase()))) {
-    return true
+  let pattern = COUNTRY_FALLBACK_PATTERNS.get(country)
+  if (!pattern) {
+    const aliases = country.aliases.filter(Boolean).map(escapeCountryPatternLiteral)
+    const codes = (country.nodeCodes || country.codes).join('|')
+    if (codes) aliases.push(`(?:^|[^a-z0-9])(?:${codes})(?:$|[^a-z0-9])`)
+    pattern = new RegExp(aliases.join('|'), 'i')
+    COUNTRY_FALLBACK_PATTERNS.set(country, pattern)
   }
-
-  return (country.nodeCodes || country.codes).some(code =>
-    new RegExp(`(?:^|[^a-z0-9])${code}(?:$|[^a-z0-9])`, 'i').test(tag)
-  )
+  return pattern.test(tag)
 }
 
 function collectConfigTagDefinitions(value, tags = new Set()) {
@@ -809,34 +815,32 @@ function collectConfigTagDefinitions(value, tags = new Set()) {
   return tags
 }
 
-function normalizeProxyTags(proxies, occupiedTags) {
+function normalizeProxyTags(proxySources, occupiedTags) {
   const templateTags = new Set(occupiedTags)
   const firstTagByOriginal = new Map()
   let renamedCount = 0
 
-  proxies.forEach(proxy => {
-    const originalTag = String(proxy.tag ?? 'proxy')
-    const uniqueTag = createUniqueTag(originalTag, occupiedTags)
-    if (!firstTagByOriginal.has(originalTag)) {
-      firstTagByOriginal.set(originalTag, uniqueTag)
+  const sourceTags = proxySources.map(proxies => {
+    const localTags = new Map()
+    for (const proxy of proxies) {
+      const originalTag = String(proxy.tag ?? 'proxy')
+      const uniqueTag = createUniqueTag(originalTag, occupiedTags)
+      if (!localTags.has(originalTag)) localTags.set(originalTag, uniqueTag)
+      if (!firstTagByOriginal.has(originalTag)) firstTagByOriginal.set(originalTag, uniqueTag)
+      if (proxy.tag !== uniqueTag) renamedCount++
+      proxy.tag = uniqueTag
     }
-    if (proxy.tag !== uniqueTag) renamedCount++
-    proxy.tag = uniqueTag
+    return localTags
   })
 
-  // Сохраняем связи между узлами (например, detour), если переименовали их теги.
-  proxies.forEach(proxy => {
-    if (
-      typeof proxy.detour === 'string' &&
-      !templateTags.has(proxy.detour) &&
-      firstTagByOriginal.has(proxy.detour)
-    ) {
-      proxy.detour = firstTagByOriginal.get(proxy.detour)
-    }
-    if (Array.isArray(proxy.outbounds)) {
-      proxy.outbounds = proxy.outbounds.map(tag =>
-        !templateTags.has(tag) ? firstTagByOriginal.get(tag) ?? tag : tag
-      )
+  // Ссылки внутри источника имеют приоритет над одноименными тегами шаблона и других источников.
+  proxySources.forEach((proxies, index) => {
+    const localTags = sourceTags[index]
+    const resolveTag = tag => localTags.get(tag) ?? (templateTags.has(tag) ? tag : firstTagByOriginal.get(tag) ?? tag)
+    for (const proxy of proxies) {
+      if (typeof proxy.detour === 'string') proxy.detour = resolveTag(proxy.detour)
+      if (Array.isArray(proxy.outbounds)) proxy.outbounds = proxy.outbounds.map(resolveTag)
+      if (proxy.type === 'selector' && typeof proxy.default === 'string') proxy.default = resolveTag(proxy.default)
     }
   })
 
@@ -859,7 +863,7 @@ function createUniqueTag(baseTag, occupiedTags) {
 function parseCountryFilter(value) {
   const raw = String(value ?? '').trim()
   if (!raw) return () => true
-  if (raw === '🚫') return () => false
+  if (raw === '🚫') return null
 
   const [includePart = '', excludePart = ''] = raw.split('🚫')
   const includes = includePart.split(/[|,]/).map(normalizeCountryToken).filter(Boolean)
@@ -971,8 +975,10 @@ function createCountryTagMatcher(token) {
 
   if (isCountryFlagToken(token)) {
     return value => {
+      const flags = getTagCountryFlags(value)
+      if (flags.size > 0) return flags.has(token)
       const flaggedCountry = COUNTRY_BY_FLAG.get(token)
-      return Boolean(flaggedCountry && countryMatchesTag(flaggedCountry, value))
+      return Boolean(flaggedCountry && countryMatchesUnflaggedTag(flaggedCountry, value))
     }
   }
 

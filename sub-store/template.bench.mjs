@@ -35,13 +35,13 @@ const markers = [
   'server-a',
   'server-b',
 ]
-function makeProxies(count) {
+function makeProxies(count, omitFlags) {
   return Array.from({ length: count }, (_, index) => {
     const marker = markers[index % markers.length]
     if (marker.startsWith('server-')) return { tag: `${marker}-${index}` }
 
     const [flag, city] = regions[index % regions.length]
-    return { tag: `${flag} ${city} ${marker}-${index}` }
+    return { tag: `${omitFlags ? '' : `${flag} `}${city} ${marker}-${index}` }
   })
 }
 
@@ -79,6 +79,8 @@ const scenarios = [
   { name: 'small', proxies: 100, selectors: 1, pattern: 'vless', matches: 'simple' },
   { name: 'typical', proxies: 500, selectors: 10, pattern: 'vless', matches: 'simple' },
   { name: 'large', proxies: 1500, selectors: 30, pattern: 'vless', matches: 'simple' },
+  { name: 'countries', proxies: 1500, selectors: 30, pattern: 'vless', countries: true },
+  { name: 'no-flags', proxies: 1500, selectors: 30, pattern: 'vless', countries: true, omitFlags: true },
   {
     name: 'regex-heavy',
     proxies: 500,
@@ -92,7 +94,7 @@ console.log('Includes template initialization and country detection; excludes ne
 
 for (const scenario of scenarios) {
   const artifactJson = JSON.stringify({
-    outbounds: makeProxies(scenario.proxies),
+    outbounds: makeProxies(scenario.proxies, scenario.omitFlags),
     endpoints: [],
   })
   const contentJson = JSON.stringify({
@@ -103,7 +105,7 @@ for (const scenario of scenarios) {
     })),
     endpoints: [],
   })
-  const outbound = `📂Bench🔖${scenario.pattern}🌐🚫`
+  const outbound = `📂Bench🔖${scenario.pattern}${scenario.countries ? '' : '🌐🚫'}`
   const expectedMatches = Array.from(
     { length: scenario.proxies },
     (_, index) => markers[index % markers.length],
@@ -118,9 +120,11 @@ for (const scenario of scenarios) {
     const selectedGroups = result.outbounds.filter(outbound =>
       outbound.tag.startsWith('Bench selector ')
     )
+    const countryGroups = result.outbounds.filter(outbound => outbound.type === 'urltest')
     if (
       selectedGroups.length !== scenario.selectors ||
-      selectedGroups.some(group => group.outbounds.length !== expectedMatches)
+      (scenario.countries ? countryGroups.length === 0 : countryGroups.length !== 0) ||
+      selectedGroups.some(group => group.outbounds.length !== expectedMatches + countryGroups.length)
     ) {
       throw new Error(`Unexpected benchmark output for ${scenario.name}`)
     }

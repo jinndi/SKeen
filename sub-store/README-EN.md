@@ -288,6 +288,7 @@ Multi-line format for the Sub-Store editor (without the `outbound=` prefix):
 
 - The catalog contains all 249 ISO 3166-1 entries from the Wikipedia list. Each country includes a flag, ISO alpha-2 code, ISO alpha-3 code, and a pattern for matching node tags.
 - A country `urltest` group is created when **two or more nodes** are found for a country allowed by the `outbound` rule. If exactly one node matches unambiguously to a single country, it is added directly to matching `selector` groups as a standard node without creating a country group. If the tag of that node matches patterns for multiple countries, the script does not assign it as a single node to any of them.
+- Explicit flags take precedence in country matching, including in `🔖`. For example, `🇫🇮 Helsinki NO TCP` matches Finland, not Norway. Multiple flags all count; if there are no flags, the country patterns are used.
 - The `urltest` check interval scales with the number of nodes: **3 minutes for two nodes**; nodes 3–10 add **3 seconds each**, and the step increases by **3 seconds** for each subsequent group of ten nodes. The interval is capped at **30 minutes**. `idle_timeout` equals the interval rounded up to a whole minute and uses the `Nm0s` format.
 
 | Nodes | `interval` | `idle_timeout` |
@@ -349,16 +350,18 @@ Run the benchmark from the repository root:
 node sub-store/template.bench.mjs
 ```
 
-The benchmark measures full template execution using mock subscriptions with 100, 500, and 1500 nodes across various `selector` configuration sizes. A dedicated scenario with 500 nodes and 10 groups compares simple `vless` matching against complex regex (groups, character classes, escaped `|`, anchors, and exclusions). Both variants select the same set of nodes. Benchmarking includes template initialization and country matching, excluding network fetch time. To run multiple measurement rounds, pass the environment variable, e.g., `BENCH_ROUNDS=10 node sub-store/template.bench.mjs`. Compare results on the same hardware and Node.js version.
+The benchmark measures full template execution with mock subscriptions of 100, 500, and 1500 nodes, excluding network fetch time. The 500-node scenarios compare a simple regex with a complex one that selects the same nodes. The 1500-node scenarios compare country grouping disabled, country matching on a mix of tags with and without flags, and country matching on tags without flags. Set the number of rounds with `BENCH_ROUNDS=10 node sub-store/template.bench.mjs`. Compare results on the same hardware and Node.js version.
 
 Sample results (**10 rounds after a warmup run**) on Node.js `v24.20.0`:
 
 | Scenario | Nodes | `selector` Groups | Median | Min |
 |---|---:|---:|---:|---:|
-| Small | 100 | 1 | 32.4 ms | 29.8 ms |
-| Typical | 500 | 10 | 103.6 ms | 101.4 ms |
-| Large | 1500 | 30 | 280.1 ms | 276.7 ms |
-| Complex Regex | 500 | 10 | 102.6 ms | 100.3 ms |
+| Small | 100 | 1 | 11.3 ms | 9.7 ms |
+| Typical | 500 | 10 | 12.4 ms | 11.9 ms |
+| Large, country matching disabled | 1500 | 30 | 19.6 ms | 16.2 ms |
+| Country matching, mixed tags | 1500 | 30 | 53.5 ms | 48.7 ms |
+| Country matching, tags without flags | 1500 | 30 | 124.1 ms | 116.8 ms |
+| Complex regex | 500 | 10 | 12.3 ms | 11.6 ms |
 
 These values are indicative; performance depends on the machine and Node.js runtime environment.
 
