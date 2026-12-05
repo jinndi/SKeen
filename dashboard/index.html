@@ -6113,17 +6113,33 @@ async function initServicesSelector() {
     return protocols.map(proto => ({
       url: `${proto}://${service.host}`,
       label: `${service.label} (remote,${proto}${getTagsString(service.code)})`,
+      code: service.code,
       ...(service.allowHttps && proto === 'https' ? { allowHttps: true } : {})
     }));
   });
 
-  const isChromium = navigator.userAgentData
-    ? navigator.userAgentData.brands.some(b => /Chromium|Chrome|Edge/.test(b.brand))
-    : /Chrome|CriOS|Edg/.test(navigator.userAgent);
+  const isPageHttps = window.location.protocol === "https:";
+  const isChromium = Boolean(
+    (navigator.userAgentData && Array.isArray(navigator.userAgentData.brands) &&
+      navigator.userAgentData.brands.some(b => /Chromium|Chrome|Edge/i.test(b.brand))) ||
+    /Chrome|CriOS|Edg/i.test(navigator.userAgent)
+  );
 
   const availableServices = allServices.filter(item => {
     const isHttps = item.url.startsWith("https://");
-    return isHttps ? (isChromium || item.allowHttps) : !isChromium;
+    const isCompatible = isChromium || item.allowHttps || Boolean(item.code & 1);
+
+    if (isPageHttps) {
+      // На HTTPS: только HTTPS-панели, совместимые с текущим браузером:
+      // В Chromium — все HTTPS-панели (PNA даёт доступ к локальной сети)
+      // В остальных браузерах — панели с gRPC (code & 1) и Sub-Store (allowHttps)
+      return isHttps && isCompatible;
+    } else {
+      // На HTTP:
+      // В Chromium — только HTTPS (Chrome PNA блокирует публичный HTTP -> локальная сеть)
+      // В остальных браузерах — HTTP-панели + HTTPS-сервисы с allowHttps (Sub-Store)
+      return isChromium ? isHttps : (!isHttps || item.allowHttps);
+    }
   });
 
   const helpOption = document.createElement("option");
@@ -6139,9 +6155,18 @@ async function initServicesSelector() {
   });
 
   const savedUrl = prefGet("keen_service_url");
-  const initialValue = savedUrl && Array.from(selectElement.options).some(opt => opt.value === savedUrl)
-    ? savedUrl
-    : "help";
+  let initialValue = "help";
+  if (savedUrl) {
+    if (Array.from(selectElement.options).some(opt => opt.value === savedUrl)) {
+      initialValue = savedUrl;
+    } else if (isPageHttps && savedUrl.startsWith("http://")) {
+      const httpsCandidate = savedUrl.replace(/^http:\/\//, "https://");
+      if (Array.from(selectElement.options).some(opt => opt.value === httpsCandidate)) {
+        initialValue = httpsCandidate;
+        prefSet("keen_service_url", httpsCandidate);
+      }
+    }
+  }
 
   // A saved local panel is not in the options yet. Keep the service view
   // hidden until /api/dash confirms it, rather than briefly showing Help.
@@ -6166,7 +6191,26 @@ async function initServicesSelector() {
             const opt = document.createElement("option");
             const rawUrl = panel.url.trim();
             opt.value = rawUrl;
-            opt.textContent = `${rawUrl} (local,http,${panel.type})`;
+            let displayUrl = rawUrl;
+            if (rawUrl.startsWith("https://")) {
+              try {
+                const u = new URL(rawUrl);
+                const host = u.hostname;
+                const isIp = /^[\d.]+$/.test(host) || host.includes(":");
+                if (!isIp) {
+                  const firstDot = host.indexOf(".");
+                  const lastDot = host.lastIndexOf(".");
+                  if (firstDot > 0 && lastDot >= firstDot) {
+                    const maskedHost = host.slice(0, firstDot) + "...." + host.slice(lastDot + 1);
+                    const portPart = u.port ? `:${u.port}` : "";
+                    const pathPart = u.pathname && u.pathname !== "/" ? u.pathname : "";
+                    displayUrl = `${u.protocol}//${maskedHost}${portPart}${pathPart}${u.search || ""}`;
+                  }
+                }
+              } catch (e) {}
+            }
+            const proto = rawUrl.startsWith("https://") ? "https" : "http";
+            opt.textContent = `${displayUrl} (local,${proto},${panel.type})`;
             // Keep the same reverse insertion order as the previous prepend() implementation.
             selectElement.insertBefore(opt, helpOption.nextSibling);
           });
