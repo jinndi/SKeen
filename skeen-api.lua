@@ -1438,10 +1438,20 @@ local RATE_LIMIT_WINDOW = 60
 
 -- The build script replaces the placeholder with the gzip bytes during packaging.
 -- Decimal escapes keep arbitrary binary bytes valid in this Lua string literal.
-local EMBEDDED_HTML_GZIP
+local EMBEDDED_HTML_GZIP, PWA_ASSETS, decode_base64
 if DASHBOARD then
   EMBEDDED_HTML_GZIP = "__HTML_GZIP_PLACEHOLDER__"
+  PWA_ASSETS = "__PWA_ASSETS_PLACEHOLDER__"
+  decode_base64 = require("mime").unb64 -- part of LuaSocket
 end
+
+local PWA_CONTENT_TYPES = {
+  ["/manifest.webmanifest"] = "application/manifest+json; charset=utf-8",
+  ["/sw.js"] = "application/javascript; charset=utf-8",
+  ["/icons/icon-192.png"] = "image/png",
+  ["/icons/icon-512.png"] = "image/png",
+  ["/icons/icon-maskable-512.png"] = "image/png"
+}
 
 -- Create a new rate limiter bucket with the given per-minute limit
 local function new_limiter(limit)
@@ -1736,7 +1746,7 @@ local function route_request(method, path, body, request_headers)
   --   print("HTTP Header: " .. name .. " = " .. tostring(value))
   -- end
 
-  if path == "/" then
+  if method == "GET" and (path == "/" or path == "/index.html") then
     if DASHBOARD then
       -- Development mode: prefer the local dashboard file.
       if DEVELOPMENT then
@@ -1761,6 +1771,11 @@ local function route_request(method, path, body, request_headers)
     end
 
     return json_response({ error = "Not found" }, "404 Not Found")
+  elseif method == "GET" and DASHBOARD and PWA_CONTENT_TYPES[path] and type(PWA_ASSETS) == "table" then
+    local asset = PWA_ASSETS[path]
+    if asset then
+      return decode_base64(asset), "200 OK", PWA_CONTENT_TYPES[path]
+    end
   elseif path == "/api/ping" and method == "GET" then
     return json_response({ status = "ok", message = "pong" })
   elseif path == "/api/dash" and method == "GET" then

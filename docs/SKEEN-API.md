@@ -44,6 +44,8 @@ REST API documentation for the **SKeen** system — a lightweight HTTP configura
 
 Starting with SKeen version 5.9.0, `skeen-api` is automatically installed as a required dependency along with SKeen.
 
+Run `npm --prefix dashboard run build:api` to produce the single `dist/skeen-api` file. To install the API manually on a router running SKeen, copy only that file to `/opt/bin/skeen-api`: the HTML, manifest, service worker, and icons are already embedded. Lua and LuaSocket are still required at runtime.
+
 ### Disk Space Requirements
 
 The total installation footprint is **less than 550 KB**:
@@ -198,7 +200,11 @@ Requests the main web interface page.
 
 - **Details**: Behavior depends on the `dashboard` parameter in the configuration:
   - If `dashboard: 1`, returns the interface HTML code (`text/html; charset=utf-8`) with optional gzip compression (when requested via `Accept-Encoding: gzip`). In production mode, if the client lacks gzip support, the server returns `406 Not Acceptable`.
-  - If `dashboard: 0`, the endpoint is disabled and returns status `404 Not Found`.
+  - If `dashboard: 0`, the dashboard and its PWA assets return `404 Not Found`.
+
+#### Installing the dashboard as a PWA
+
+The dashboard, manifest, service worker, and icons ship in `skeen-api` and are served from the same origin, with no CDN or separate files on the router. At `http://192.168.1.1:3000/` the dashboard remains usable as a web page: browsers block service workers on plain HTTP LAN addresses. To use the PWA, open the dashboard over HTTPS with a trusted certificate via KeenDNS/CrazeDNS or a local HTTPS reverse proxy. Forward the site root and all dashboard paths to `skeen-api`, including `/sw.js`, `/manifest.webmanifest`, `/icons/`, and `/api/`. Use that same HTTPS URL in the dashboard connection settings. The interface can open offline, but router API responses are never cached.
 
 #### Request Example:
 

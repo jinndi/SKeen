@@ -16,12 +16,13 @@ async function minifyHTML(inputPath, outputPath) {
     htmlnano.presets.safe,
   );
 
-  fs.writeFileSync(outputPath, minHtml, "utf8");
-
   console.log(
     `HTML minified (${Buffer.byteLength(htmlRaw)} -> ${Buffer.byteLength(minHtml)} bytes)`,
   );
-  console.log(`Minified HTML saved to ${outputPath}`);
+  if (outputPath) {
+    fs.writeFileSync(outputPath, minHtml, "utf8");
+    console.log(`Minified HTML saved to ${outputPath}`);
+  }
 
   return minHtml;
 }

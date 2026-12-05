@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- Keep the mark within the central maskable safe zone. -->
+  <rect x="2" y="2" width="124" height="124" rx="25" fill="#16161e"/>
+  <g stroke="#58878b" stroke-width="2" stroke-linejoin="round">
+    <path d="M25 42 64 20 103 42 64 63Z" fill="#304950"/>
+    <path d="M25 42 64 63 64 108 25 86Z" fill="#243b42"/>
+    <path d="M64 63 103 42 103 86 64 108Z" fill="#1e3037"/>
+  </g>
+  <defs>
+    <path id="mark" d="M85 43H56a11 11 0 0 0 0 22h16a11 11 0 0 1 0 22H43"/>
+  </defs>
+  <g fill="none" stroke-linecap="round">
+    <use href="#mark" stroke="#16161e" stroke-width="14"/>
+    <use href="#mark" stroke="#77dbdb" stroke-width="9"/>
+  </g>
+</svg>

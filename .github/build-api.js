@@ -3,6 +3,7 @@ const path = require("path");
 const zlib = require("node:zlib");
 const { createRequire } = require("module");
 const { minifyHTML } = require("../dashboard/build");
+const { buildPwa } = require("../dashboard/pwa");
 const dashboardDir = path.resolve(__dirname, "../dashboard");
 const repositoryDir = path.resolve(__dirname, "..");
 const dashboardRequire = createRequire(path.join(dashboardDir, "package.json"));
@@ -14,7 +15,6 @@ async function build() {
   console.log("Starting SKeen API build...");
 
   const dashboardHtmlPath = path.join(dashboardDir, "index.html");
-  const dashboardOutputPath = path.join(dashboardDir, "index.min.html");
   const apiTemplatePath = path.join(repositoryDir, "skeen-api.lua");
   const packageJsonPath = path.join(dashboardDir, "package.json");
   const apiOutputPath = path.join(repositoryDir, "dist", "skeen-api");
@@ -31,13 +31,15 @@ async function build() {
     throw new Error("dashboard/package.json not found!");
   }
 
-  // 1. Minify dashboard HTML.
-  const minHtml = await minifyHTML(
-    dashboardHtmlPath,
-    dashboardOutputPath,
-  );
+  // 1. Minify dashboard HTML in memory so the API build writes only skeen-api.
+  const minHtml = await minifyHTML(dashboardHtmlPath);
 
-  const minHtmlBuffer = Buffer.from(minHtml, "utf8");
+  const { version } = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
+  if (typeof version !== "string" || !/^\d+\.\d+\.\d+[A-Za-z0-9.-]*$/.test(version)) {
+    throw new Error(`Invalid API version in dashboard/package.json: ${version}`);
+  }
+  const { html, assets } = buildPwa(minHtml, version);
+  const minHtmlBuffer = Buffer.from(html, "utf8");
 
   // 2. Compress HTML once during build.
   const gzipHtml = zlib.gzipSync(minHtmlBuffer, {
@@ -63,14 +65,7 @@ async function build() {
     `Gzip Lua literal (${gzipHtml.length} -> ${Buffer.byteLength(gzipLuaString)} bytes)`,
   );
 
-  // 4. Read and validate API version from the dashboard package metadata.
-  const { version } = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
-
-  if (typeof version !== "string" || !/^\d+\.\d+\.\d+[A-Za-z0-9.-]*$/.test(version)) {
-    throw new Error(`Invalid API version in dashboard/package.json: ${version}`);
-  }
-
-  // 5. Read Lua template and replace the API version placeholder.
+  // Read Lua template and replace the API version placeholder.
   const luaTemplate = fs.readFileSync(apiTemplatePath, "utf8");
   const versionPlaceholder = "__API_VERSION_PLACEHOLDER__";
   const versionPlaceholderCount = luaTemplate.split(versionPlaceholder).length - 1;
@@ -82,16 +77,7 @@ async function build() {
   }
 
   const versionedLuaTemplate = luaTemplate.replace(versionPlaceholder, version);
-  const placeholderCount = luaTemplate.split(HTML_GZIP_PLACEHOLDER).length - 1;
-
-  if (placeholderCount !== 1) {
-    throw new Error(
-      `Expected exactly one HTML gzip placeholder, found ${placeholderCount}`,
-    );
-  }
-
-
-  // 6. Minify Lua BEFORE inserting the Base64 data.
+  // Minify Lua before inserting the embedded assets.
   console.log("Minifying Lua script...");
 
   let minifiedLua;
@@ -121,24 +107,24 @@ async function build() {
       .join("\n");
   }
 
-  // 7. Replace the placeholder AFTER Lua minification.
-  const placeholderPattern = /(["'])__HTML_GZIP_PLACEHOLDER__\1/g;
-  const placeholderMatches = minifiedLua.match(placeholderPattern) || [];
-
-  if (placeholderMatches.length !== 1) {
-    throw new Error(
-      `Expected exactly one minified HTML gzip placeholder, found ${placeholderMatches.length}`,
-    );
+  // Embed the PWA files without expanding the PNG bytes into decimal escapes.
+  const pwaLuaTable = "{" + Object.entries(assets).map(([file, contents]) =>
+    `["/${file}"]="${contents.toString("base64")}"`,
+  ).join(",") + "}";
+  const replacements = {
+    [HTML_GZIP_PLACEHOLDER]: `"${gzipLuaString}"`,
+    __PWA_ASSETS_PLACEHOLDER__: pwaLuaTable,
+  };
+  for (const [placeholder, value] of Object.entries(replacements)) {
+    const pattern = new RegExp(`(["'])${placeholder}\\1`, "g");
+    if ((minifiedLua.match(pattern) || []).length !== 1) {
+      throw new Error(`Expected exactly one minified ${placeholder}`);
+    }
+    minifiedLua = minifiedLua.replace(pattern, () => value);
   }
+  const cleanLua = shebang + minifiedLua;
 
-  const cleanLua =
-    shebang +
-    minifiedLua.replace(
-      placeholderPattern,
-      () => `"${gzipLuaString}"`,
-    );
-
-  // 8. Write final Lua script.
+  // Write final Lua script.
   const templateSize = Buffer.byteLength(versionedLuaTemplate);
   const outputSize = Buffer.byteLength(cleanLua);
 
