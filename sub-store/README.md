@@ -101,6 +101,7 @@ https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/template.js#name=�
 | `type` | Необязательный. Тип подписки (если указан `name`). Для коллекции укажите `type=col`, `type=кол` или `type=1`. Для одиночной подписки параметр не нужен. |
 | `includeUnsupportedProxy` | Необязательный. Включает протоколы, которые обычно не поддерживаются, например SSR и Snell. Пример: `&includeUnsupportedProxy=true`. |
 | `countryUrltestTolerance` | Необязательный. Значение параметра [`tolerance`](https://sing-box.sagernet.org/configuration/outbound/urltest/#tolerance) для страновых `urltest`-групп, в миллисекундах. Принимается целое число или строка с целым числом от `10` до `500`; если параметр не задан или значение некорректно/вне диапазона, используется `75`. Например, `&countryUrltestTolerance=100`. |
+| `countryExcludeType` | Необязательный. Regex без учёта регистра по фактическому полю `type` ноды. Совпавшие ноды исключаются из странового отбора до подсчёта нод; `🔖` по-прежнему может добавить их как обычные ноды. Например, `&countryExcludeType=^(hysteria2?\|tuic)$`. |
 
 > ⚠️ Параметры `name`, `url` и `fileName` по отдельности необязательны, но нужно указать хотя бы один из них, чтобы скрипту было что обрабатывать.
 

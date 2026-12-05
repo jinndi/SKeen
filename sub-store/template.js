@@ -299,7 +299,7 @@ COUNTRY_RULES.forEach(country => {
 log(`🚀 Начало работы скрипта распределения нод`)
 
 // 1. Получение входных параметров из Sub-Store
-let { type, name, fileName, outbound, includeUnsupportedProxy, countryUrltestTolerance, url } = $arguments
+let { type, name, fileName, outbound, includeUnsupportedProxy, countryUrltestTolerance, countryExcludeType, url } = $arguments
 
 // Получение входных параметров из Sub-Store
 const entries = [
@@ -309,6 +309,7 @@ const entries = [
   ['outbound', outbound],
   ['includeUnsupportedProxy', includeUnsupportedProxy],
   ['countryUrltestTolerance', countryUrltestTolerance],
+  ['countryExcludeType', countryExcludeType],
   ['url', url],
 ]
 
@@ -489,10 +490,16 @@ config.outbounds.forEach(group => {
 log(`⑤ Поиск стран и создание urltest-групп`)
 
 addFlagCountries(COUNTRY_CATALOG, proxies)
+const excludedTypeRegex = isPresent(countryExcludeType)
+  ? new RegExp(String(countryExcludeType).trim(), 'i')
+  : null
+const countryProxies = excludedTypeRegex
+  ? proxies.filter(proxy => !excludedTypeRegex.test(String(proxy.type ?? '')))
+  : proxies
 const detectedCountries = COUNTRY_CATALOG
   .map(country => ({
     ...country,
-    tags: proxies.filter(proxy => countryMatchesTag(country, proxy.tag)).map(proxy => proxy.tag),
+    tags: countryProxies.filter(proxy => countryMatchesTag(country, proxy.tag)).map(proxy => proxy.tag),
   }))
   .filter(country => country.tags.length > 0)
 const countriesByNodeTag = new Map()

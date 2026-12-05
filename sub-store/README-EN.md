@@ -104,6 +104,7 @@ Next, review the parameter breakdown for the script URL and how to work with the
 | `type` | Optional. Subscription type (when `name` is specified). For collections, specify `type=col`, `type=кол`, or `type=1`. This parameter is not needed for a single subscription. |
 | `includeUnsupportedProxy` | Optional. Enables protocols that are usually unsupported (e.g., SSR, Snell). Example: `&includeUnsupportedProxy=true`. |
 | `countryUrltestTolerance` | Optional. Value for the [`tolerance`](https://sing-box.sagernet.org/configuration/outbound/urltest/#tolerance) parameter of country `urltest` groups, in milliseconds. Accepts an integer or an integer string from `10` to `500`; if omitted, invalid, or out of range, defaults to `75`. For example, `&countryUrltestTolerance=100`. |
+| `countryExcludeType` | Optional. Case-insensitive regex matched against the node's actual `type` field. Matching nodes are excluded before counting nodes per country; `🔖` can still add them as ordinary nodes. For example, `&countryExcludeType=^(hysteria2?\|tuic)$`. |
 
 > ⚠️ `name`, `url`, and `fileName` are each optional, but at least one of them must be specified so the script has something to process.
 

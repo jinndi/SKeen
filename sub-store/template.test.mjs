@@ -10,6 +10,7 @@ async function runTemplate({
   proxies,
   templateOutbounds,
   countryUrltestTolerance,
+  countryExcludeType,
   name = 'test',
   fileName,
   url,
@@ -25,6 +26,7 @@ async function runTemplate({
       url,
       outbound,
       countryUrltestTolerance,
+      countryExcludeType,
       includeUnsupportedProxy: false,
     },
     $content: JSON.stringify({
@@ -427,6 +429,31 @@ test('🌐🚫country excludes selected countries from otherwise allowed country
   })
 
   assert.deepEqual(selector(config).outbounds, ['🇺🇸 New York'])
+})
+
+test('countryExcludeType filters by type before country grouping but keeps ordinary nodes', async () => {
+  const config = await runTemplate({
+    outbound: '📂Main🔖.*🌐🚫📂Countries🔖🚫',
+    countryExcludeType: '^(hysteria2?|tuic)$',
+    proxies: [
+      { tag: '🇩🇪 Berlin', type: 'HYSTERIA2' },
+      { tag: '🇩🇪 Frankfurt hysteria', type: 'vless' },
+      { tag: '🇩🇪 Hamburg', type: 'vless' },
+      { tag: '🇫🇮 Helsinki', type: 'vless' },
+      { tag: '🇫🇮 Tampere', type: 'hysteria' },
+      { tag: '🇯🇵 Tokyo', type: 'tuic' },
+    ],
+    templateOutbounds: [
+      { tag: 'Main', type: 'selector', outbounds: [] },
+      { tag: 'Countries', type: 'selector', outbounds: [] },
+    ],
+  })
+
+  assert.deepEqual(selector(config, 'Countries').outbounds, ['🇩🇪 Germany', '🇫🇮 Helsinki'])
+  assert.deepEqual(selector(config, '🇩🇪 Germany').outbounds, ['🇩🇪 Frankfurt hysteria', '🇩🇪 Hamburg'])
+  assert.deepEqual(selector(config).outbounds, [
+    '🇩🇪 Berlin', '🇩🇪 Frankfurt hysteria', '🇩🇪 Hamburg', '🇫🇮 Helsinki', '🇫🇮 Tampere', '🇯🇵 Tokyo',
+  ])
 })
 
 test('🌐 country groups are added to matching selectors, not urltest groups', async () => {
