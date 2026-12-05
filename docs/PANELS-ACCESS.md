@@ -28,7 +28,7 @@ Control panels fall into three categories with fundamentally different network b
 * **Compatibility:** Works seamlessly in both Chromium and Firefox, even when the dashboard is loaded over HTTPS.
 
 ### B. Clash API (REST + WebSocket)
-* **Examples:** **MetaCubeXD** (`metacubexd.pages.dev`, `d.metacubex.one`), **YACD / YACD Meta** (`yacd.haishan.me`, `yacd.metacubex.one`), **Razord** (`clash.razord.top`).
+* **Examples:** **MetaCubeXD** (`metacubexd.pages.dev`, `d.metacubex.one`), **YACD / YACD Meta** (`yacd.haishan.me`, `yacd.metacubex.one`).
 * **Protocol:** REST API for configuration + **pure WebSocket (`ws://`)** for real-time traffic graphs, active connections, and core logs:
   - `ws://192.168.1.1:9090/traffic`
   - `ws://192.168.1.1:9090/connections`

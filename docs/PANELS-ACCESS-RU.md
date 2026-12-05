@@ -28,7 +28,7 @@
 * **Совместимость:** Отлично работает как в Chromium, так и в Firefox даже при открытии дашборда по HTTPS.
 
 ### Б. Clash API (REST + WebSocket)
-* **Примеры:** **MetaCubeXD** (`metacubexd.pages.dev`, `d.metacubex.one`), **YACD / YACD Meta** (`yacd.haishan.me`, `yacd.metacubex.one`), **Razord** (`clash.razord.top`).
+* **Примеры:** **MetaCubeXD** (`metacubexd.pages.dev`, `d.metacubex.one`), **YACD / YACD Meta** (`yacd.haishan.me`, `yacd.metacubex.one`).
 * **Протокол:** REST API для конфигурации + **чистый WebSocket (`ws://`)** для живых графиков трафика, активных соединений и логов ядра:
   - `ws://192.168.1.1:9090/traffic`
   - `ws://192.168.1.1:9090/connections`
