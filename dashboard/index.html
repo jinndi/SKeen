@@ -3473,7 +3473,7 @@ input[type="checkbox"].sk-checkbox:disabled {
                 <a class="update-current-version" data-current-version target="_blank" rel="noopener noreferrer"></a>
               </div>
             </div>
-            <progress max="6" value="0" aria-hidden="true"></progress>
+            <progress value="0" aria-hidden="true"></progress>
             <div class="update-stage" role="status">
               <span data-stage></span>
               <a class="update-latest-version" data-release-version target="_blank" rel="noopener noreferrer"></a>
@@ -8265,8 +8265,22 @@ const updateComponents = {
   api: { name: 'SKeen-API', icon: 'services' },
   singbox: { name: 'sing-box', icon: 'box' },
 };
-const updatePhases = { check: 1, apply: 1, download: 2, prepare: 3, deps: 4, install: 5, restart: 6 };
+// The API reports phases instead of a percentage, so the bar walks this order;
+// `done` closes the operation and fills the bar.
+const updatePhases = ['check', 'apply', 'download', 'prepare', 'deps', 'install', 'restart'];
+// Keep the finished bar on screen long enough to be seen before hiding it.
+const updateDoneHold = 1200;
 let updateSession;
+
+function holdUpdateProgress(session, component) {
+  if (session.hold[component]) return;
+  session.hold[component] = setTimeout(() => {
+    session.hold[component] = null;
+    if (updateSession !== session) return;
+    session.running[component] = false;
+    renderUpdatesPanel();
+  }, updateDoneHold);
+}
 
 function initUpdateCards() {
   const template = $('updateCardTemplate').content.firstElementChild;
@@ -8303,13 +8317,16 @@ function syncUpdatesPanel() {
   if (updateSession && updateSession.key === key) return;
   if (updateSession) {
     clearTimeout(updateSession.timer);
+    Object.values(updateSession.hold).forEach(clearTimeout);
     updateSession = null;
     setUpdatesControlsLocked(false);
   }
   if (!active) return;
 
   if (key) {
-    updateSession = { key, url: getBaseUrl(), headers: getHeaders(), data: {}, pending: true };
+    updateSession = {
+      key, url: getBaseUrl(), headers: getHeaders(), data: {}, pending: true, running: {}, hold: {},
+    };
     refreshUpdates(updateSession);
   }
   renderUpdatesPanel();
@@ -8337,9 +8354,16 @@ function renderUpdatesPanel() {
       : savedStatus;
     const row = $(`update-${component}`);
     const progress = row.querySelector('progress');
-    const step = updatePhases[status.phase];
-    progress.setAttribute('aria-hidden', String(!step));
-    progress.value = step || 0;
+    const phase = status.phase;
+    const step = updatePhases.indexOf(phase) + 1;
+    const running = Boolean(session?.running[component]);
+    if (step && session) session.running[component] = true;
+    // `done` ends the operation: fill the bar, then hide it after a short pause.
+    const finished = phase === 'done' && running;
+    if (finished) holdUpdateProgress(session, component);
+    progress.max = updatePhases.length;
+    progress.value = step || (finished ? updatePhases.length : 0);
+    progress.setAttribute('aria-hidden', String(!step && !finished));
     const current = status.first_install && status.result !== 'installed'
       ? t('upd_not_installed') : status.current || '';
     const currentVersion = row.querySelector('[data-current-version]');
