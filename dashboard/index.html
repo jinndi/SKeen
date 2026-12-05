@@ -4766,6 +4766,7 @@ const serviceState = {
   statusRequestInProgress: false,
   commandInProgress: false,
   telemetryPollingTimer: null,
+  telemetryRequestInProgress: false,
   isServerConnected: false
 };
 const noticeState = { statusTimeout: null };
@@ -4836,6 +4837,14 @@ const VALIDATORS = {
   segment: /^br\d+$/
 };
 
+function isValidPortRange(value) {
+  const match = VALIDATORS.portRange.exec(value);
+  if (!match) return false;
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  return start <= 65535 && end <= 65535 && start <= end;
+}
+
 function validateField(inputElement, type) {
   if (!inputElement) return true;
   const val = inputElement.value.trim();
@@ -4845,6 +4854,7 @@ function validateField(inputElement, type) {
   }
   let isValid = true;
   if (type === 'port') isValid = VALIDATORS.port.test(val);
+  else if (type === 'portRange') isValid = VALIDATORS.port.test(val) || isValidPortRange(val);
   else if (type === 'url') isValid = VALIDATORS.url.test(val);
   else if (type === 'segment') isValid = VALIDATORS.segment.test(val);
   else if (type === 'ip') isValid = VALIDATORS.ipv4.test(val) || VALIDATORS.ipv6.test(val);
@@ -5780,7 +5790,8 @@ async function saveConnection() {
   } else {
     connectionState.connections[editIndex] = newConn;
   }
-  persistConnections();
+  const persisted = await persistConnections();
+  if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
   if (previousUrl && previousUrl !== url) connectionState.pingStatus.delete(previousUrl);
   clearConnForm();
   renderConnList();
@@ -5806,11 +5817,17 @@ function editConnection(index) {
 
 function deleteConnection(index) {
   showConfirmModal(t('confirmDelete'), () => {
+    const activeIndex = connectionState.activeIndex;
     connectionState.connections.splice(index, 1);
-    if (connectionState.activeIndex >= connectionState.connections.length) {
-      connectionState.activeIndex = Math.max(0, connectionState.connections.length - 1);
+    if (index < activeIndex) {
+      connectionState.activeIndex = activeIndex - 1;
+    } else if (index === activeIndex) {
+      connectionState.activeIndex = Math.min(activeIndex, connectionState.connections.length - 1);
     }
-    persistConnections();
+    connectionState.activeIndex = Math.max(0, connectionState.activeIndex);
+    persistConnections().then(persisted => {
+      if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
+    });
     connectionState.pingStatus.clear();
     clearConnForm();
     renderConnList();
@@ -5981,8 +5998,10 @@ async function apiError(res) {
 }
 
 function persistConnections() {
-  prefSet('keen_connections', JSON.stringify(connectionState.connections));
-  prefSet('keen_active_index', connectionState.activeIndex);
+  return Promise.all([
+    prefSet('keen_connections', JSON.stringify(connectionState.connections)),
+    prefSet('keen_active_index', connectionState.activeIndex)
+  ]).then(results => results.every(Boolean));
 }
 
 function getHeaders() {
@@ -6550,6 +6569,8 @@ function stopTelemetryPolling() {
 }
 
 async function fetchSystemTelemetryData() {
+  if (serviceState.telemetryRequestInProgress) return;
+
   const modal = $('sysTelemetryModal');
   const isModalOpen = modal && modal.classList.contains('open');
 
@@ -6563,6 +6584,7 @@ async function fetchSystemTelemetryData() {
   const baseUrl = getBaseUrl();
   if (!baseUrl) return;
 
+  serviceState.telemetryRequestInProgress = true;
   try {
     const res = await fetchWithTimeout(
       `${baseUrl}/api/system/status`,
@@ -6618,6 +6640,8 @@ async function fetchSystemTelemetryData() {
     if (modal && modal.classList.contains('open')) {
       closeSystemTelemetryModal();
     }
+  } finally {
+    serviceState.telemetryRequestInProgress = false;
   }
 }
 
@@ -6976,7 +7000,7 @@ function renderArrayModalItems() {
 
 function validateArrayItemValue(val, type) {
   if (!val) return false;
-  if (type === 'portRange') return VALIDATORS.port.test(val) || VALIDATORS.portRange.test(val);
+  if (type === 'portRange') return VALIDATORS.port.test(val) || isValidPortRange(val);
   if (type === 'v4cidr') return VALIDATORS.ipv4Cidr.test(val) || VALIDATORS.ipv4.test(val);
   if (type === 'v6cidr') return VALIDATORS.ipv6Cidr.test(val) || VALIDATORS.ipv6.test(val);
   if (type === 'ip') return VALIDATORS.ipv4.test(val) || VALIDATORS.ipv4Cidr.test(val) || VALIDATORS.ipv6.test(val) || VALIDATORS.ipv6Cidr.test(val);
