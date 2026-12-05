@@ -247,14 +247,6 @@
     "en": "Configuration synced, restart {SKEEN_NAME} to apply changes",
     "ru": "Конфигурация синхронизирована, перезапустите {SKEEN_NAME} для применения изменений"
   },
-  "CONFIGURE_SINGBOX_NAME_BY_EDITING_CONFIG": {
-    "en": "Configure {SINGBOX_NAME} by editing: {CONFIG_DIR}",
-    "ru": "Настройте {SINGBOX_NAME}: отредактировав {SINGBOX_CONFIG}"
-  },
-  "CONFIGURE_SKEEN_NAME_BY_EDITING_SKEEN_CO": {
-    "en": "Configure {SKEEN_NAME} by editing: {SKEEN_CONFIG}",
-    "ru": "Настройте {SKEEN_NAME}: отредактировав {SKEEN_CONFIG}"
-  },
   "CONNECTION_DIAGNOSTICS": {
     "en": "=== Connection diagnostics ===",
     "ru": "=== Диагностика соединений ==="
@@ -943,10 +935,6 @@
     "en": "Service proxy is enabled but",
     "ru": "Прокси-сервис включен, но"
   },
-  "SET_THE_SINGBOX_NAME_BINARY_PATH_IN_SKEE": {
-    "en": "Set the {SINGBOX_NAME} binary path in {SKEEN_CONFIG}",
-    "ru": "Укажите путь к бинарному файлу {SINGBOX_NAME} в {SKEEN_CONFIG}"
-  },
   "SINGBOX_NAME_ALREADY_STARTED": {
     "en": "{SINGBOX_NAME} already started",
     "ru": "{SINGBOX_NAME} уже запущен"
@@ -1050,6 +1038,10 @@
   "STARTING_SINGBOX_NAME": {
     "en": "Starting {SINGBOX_NAME}...",
     "ru": "Запуск {SINGBOX_NAME}..."
+  },
+  "STARTING_SKEEN_API": {
+    "en": "Starting {SKEEN_NAME} API...",
+    "ru": "Запуск {SKEEN_NAME} API..."
   },
   "START": {
     "en": "Start",

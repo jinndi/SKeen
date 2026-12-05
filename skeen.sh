@@ -1261,12 +1261,9 @@ install() {
 
   if [ "$EXTERNAL_ENABLED" != "1" ]; then
     "$SINGBOX_BIN_PATH" version
-  elif [ ! -f /opt/bin/sing-box ]; then
-    echomsg "--SET_THE_SINGBOX_NAME_BINARY_PATH_IN_SKEE--"
   fi
 
-  echomsg "--CONFIGURE_SINGBOX_NAME_BY_EDITING_CONFIG--"
-  echomsg "--CONFIGURE_SKEEN_NAME_BY_EDITING_SKEEN_CO--"
+  echomsg "--STARTING_SKEEN_API--"
 
   [ -f "$SERVICE_API_SCRIPT" ] && "$SERVICE_API_SCRIPT" start; get_api_links
 
