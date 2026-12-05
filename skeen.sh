@@ -1290,7 +1290,7 @@ uninstall() {
   rm -f "$SKEEN_SCRIPT"
 
   echomsg "--REMOVING_SKEEN_NAME_CACHES--"
-  rm -rf "$RUN_DIR"
+  rm -rf "$RUN_DIR"; rm -rf "$DASH_UPDATE_DIR"
 
   echomsg "--DELETE_GROUP_SKEEN_PROC--"
   delgroup "$SKEEN_PROC"
