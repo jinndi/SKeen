@@ -4221,70 +4221,54 @@ const translations = {
 
 const helpDict = {
   ru: {
-    title: "Справка по сервисам",
-    selectHint: "Выберите сервис в списке вверху панели. Кнопка рядом открывает интерфейс на весь экран.",
-    browserStorageNote: "Выбор сервиса и настройки хранятся в текущем браузере (<code>IndexedDB</code>).",
+    title: "Справка по панелям и сервисам",
+    selectHint: "Выберите сервис в выпадающем списке вверху страницы. Кнопка рядом разворачивает фрейм на весь экран.",
+    browserStorageNote: "Выбранный сервис и настройки сохраняются в локальном хранилище браузера.",
     tableTitle: "Список сервисов",
-    headers: ["Панель и URL", "Требования"],
+    tableNote: "Не все из перечисленных сервисов доступны в селекторе: список фильтруется автоматически под текущий протокол и браузер для гарантированной работы во фрейме. Список локальных панелей sing-box / KeenDNS запрашивается через API при первом входе. Подробнее:",
+    docUrl: "https://github.com/jinndi/SKeen/blob/main/docs/PANELS-ACCESS-RU.md",
+    docLinkText: "в руководстве по доступу к панелям",
+    headers: ["Панель и адрес", "Протокол API и совместимость"],
     localPanelName: "Локальные панели",
-    localPanelUrl: "Локальные адреса роутера",
-    localPanelReq: "Только в локальной сети; доступны в любом браузере.",
-    chromiumReq: "Chromium: HTTPS; остальные браузеры: HTTP.",
-    httpsOnlyReq: "<strong>Только HTTPS</strong> (требование Chromium).",
-    subStoreReq: "Все браузеры; без ограничений.",
-    noteTitle: "⚠️ Подключение к API и CORS",
-    note1: "Подключайтесь к локальному API по адресу роутера и его порту (например, <code>http://192.168.1.1:9090</code>). Для Chromium и удаленного доступа используйте домен KeenDNS/CrazeDNS с HTTPS.",
-    note2: "Разрешите доступ к локальной сети в запросе браузера. В конфигурации sing-box укажите адрес панели в <code>access_control_allow_origin</code> и включите <code>\"access_control_allow_private_network\": true</code>. В базовых конфигурациях SKeen это уже настроено.",
-    subStoreTitle: "Sub-Store",
-    subStoreDesc: "Панель для управления подписками и конвертации конфигураций: <strong><a href=\"https://sub.xream.eu.org\" target=\"_blank\" class=\"help-url\" rel=\"noopener noreferrer\">sub.xream.eu.org</a></strong>. Формат адреса бэкенда:",
-    remoteTitle: "HTTPS для Chromium и удаленного доступа",
-    browserBoxTitle: "Важно для браузеров Chromium (Chrome, Edge, Opera, Brave, Vivaldi):",
-    browserBoxDesc: "Chromium проверяет безопасность страницы SKeen Dashboard, в которой открыта панель.",
-    browserBoxLi: "Для доступа к локальным API из Chromium откройте Dashboard и API по HTTPS через KeenDNS/CrazeDNS или используйте <a href=\"https://skeen-dash.web.app\" target=\"_blank\" rel=\"noopener noreferrer\">HTTPS-версию Dashboard</a>. Иначе браузер может заблокировать запросы к API.",
-    httpsStepsTitle: "Публикация API через KeenDNS/CrazeDNS",
-    httpsStepsIntro: "Для Chromium и удаленного доступа опубликуйте API:",
-    steps: [
-      "В Keenetic откройте <strong>Доменное имя -> Доступ к веб-приложениям в вашей сети</strong>.",
-      "Создайте домен 4-го уровня и укажите API: <code>HTTP</code>, <code>Это устройство</code>, порт sing-box API или Clash API.",
-      "Для удаленного доступа API должен быть доступен по HTTPS. Dashboard также можно опубликовать по HTTPS."
-    ],
-    cliTitle: "Для прошивки роутера 4.2 и выше",
-    cliDesc: "Чтобы nginx роутера сохранял заголовок <code>Origin</code> для CORS, выполните в CLI:",
+    localPanelUrl: "Адреса роутера (/api/dash)",
+    localPanelReq: "Встроенные в роутер веб-панели. Доступны локально в любом браузере.",
+    grpcReq: "<strong>sing-box gRPC-Web:</strong> работает во всех браузерах (включая Firefox/Safari на HTTPS) через HTTP-запросы.",
+    dualApiReq: "<strong>gRPC-Web + Clash API:</strong> универсальная панель. Поддерживает как sing-box API, так и Clash API.",
+    clashWsReq: "<strong>Clash API (WebSocket):</strong> для графиков и соединений использует <code>ws://</code>. Работает в Chromium (PNA) и по HTTP.",
+    subStoreReq: "<strong>Подписки:</strong> автономный веб-интерфейс, работает во всех браузерах без ограничений.",
+    apiTitle: "Подключение к API и удаленный доступ",
+    apiDesc: "Для подключения панелей к роутеру укажите адрес API (например, <code>http://192.168.1.1:9090</code> или домен KeenDNS). При запросе Chromium разрешите доступ к приватной сети (PNA).",
+    remoteAccessTitle: "Удаленный доступ через KeenDNS / CrazeDNS:",
+    remoteStep1: "В Keenetic откройте <strong>Сетевые правила -> Доменное имя -> Доступ к веб-приложениям</strong>.",
+    remoteStep2: "Создайте домен 4-го уровня (например, <code>api.myrouter.keenetic.pro</code>), укажите <code>HTTP</code>, <code>Это устройство</code> и порт sing-box API или Clash API.",
+    cliTitle: "Для KeeneticOS 4.2+ (сохранение заголовка Origin в nginx роутера):",
     cliCode: "ip http proxy myapi preserve-origin\nsystem configuration save",
-    cliFooter: "Замените <code>myapi</code> на имя приложения KeenDNS/CrazeDNS."
+    cliFooter: "Замените <code>myapi</code> на имя приложения в KeenDNS."
   },
   en: {
-    title: "Services Help",
-    selectHint: "Select a service from the list at the top of the panel. The adjacent button opens it fullscreen.",
-    browserStorageNote: "Your service selection and settings are stored in this browser (<code>IndexedDB</code>).",
+    title: "Panels & Services Help",
+    selectHint: "Select a service from the dropdown list at the top. The adjacent button toggles fullscreen mode.",
+    browserStorageNote: "Selected service and settings are saved in local browser storage.",
     tableTitle: "Services",
-    headers: ["Panel & URL", "Requirements"],
+    tableNote: "Not all listed services are available in the selector: the list is filtered automatically for your page protocol and browser to ensure reliable iframe operation. Local sing-box / KeenDNS panels are fetched via API on page load. Details:",
+    docUrl: "https://github.com/jinndi/SKeen/blob/main/docs/PANELS-ACCESS.md",
+    docLinkText: "in the Panels Access Guide",
+    headers: ["Panel & URL", "API Protocol & Compatibility"],
     localPanelName: "Local Panels",
-    localPanelUrl: "Local router addresses",
-    localPanelReq: "Local network only; available in any browser.",
-    chromiumReq: "Chromium: HTTPS; other browsers: HTTP.",
-    httpsOnlyReq: "<strong>HTTPS only</strong> (Chromium requirement).",
-    subStoreReq: "All browsers; no restrictions.",
-    noteTitle: "⚠️ API connection and CORS",
-    note1: "Connect to a local API using the router address and API port (for example, <code>http://192.168.1.1:9090</code>). Use a KeenDNS/CrazeDNS domain with HTTPS for Chromium and remote access.",
-    note2: "Allow local network access in the browser prompt. In sing-box, add the panel address to <code>access_control_allow_origin</code> and enable <code>\"access_control_allow_private_network\": true</code>. SKeen base configurations already include these settings.",
-    subStoreTitle: "Sub-Store",
-    subStoreDesc: "Manage subscriptions and convert configurations with <strong><a href=\"https://sub.xream.eu.org\" target=\"_blank\" class=\"help-url\" rel=\"noopener noreferrer\">sub.xream.eu.org</a></strong>. Backend URL format:",
-    remoteTitle: "HTTPS for Chromium and remote access",
-    browserBoxTitle: "For Chromium browsers (Chrome, Edge, Opera, Brave, Vivaldi):",
-    browserBoxDesc: "Chromium checks the security of the SKeen Dashboard page hosting the panel.",
-    browserBoxLi: "To access local APIs from Chromium, serve both the Dashboard and API over HTTPS via KeenDNS/CrazeDNS, or use the <a href=\"https://skeen-dash.web.app\" target=\"_blank\" rel=\"noopener noreferrer\">HTTPS Dashboard</a>. Otherwise, the browser may block API requests.",
-    httpsStepsTitle: "Publish API via KeenDNS/CrazeDNS",
-    httpsStepsIntro: "Publish the API for Chromium and remote access:",
-    steps: [
-      "In Keenetic, open <strong>Domain Name -> Web Application Access in Your Network</strong>.",
-      "Create a 4th-level domain and set the API: <code>HTTP</code>, <code>This device</code>, and the sing-box API or Clash API port.",
-      "For remote access, the API must be available over HTTPS. You can also publish the Dashboard over HTTPS."
-    ],
-    cliTitle: "For router firmware 4.2 and later",
-    cliDesc: "To preserve the <code>Origin</code> header for CORS, run this in the router CLI:",
+    localPanelUrl: "Router local addresses (/api/dash)",
+    localPanelReq: "Built-in router web panels. Available locally in any browser.",
+    grpcReq: "<strong>sing-box gRPC-Web:</strong> works in all browsers (including Firefox/Safari on HTTPS) via streaming HTTP requests.",
+    dualApiReq: "<strong>gRPC-Web + Clash API:</strong> dual-mode panel supporting both native sing-box API and Clash API.",
+    clashWsReq: "<strong>Clash API (WebSocket):</strong> requires <code>ws://</code> for real-time traffic. Works in Chromium (via PNA) and over HTTP.",
+    subStoreReq: "<strong>Subscriptions:</strong> standalone subscription management UI, works in all browsers without restrictions.",
+    apiTitle: "API Connection & Remote Access",
+    apiDesc: "To connect panels to the router, specify the API address (e.g. <code>http://192.168.1.1:9090</code> or a KeenDNS domain). When prompted by Chromium, allow local network access (PNA).",
+    remoteAccessTitle: "Remote access via KeenDNS / CrazeDNS:",
+    remoteStep1: "In Keenetic open <strong>Network Rules -> Domain Name -> Web Application Access</strong>.",
+    remoteStep2: "Create a 4th-level domain (e.g. <code>api.myrouter.keenetic.pro</code>), select <code>HTTP</code>, <code>This device</code>, and your sing-box or Clash API port.",
+    cliTitle: "For KeeneticOS 4.2+ (preserve Origin header in router nginx):",
     cliCode: "ip http proxy myapi preserve-origin\nsystem configuration save",
-    cliFooter: "Replace <code>myapi</code> with your KeenDNS/CrazeDNS application name."
+    cliFooter: "Replace <code>myapi</code> with your KeenDNS application name."
   }
 };
 
@@ -6359,16 +6343,40 @@ function getHelpTemplate() {
     const isHttpsOnly = service.protocols && service.protocols.includes('https') && service.protocols.length === 1;
     const protocol = isHttpsOnly ? 'https://' : 'http://';
     const fullUrl = `${protocol}${service.host}`;
-    const linkContent = isHttpsOnly ? fullUrl : `http(s)://${service.host}`
+    const linkContent = isHttpsOnly ? fullUrl : `http(s)://${service.host}`;
 
-    let reqText = t.chromiumReq;
-    if (isHttpsOnly) reqText = t.httpsOnlyReq;
-    if (service.label === "Sub-Store") reqText = t.subStoreReq;
+    let reqText = t.clashWsReq;
+    if (service.code === 1) reqText = t.grpcReq;
+    else if (service.code === 3) reqText = t.dualApiReq;
+    else if (service.label === "Sub-Store" || service.code === 0) reqText = t.subStoreReq;
 
     return `<tr><td><strong>${service.label}</strong><br><a href="${fullUrl}" target="_blank" rel="noopener noreferrer" class="help-url">${linkContent}</a></td><td>${reqText}</td></tr>`;
   }).join('');
 
-  return `<div class="help-container-wrapper"><h2 class="margin-0 border-none padding-0">${t.title}</h2><p class="help-text">${t.selectHint}</p><p class="help-text-muted">${t.browserStorageNote}</p><h3 class="help-subtitle">${t.tableTitle}</h3><table class="help-table"><thead><tr><th>${t.headers[0]}</th><th>${t.headers[1]}</th></tr></thead><tbody>${panelsHtml}</tbody></table><div class="help-warning-box" style="margin-top: 15px;"><p class="help-text" style="margin: 0;"><strong>${t.noteTitle}</strong></p><ul class="help-text" style="margin-bottom: 0;"><li>${t.note1}</li><li>${t.note2}</li></ul></div><h3 class="help-subtitle">${t.subStoreTitle}</h3><p class="help-text">${t.subStoreDesc}</p><p class="help-text"><code>http(s)://host:port/path</code></p><h3 class="help-subtitle">${t.remoteTitle}</h3><div class="help-warning-box"><p class="help-text" style="margin: 0;"><strong>${t.browserBoxTitle}</strong><br>${t.browserBoxDesc}</p><ul class="help-text" style="margin-bottom: 0;"><li>${t.browserBoxLi}</li></ul></div><p class="help-text"><strong>${t.httpsStepsTitle}</strong></p><p class="help-text">${t.httpsStepsIntro}</p><ol class="help-text">${t.steps.map(step => `<li>${step}</li>`).join('')}</ol><p class="help-text"><strong>${t.cliTitle}</strong><br>${t.cliDesc}</p><pre class="help-pre"><code>${t.cliCode}</code></pre><p class="help-text">${t.cliFooter}</p></div>`;
+  return `<div class="help-container-wrapper">` +
+    `<h2 class="margin-0 border-none padding-0">${t.title}</h2>` +
+    `<p class="help-text">${t.selectHint}</p>` +
+    `<p class="help-text-muted">${t.browserStorageNote}</p>` +
+
+    `<h3 class="help-subtitle">${t.tableTitle}</h3>` +
+    `<table class="help-table">` +
+      `<thead><tr><th>${t.headers[0]}</th><th>${t.headers[1]}</th></tr></thead>` +
+      `<tbody>${panelsHtml}</tbody>` +
+    `</table>` +
+    `<p class="help-text" style="margin-top: 8px;">${t.tableNote} <a href="${t.docUrl}" target="_blank" rel="noopener noreferrer" class="help-url">${t.docLinkText} ↗</a>.</p>` +
+
+    `<h3 class="help-subtitle">${t.apiTitle}</h3>` +
+    `<p class="help-text">${t.apiDesc}</p>` +
+    `<p class="help-text" style="margin-top: 8px;"><strong>${t.remoteAccessTitle}</strong></p>` +
+    `<ol class="help-text" style="padding-left: 20px; margin-top: 4px;">` +
+      `<li>${t.remoteStep1}</li>` +
+      `<li>${t.remoteStep2}</li>` +
+    `</ol>` +
+
+    `<p class="help-text" style="margin-top: 10px;"><strong>${t.cliTitle}</strong></p>` +
+    `<pre class="help-pre"><code>${t.cliCode}</code></pre>` +
+    `<p class="help-text">${t.cliFooter}</p>` +
+  `</div>`;
 }
 
 function switchModalTab(paneId, btn) {
