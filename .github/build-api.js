@@ -11,6 +11,27 @@ const luamin = dashboardRequire("luamin");
 
 const HTML_GZIP_PLACEHOLDER = "__HTML_GZIP_PLACEHOLDER__";
 
+// Keep the Lua source ASCII. Lua reconstructs the bytes while parsing the
+// literal, so serving the gzip payload needs no runtime decoding or copying.
+function luaByteString(bytes) {
+  const parts = ['"'];
+  for (let i = 0; i < bytes.length; i++) {
+    const byte = bytes[i];
+    if (byte === 0x22 || byte === 0x5c) { // quote or backslash
+      parts.push("\\", String.fromCharCode(byte));
+    } else if (byte >= 0x20 && byte <= 0x7e) {
+      parts.push(String.fromCharCode(byte));
+    } else {
+      const next = bytes[i + 1];
+      // Lua reads up to three digits per escape; pad only before a literal digit.
+      const digits = String(byte);
+      parts.push("\\", next >= 0x30 && next <= 0x39 ? digits.padStart(3, "0") : digits);
+    }
+  }
+  parts.push('"');
+  return parts.join("");
+}
+
 async function build() {
   console.log("Starting SKeen API build...");
 
@@ -47,14 +68,8 @@ async function build() {
     mtime: 0,
   });
 
-  // 3. Encode gzip bytes directly as fixed-width decimal escapes in a Lua
-  // string literal. This avoids retaining a Base64 copy and decoding it at
-  // startup. Three digits per byte prevent following digits from extending
-  // an escape sequence.
-  const gzipLuaString = Array.from(
-    gzipHtml,
-    (byte) => `\\${String(byte).padStart(3, "0")}`,
-  ).join("");
+  // 3. Embed the precompressed HTML as a Lua byte string.
+  const gzipLuaString = luaByteString(gzipHtml);
 
   console.log(
     `HTML gzip (${minHtmlBuffer.length} -> ${gzipHtml.length} bytes, ` +
@@ -112,7 +127,7 @@ async function build() {
     `["/${file}"]="${contents.toString("base64")}"`,
   ).join(",") + "}";
   const replacements = {
-    [HTML_GZIP_PLACEHOLDER]: `"${gzipLuaString}"`,
+    [HTML_GZIP_PLACEHOLDER]: gzipLuaString,
     __PWA_ASSETS_PLACEHOLDER__: pwaLuaTable,
   };
   for (const [placeholder, value] of Object.entries(replacements)) {
