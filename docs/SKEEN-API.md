@@ -38,6 +38,10 @@ REST API documentation for the **SKeen** system — a lightweight HTTP configura
 
    * [POST /api/updates](#11-post-apiupdates)
 
+   * [GET /api/backups](#12-get-apibackups)
+
+   * [POST /api/backups](#13-post-apibackups)
+
 7. [HTTP Response Codes](#7-http-response-codes)
 
 ## 1. Installation & Dependencies
@@ -157,7 +161,7 @@ If `secret` is configured (non-empty string), all endpoints starting with `/api/
 X-API-Key: your_secret_key
 ```
 
-If missing or invalid, the server returns `401 Unauthorized`. Both methods on `/api/updates` require a configured `secret`. If it is empty, they return `403 Forbidden` with `{"error":"key_required"}`.
+If missing or invalid, the server returns `401 Unauthorized`. Both methods on `/api/updates` and `/api/backups` require a configured `secret`. If it is empty, they return `403 Forbidden` with `{"error":"key_required"}`.
 
 ### CORS & Security Headers
 
@@ -433,7 +437,7 @@ All JSON files, including `skeen.json` and Sing-box configurations, are processe
 
 ### 7. POST /api/file
 
-Saves or updates configuration file content. While the update lock is held, the API returns `409 Conflict` with `{"error":"An update is in progress"}`.
+Saves or updates configuration file content. While the shared lock is held by an update or backup operation, the API returns `409 Conflict` with `{"error":"An update is in progress"}`.
 
 - **Method**: `POST`
 
@@ -494,12 +498,12 @@ Executes allowed CLI commands (`skeen <param>`).
 
 #### Allowed Commands (`param`):
 
-`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `help`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `backup`, `backups`, `clean`, `sync`, `headers`, `restore <file>`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`.
+`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`.
 
 - `areload` schedules an API service restart after 2 seconds so the HTTP request can complete. Use it when `GET /api/updates` reports `api.restart_required: true` after an API update.
 - `aupdate` checks for and installs an API update synchronously. On successful installation, it returns `"updated": true` and schedules an API service restart after 2 seconds. If the API is already up to date or installation fails, it returns `"updated": false` and leaves the service running. The dashboard uses [POST /api/updates](#11-post-apiupdates) for background updates.
 
-While the update lock is held, `POST /api/exec` returns `409 Conflict` with `{"error":"An update is in progress"}` for otherwise valid commands.
+While the shared update and backup lock is held, `POST /api/exec` returns `409 Conflict` with `{"error":"An update is in progress"}` for otherwise valid commands. For backups, use [POST /api/backups](#13-post-apibackups).
 
 #### Response after a successful API update:
 
@@ -605,7 +609,7 @@ curl http://192.168.1.1:3000/api/updates \
 
 | Field | Description |
 | ----- | ----- |
-| `busy` | The shared update lock is held. This can also reflect a CLI update. |
+| `busy` | The shared update and backup lock (`/opt/var/lib/skeen/updates/lock`) is held, including by a CLI operation. |
 | `phase` | `idle` before a status is recorded, `done` on completion, or an active phase such as `check`, `apply`, `download`, `prepare`, `deps`, `install`, or `restart`. The phases depend on the component and operation. |
 | `result` | Outcome when `phase` is `done`. `available` and `build_available` indicate an installable release or an alternative sing-box build. `current` means no update is offered, `installed` means the file was installed, and `interrupted` means an operation stopped before a final status was recorded. |
 | `current`, `latest` | Installed version and version found by the release check, when known. Values may be absent or empty. |
@@ -669,21 +673,83 @@ Poll `GET /api/updates` for progress and the final result. If the selected relea
 | `409` | `busy`, `check_required` | An operation holds the lock, or `apply` requires a new check and its matching tag. |
 | `503` | `missing_flock`, `update_dir_failed`, `update_lock_failed`, `update_state_failed`, `worker_unavailable` | The update process could not be started. |
 
+### 12. GET /api/backups
+
+Lists managed uncompressed `.tar` backups of `/opt/etc/skeen` in `/opt/var/lib/skeen/backups/`, newest first, and reports the last API backup job. Requires a configured `secret` and a valid `X-API-Key`.
+
+```bash
+curl http://192.168.1.1:3000/api/backups \
+  -H 'X-API-Key: your_secret_key'
+```
+
+#### Successful Response (`200 OK`)
+
+```json
+{
+  "busy": false,
+  "limit": 5,
+  "items": [
+    {"id":"skeen-2026-12-06_174500.tar","kind":"manual","created":1796579100,"size":10240}
+  ],
+  "job": {"id":"K4mP2s","operation":"create","phase":"done","result":"created"}
+}
+```
+
+| Field | Description |
+| ----- | ----- |
+| `busy` | The shared update and backup lock is held, including by a CLI operation. |
+| `limit` | Number of regular backups retained. One pre-restore backup is retained separately. |
+| `items` | Array of backups, empty when none exist. `id` is the filename, `kind` is `manual` or `safety`, `created` is a Unix timestamp in seconds, and `size` is the archive size in bytes. |
+| `job` | Most recent API backup job, omitted if none is recorded. Its `id` matches the value returned by POST. `phase` is initially `create`, `restore`, or `delete`; restore also reports `validate`, `protect`, and `replace`. At `done`, read `result`. |
+
+### 13. POST /api/backups
+
+Starts a background backup operation on the router. Requires `Content-Type: application/json`, a configured `secret`, and a valid `X-API-Key`. The request body limit is 1,024 bytes.
+
+- `operation`: `create`, `restore`, or `delete`.
+- `id`: Required for `restore` and `delete`. Pass the exact filename from `items[].id`, without a path. Omit it for `create`.
+
+```bash
+curl -X POST http://192.168.1.1:3000/api/backups \
+  -H 'X-API-Key: your_secret_key' \
+  -H 'Content-Type: application/json' \
+  -d '{"operation":"create"}'
+```
+
+#### Accepted Response (`202 Accepted`)
+
+```json
+{"job":"K4mP2s"}
+```
+
+This confirms the job started, not that it succeeded. Poll `GET /api/backups` about every two seconds until the matching `job.id` has `phase: "done"` and `busy` is `false`. On `429`, wait for `Retry-After`. Only the latest job is retained.
+
+Successful results are `created`, `restored`, and `deleted`. `prune_failed` and `restore_prune_failed` mean the backup was created or the files were restored, respectively, but old backups could not be pruned. Other results include `not_found`, `no_config`, `no_space`, `invalid_archive`, `storage_failed`, `create_failed`, `restore_failed`, `delete_failed`, and `interrupted`.
+
+Restore validates and stages the archive before replacing files and saves a pre-restore backup when current configuration exists. Restore does not restart services. Apply restored settings separately. Existing `.tar.gz` files are not managed or migrated.
+
+| Code | `error` | Description |
+| ----- | ----- | ----- |
+| `400` | `invalid_request` | Invalid content type, body size, JSON, operation, or archive ID. |
+| `403` | `key_required` | No API key is configured. A missing or invalid request key returns `401` when configured. |
+| `409` | `busy` | Another operation holds the shared lock. |
+| `503` | `skeen_unsupported`, `missing_flock`, `storage_failed`, `update_dir_failed`, `update_lock_failed` | The installed SKeen does not support the backup API or the operation could not start. GET can return `skeen_unsupported` if it cannot read the list. |
+
 ## 7. HTTP Response Codes
 
 | Code | Status | Description |
 | ----- | ----- | ----- |
 | `200` | **OK** | Request completed successfully. |
-| `202` | **Accepted** | An update operation started in the background. |
+| `202` | **Accepted** | An update or backup operation started in the background. |
 | `204` | **No Content** | Successful response for `OPTIONS` CORS preflight request. |
 | `400` | **Bad Request** | Malformed HTTP request, invalid JSON, or unregistered command in `/api/exec`. |
 | `401` | **Unauthorized** | Missing or invalid `X-API-Key` header. |
-| `403` | **Forbidden** | `/api/updates` requires a configured API key. |
+| `403` | **Forbidden** | `/api/updates` and `/api/backups` require a configured API key. |
 | `404` | **Not Found** | Route does not exist or Dashboard is disabled. |
 | `406` | **Not Acceptable** | The client did not send the required `Accept-Encoding: gzip` header needed to serve the embedded dashboard at `/`. |
-| `409` | **Conflict** | The update lock is held or an installation requires a matching release check. |
+| `409` | **Conflict** | The shared update and backup lock is held or an installation requires a matching release check. |
 | `413` | **Payload Too Large** | Request body size exceeds the **1 MB** limit. |
 | `429` | **Too Many Requests** | Rate limit exceeded. See the `Retry-After` header. |
 | `431` | **Request Header Fields Too Large** | Number of header lines exceeds the **50 line** limit (Slowloris mitigation). |
 | `500` | **Internal Server Error** | File write error, or `jsonfilter` could not be started / could not parse a JSON file for `GET /api/file`. |
-| `503` | **Service Unavailable** | The update process could not be started. |
+| `503` | **Service Unavailable** | An update or backup operation is unavailable or could not start. |

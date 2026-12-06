@@ -38,6 +38,10 @@
 
    * [POST /api/updates](#11-post-apiupdates)
 
+   * [GET /api/backups](#12-get-apibackups)
+
+   * [POST /api/backups](#13-post-apibackups)
+
 7. [Коды ответов HTTP](#7-коды-ответов-http)
 
 ---
@@ -164,7 +168,7 @@ skeen-api {start|stop|restart|run|status|update|version}
 X-API-Key: ваш_секретный_ключ
 ```
 
-В случае отсутствия или неверного ключа сервер вернет ответ `401 Unauthorized`. Для обоих методов `/api/updates` ключ `secret` должен быть задан в конфигурации. Если он пуст, сервер вернёт `403 Forbidden` с `{"error":"key_required"}`.
+В случае отсутствия или неверного ключа сервер вернет ответ `401 Unauthorized`. Для обоих методов `/api/updates` и `/api/backups` ключ `secret` должен быть задан в конфигурации. Если он пуст, сервер вернёт `403 Forbidden` с `{"error":"key_required"}`.
 
 ### CORS & Security Headers
 
@@ -457,7 +461,7 @@ curl -X GET "http://192.168.1.1:3000/api/file?name=skeen" \
 
 ### 7. POST /api/file
 
-Сохранение/обновление содержимого файла конфигурации. Пока удерживается блокировка обновлений, API возвращает `409 Conflict` с `{"error":"An update is in progress"}`.
+Сохранение содержимого файла конфигурации. Если обновление или операция с копиями удерживает общую блокировку, API возвращает `409 Conflict` с `{"error":"An update is in progress"}`.
 
 * **Метод**: `POST`
 
@@ -520,12 +524,12 @@ curl -X POST http://192.168.1.1:3000/api/file \
 
 #### Разрешенные команды (`param`):
 
-`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `help`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `backup`, `backups`, `clean`, `sync`, `headers`, `restore <file>`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`
+`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`
 
 * `areload` планирует перезапуск сервиса API через 2 секунды, чтобы текущий HTTP-запрос успел завершиться. Используйте команду, если после обновления API поле `api.restart_required` в `GET /api/updates` равно `true`.
 * `aupdate` проверяет и устанавливает обновление API синхронно. При успешной установке возвращает `"updated": true` и планирует перезапуск API через 2 секунды. Если версия уже актуальна или произошла ошибка, возвращает `"updated": false` и оставляет сервис запущенным. Для фоновых обновлений веб-панель использует [POST /api/updates](#11-post-apiupdates).
 
-Пока удерживается блокировка обновлений, `POST /api/exec` возвращает `409 Conflict` с `{"error":"An update is in progress"}` даже для разрешённых команд.
+Пока удерживается общая блокировка обновлений и резервных копий, `POST /api/exec` возвращает `409 Conflict` с `{"error":"An update is in progress"}` даже для разрешённых команд. Для работы с копиями используйте [POST /api/backups](#13-post-apibackups).
 
 #### Ответ при успешном обновлении API:
 
@@ -631,7 +635,7 @@ curl http://192.168.1.1:3000/api/updates \
 
 | Поле | Описание |
 | ----- | ----- |
-| `busy` | Удерживается общая блокировка обновлений, в том числе при обновлении из CLI. |
+| `busy` | Удерживается общая блокировка обновлений и резервных копий (`/opt/var/lib/skeen/updates/lock`), в том числе при операции из CLI. |
 | `phase` | `idle`, если статус ещё не записан, `done` после завершения или текущий этап, например `check`, `apply`, `download`, `prepare`, `deps`, `install` или `restart`. Этапы зависят от компонента и операции. |
 | `result` | Результат при `phase: "done"`. `available` и `build_available` означают, что можно установить релиз или другую сборку sing-box. `current` означает, что обновление не предлагается, `installed` — файл установлен, `interrupted` — операция прервалась до записи финального статуса. |
 | `current`, `latest` | Установленная версия и версия, найденная при проверке релиза, если они известны. Поля могут отсутствовать или быть пустыми. |
@@ -695,21 +699,83 @@ curl -X POST http://192.168.1.1:3000/api/updates \
 | `409` | `busy`, `check_required` | Блокировка занята либо для `apply` требуется новая проверка и соответствующий тег. |
 | `503` | `missing_flock`, `update_dir_failed`, `update_lock_failed`, `update_state_failed`, `worker_unavailable` | Не удалось запустить процесс обновления. |
 
+### 12. GET /api/backups
+
+Возвращает список несжатых архивов `.tar` каталога `/opt/etc/skeen` из `/opt/var/lib/skeen/backups/` (новые сверху) и статус последнего задания API. Требуются настроенный `secret` и действительный `X-API-Key`.
+
+```bash
+curl http://192.168.1.1:3000/api/backups \
+  -H 'X-API-Key: ваш_секретный_ключ'
+```
+
+#### Успешный ответ (`200 OK`)
+
+```json
+{
+  "busy": false,
+  "limit": 5,
+  "items": [
+    {"id":"skeen-2026-12-06_174500.tar","kind":"manual","created":1796579100,"size":10240}
+  ],
+  "job": {"id":"K4mP2s","operation":"create","phase":"done","result":"created"}
+}
+```
+
+| Поле | Описание |
+| ----- | ----- |
+| `busy` | Удерживается общая блокировка обновлений и резервных копий, в том числе при операции из CLI. |
+| `limit` | Лимит обычных копий. Одна страховочная копия перед восстановлением хранится отдельно. |
+| `items` | Массив копий, пустой, если копий нет. `id` — имя файла, `kind` — `manual` (обычная) или `safety` (страховочная), `created` — Unix-время в секундах, `size` — размер архива в байтах. |
+| `job` | Последнее задание API. Если заданий ещё не было, поле отсутствует. `id` совпадает со значением из ответа POST. Начальный `phase` — `create`, `restore` или `delete`. Восстановление также сообщает этапы `validate`, `protect` и `replace`. При `done` смотрите `result`. |
+
+### 13. POST /api/backups
+
+Запускает фоновую операцию на роутере. Требуются `Content-Type: application/json`, настроенный `secret` и действительный `X-API-Key`. Лимит тела запроса — 1024 байта.
+
+- `operation`: `create` (создать), `restore` (восстановить) или `delete` (удалить).
+- `id`: обязателен для `restore` и `delete`. Передайте точное имя файла из `items[].id`, без пути. Для `create` не нужен.
+
+```bash
+curl -X POST http://192.168.1.1:3000/api/backups \
+  -H 'X-API-Key: ваш_секретный_ключ' \
+  -H 'Content-Type: application/json' \
+  -d '{"operation":"create"}'
+```
+
+#### Задание принято (`202 Accepted`)
+
+```json
+{"job":"K4mP2s"}
+```
+
+Этот ответ подтверждает запуск, а не успех операции. Опрашивайте `GET /api/backups` примерно раз в две секунды, пока у задания с совпадающим `job.id` не появится `phase: "done"`, а `busy` не станет `false`. При `429` выждите интервал из `Retry-After`. Сохраняется статус только последнего задания.
+
+Успешные результаты: `created`, `restored`, `deleted`. `prune_failed` и `restore_prune_failed` означают, что копия создана или файлы восстановлены, но удалить лишние архивы не удалось. Другие результаты: `not_found`, `no_config`, `no_space`, `invalid_archive`, `storage_failed`, `create_failed`, `restore_failed`, `delete_failed`, `interrupted`.
+
+Перед заменой рабочих файлов архив проверяется и распаковывается во временный каталог. Если текущая конфигурация существует, создаётся страховочная копия. Восстановление не перезапускает сервисы: применяйте настройки отдельно. Существующие `.tar.gz` не обслуживаются и не мигрируются.
+
+| Код | `error` | Описание |
+| ----- | ----- | ----- |
+| `400` | `invalid_request` | Неверный тип содержимого, размер тела, JSON, операция или ID архива. |
+| `403` | `key_required` | Ключ API не настроен. Если он настроен, но не передан или неверен, сервер возвращает `401`. |
+| `409` | `busy` | Другая операция удерживает общую блокировку. |
+| `503` | `skeen_unsupported`, `missing_flock`, `storage_failed`, `update_dir_failed`, `update_lock_failed` | Установленный SKeen не поддерживает API копий либо операцию не удалось запустить. GET может вернуть `skeen_unsupported`, если не удалось прочитать список. |
+
 ## 7. Коды ответов HTTP
 
 | Код | Статус | Описание |
 | ----- | ----- | ----- |
 | `200` | **OK** | Запрос выполнен успешно. |
-| `202` | **Accepted** | Операция обновления запущена в фоне. |
+| `202` | **Accepted** | Обновление или операция с копиями запущены в фоне. |
 | `204` | **No Content** | Успешный ответ на `OPTIONS` CORS preflight запрос. |
 | `400` | **Bad Request** | Неверный HTTP-запрос, некорректный JSON или незарегистрированная команда в `/api/exec`. |
 | `401` | **Unauthorized** | Отсутствует или передан неверный заголовок `X-API-Key`. |
-| `403` | **Forbidden** | Для `/api/updates` требуется настроенный ключ API. |
+| `403` | **Forbidden** | Для `/api/updates` и `/api/backups` требуется настроенный ключ API. |
 | `404` | **Not Found** | Запрошенный маршрут не существует или отключен Dashboard. |
 | `406` | **Not Acceptable** | Клиент не передал заголовок `Accept-Encoding: gzip`, необходимый для отдачи embedded dashboard на маршруте `/`. |
-| `409` | **Conflict** | Блокировка обновлений занята или для установки нужна проверка соответствующего релиза. |
+| `409` | **Conflict** | Общая блокировка обновлений и копий занята либо для установки нужна проверка соответствующего релиза. |
 | `413` | **Payload Too Large** | Размер тела запроса превышает лимит в **1 МБ**. |
 | `429` | **Too Many Requests** | Превышен лимит частоты запросов (rate limit). См. заголовок `Retry-After`. |
 | `431` | **Request Header Fields Too Large** | Количество заголовочных строк превысило лимит в **50 строк** (защита от Slowloris). |
 | `500` | **Internal Server Error** | Ошибка записи файла либо ошибка запуска `jsonfilter`/разбора JSON-файла при `GET /api/file`. |
-| `503` | **Service Unavailable** | Не удалось запустить процесс обновления. |
+| `503` | **Service Unavailable** | Обновление или операция с копиями недоступны либо не удалось их запустить. |
