@@ -127,9 +127,11 @@ fe80::/10          # Link-Local Unicast (RFC 4291)
 ff00::/8           # Multicast (RFC 4291)
 "
 
-# Keep update state under the Entware installation so service restarts cannot clear it.
-# Match UPDATE_DIR in skeen-api.lua.
-readonly DASH_UPDATE_DIR="${ENTWARE_DIR}/var/lib/skeen-updates"
+# Keep persistent state under Entware. Match STATE_DIR in skeen-api.lua.
+readonly STATE_DIR="${ENTWARE_DIR}/var/lib/skeen"
+readonly DASH_UPDATE_DIR="${STATE_DIR}/updates"
+readonly BACKUP_DIR="${STATE_DIR}/backups"
+readonly BACKUP_LIMIT=5
 
 readonly DELIMETER="------------------------------------------------"
 
@@ -1309,6 +1311,22 @@ uninstall() {
 
   if [ -f "$SERVICE_API_SCRIPT" ] && "$SERVICE_API_SCRIPT" stop; then
     echomsg "--REMOVING_SKEEN_NAME_API_SCRIPT--"; rm -f "$SERVICE_API_SCRIPT"
+  fi
+
+  if [ -n "$(backup_inventory)" ]; then
+    while :; do
+      printf '%s ' "--UNINSTALL_DELETE_BACKUPS--" >/dev/tty
+      read -r opt </dev/tty || break
+      case "$opt" in
+        y|Y)
+          echomsg "--UNINSTALL_REMOVING_BACKUPS--"
+          rm -rf "$BACKUP_DIR" && rmdir "$STATE_DIR" 2>/dev/null
+          break
+          ;;
+        n|N|'') break ;;
+        *) echoerr "--PLEASE_ENTER_Y_YES_OR_N_NO--" ;;
+      esac
+    done
   fi
 
   if [ -d "$WORK_DIR" ]; then
@@ -3891,86 +3909,287 @@ test_firewall() {
   press_any_key_to_menu
 }
 
+backup_kind() {
+  case "$1" in *[!a-zA-Z0-9._-]*) return 1 ;; esac
+  case "$1" in
+    skeen-before-?*.tar) echo safety ;;
+    skeen-?*.tar) echo manual ;;
+    *) return 1 ;;
+  esac
+}
+
+backup_inventory() (
+  local path id kind time size stamp clock minute metadata
+  set --
+  for path in "$BACKUP_DIR"/skeen-*.tar; do
+    [ -f "$path" ] && [ ! -L "$path" ] || continue
+    case "${path##*/}" in *[!a-zA-Z0-9._-]*) continue ;; esac
+    set -- "$@" "$path"
+  done
+  [ "$#" -gt 0 ] || return 0
+  # Read metadata in one call. If a row is missing, keep the per-file fallback.
+  metadata="$(stat -t "$@" 2>/dev/null)"
+  printf '%s\n' "$metadata" '' "$@" | awk '
+    !paths && !NF { paths=1; next }
+    !paths && (NF == 15 || NF == 16) && $13 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ {
+      meta[$1]=$13 " " $2
+    }
+    paths && NF { print $0, meta[$0] }
+  ' | while read -r path time size; do
+    id="${path##*/}"
+    kind="$(backup_kind "$id")" || continue
+    case "$time:$size" in
+      *[!0-9:]*|:*|*:)
+        # Use the UTC timestamp from the filename when stat metadata is unavailable.
+        stamp="${id#skeen-}"; stamp="${stamp#before-}"
+        clock="${stamp#*_}"; clock="${clock%.tar}"; clock="${clock%%-*}"
+        case "$clock" in
+          [0-9][0-9][0-9][0-9][0-9][0-9])
+            minute="${clock#??}"
+            time="$(date -u -d "${stamp%%_*} ${clock%????}:${minute%??}:${clock#????}" +%s 2>/dev/null)" || time=0
+            ;;
+          *) time=0 ;;
+        esac
+        size="$(wc -c < "$path")" || continue
+        ;;
+    esac
+    printf '%020d %s %s %s %s\n' "$time" "$id" "$time" "$size" "$kind"
+  done | LC_ALL=C sort -r | awk '{ print $3, $4, $5, $2 }'
+)
+
 backup_list() {
-  find "$ENTWARE_DIR" -maxdepth 1 -type f -name "skeen_*.tar"
-}
-
-backup_create() {
-  local archive_path parent_dir folder_name required_mb
-
-  if [ -d "$WORK_DIR" ] && [ "$(ls -A "$WORK_DIR")" ]; then
-    required_mb="$(du -sm "$WORK_DIR" | awk '{print $1}')"
-
-    check_free_space "$required_mb"
-
-    echomsg "--CREATING_A_BACKUP_OF_THE_CURRENT_CONFIGU--"
-    archive_path="${ENTWARE_DIR}/skeen_$(date '+%Y-%m-%d_%H%M%S').tar"
-    parent_dir=$(dirname "$WORK_DIR")
-    folder_name=$(basename "$WORK_DIR")
-    if tar -cf "$archive_path" -C "$parent_dir" "$folder_name"; then
-      echook "--BACKUP_SUCCESSFULLY_CREATED_AT_ARCHIVE_P--"
-    else
-      echoerr "--ERROR_CREATING_BACKUP--"
-      return 1
-    fi
-  else
-    echowarn "--NO_CURRENT_CONFIGURATION_FOUND_SKIPPING--"
+  local entries job sep="" time size kind id display_size
+  if [ "$1" = "--json" ]; then
+    job="$(cat "$BACKUP_DIR/.job" 2>/dev/null)"
+    printf '{"limit":%s,"job":%s,"items":[' "$BACKUP_LIMIT" "${job:-null}"
   fi
-  return 0
+  entries="$(backup_inventory)"
+  if [ "$1" != "--json" ] && [ -z "$entries" ]; then
+    echomsg "--BACKUP_LIST_EMPTY--"
+    return
+  fi
+  while read -r time size kind id; do
+    [ -n "$id" ] || continue
+    if [ "$1" = "--json" ]; then
+      printf '%s{"id":"%s","kind":"%s","created":%s,"size":%s}' "$sep" "$id" "$kind" "$time" "$size"
+      sep=,
+    else
+      display_size="$(LC_ALL=C awk -v bytes="$size" 'BEGIN {
+        mb = bytes / 1048576
+        if (mb > 0 && mb < 0.01) { print "<0.01MB"; exit }
+        size = sprintf("%.2f", mb)
+        sub(/0+$/, "", size); sub(/\.$/, "", size)
+        print size "MB"
+      }')"
+      printf '%s %s\n' "$(green "$id")" "$(cyan "$display_size")"
+    fi
+  done <<EOF
+$entries
+EOF
+  [ "$1" != "--json" ] || printf ']}\n'
 }
 
-backup_restore() {
-  local tarname="${1:-}"
-  local archive_path
+backup_state() {
+  [ -n "${backup_job:-}" ] || return 0
+  printf '{"id":"%s","operation":"%s","phase":"%s","result":"%s"}\n' \
+    "$backup_job" "$operation" "$1" "${2:-}" > "$BACKUP_DIR/.job.tmp" &&
+    mv -f "$BACKUP_DIR/.job.tmp" "$BACKUP_DIR/.job"
+}
 
-  restore() {
-    local archive_path="${ENTWARE_DIR}/${1:-}"
-    local work_dir_backup required_mb
+backup_fail() { printf '%s\n' "$1"; exit 1; }
 
-    if [ -f "$archive_path" ] && tar -tf "$archive_path" | grep -q "^skeen/"; then
-      required_mb="$(du -sm "$archive_path" | awk '{print $1}')"
-      check_free_space "$required_mb"
+backup_validate_archive() {
+  local archive="$1"
+  # Accept tar's octal encoding of high bytes, but reject escaped controls,
+  # unsafe paths, links and special files before extraction.
+  LC_ALL=C tar --absolute-names --quoting-style=escape -tf "$archive" > "$stage/names" &&
+    awk '{ gsub(/\\[23][0-7][0-7]/,"_") }
+         index($0,"\\") || $0 !~ /^skeen(\/|$)/ || /(^|\/)\.\.(\/|$)/ { exit 1 }
+         END { if (NR == 0) exit 1 }' "$stage/names" || return 1
+  LC_ALL=C tar --absolute-names --numeric-owner --quoting-style=escape -tvf "$archive" > "$stage/types" || return 1
+  # Estimate extraction space from member sizes, rounding each up to a disk block.
+  archive_kb="$(awk '$1 !~ /^[-d]/ || $1 ~ /[sStT]/ || $3 !~ /^[0-9]+$/ { failed=1; exit }
+                    { total += 4 * int(($3 + 4095) / 4096) + 4 }
+                    END { if (failed || NR == 0) exit 1; printf "%.0f\n", total }' "$stage/types")"
+}
 
-      work_dir_backup="${ENTWARE_DIR}/skeen_backup"
-      mv "$WORK_DIR" "$work_dir_backup"
-      mkdir -p "$WORK_DIR"
-      echomsg "--EXTRACTING_ARCHIVE_ARCHIVE_PATH--"
-      if tar --strip-components=1 -xf "$archive_path" -C "$WORK_DIR"; then
-        rm -rf "$work_dir_backup"
-        echook "--BACKUP_SUCCESSFULLY_RESTORED--"
-      else
-        rm -rf "$WORK_DIR"
-        mv "$work_dir_backup" "$WORK_DIR"
-        echoerr "--ERROR_EXTRACTING_ARCHIVE_ARCHIVE_PATH--"
-        return 1
-      fi
-    else
-      echoerr "--ARCHIVE_MISSING_OR_SKEEN_FOLDER_NOT_FOUN--"
-      return 1
+backup_snapshot() {
+  local prefix="$1" target available
+  [ -f "$SKEEN_CONFIG" ] || backup_fail "no_config"
+  available="$(free_space_mb "$BACKUP_DIR")"
+  if [ "$available" = 0 ]; then backup_fail "no_space"; fi
+  if ! tar -cf "$archive_stage/archive" -C "${WORK_DIR%/*}" "${WORK_DIR##*/}"; then
+    if [ "$(free_space_mb "$BACKUP_DIR")" = 0 ]; then backup_fail "no_space"; fi
+    backup_fail "create_failed"
+  fi
+  backup_validate_archive "$archive_stage/archive" || backup_fail "create_failed"
+  target="$BACKUP_DIR/$prefix$(date -u '+%Y-%m-%d_%H%M%S').tar"
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    # A second snapshot in the same second must not replace the first.
+    sleep 1
+    target="$BACKUP_DIR/$prefix$(date -u '+%Y-%m-%d_%H%M%S').tar"
+    if [ -e "$target" ] || [ -L "$target" ]; then backup_fail "create_failed"; fi
+  fi
+  mv -f "$archive_stage/archive" "$target" || backup_fail "create_failed"
+  snapshot="${target##*/}"
+}
+
+backup_prune() {
+  local kind="$1" keep="$2" newest="$3" id failed=0
+  # Always keep the just-published archive, even if the clock changed.
+  for id in $(backup_inventory | awk -v kind="$kind" -v keep="$keep" -v newest="$newest" \
+    '$3 == kind && $4 != newest && ++count >= keep { print $4 }'); do
+    rm -f "$BACKUP_DIR/$id" || failed=1
+  done
+  return "$failed"
+}
+
+backup_operation() (
+  local operation="$1" id="$2" archive available archive_kb snapshot
+  local stage="" archive_stage="" cache="" swapping=0 committed=0
+  umask 077
+  unset TAR_OPTIONS
+  trap '
+    if [ "$swapping" = 1 ] && [ "$committed" = 0 ]; then
+      if [ ! -d "$stage/skeen" ] && ! mv -T "$WORK_DIR" "$stage/skeen"; then exit 1; fi
+      if [ -d "$stage/previous" ] && ! mv -T "$stage/previous" "$WORK_DIR"; then exit 1; fi
     fi
+    if [ "$operation" = restore ] && [ "$committed" = 0 ] && [ -n "$snapshot" ]; then
+      rm -f "$BACKUP_DIR/$snapshot"
+    fi
+    [ -z "$cache" ] || rm -f "$cache"
+    [ -z "$stage" ] || rm -rf "$stage"
+    [ -z "$archive_stage" ] || rm -rf "$archive_stage"
+  ' EXIT
+  trap 'backup_fail interrupted' INT TERM
 
-    return 0
-  }
+  if [ "$operation" != create ]; then
+    backup_kind "$id" >/dev/null || backup_fail "not_found"
+    archive="$BACKUP_DIR/$id"
+    if [ ! -f "$archive" ] || [ -L "$archive" ]; then backup_fail "not_found"; fi
+  fi
+  if [ "$operation" = delete ]; then
+    rm -f "$archive" || backup_fail "delete_failed"
+    echo deleted
+    return
+  fi
 
-  if is_tty && [ "$CALLER" = "cli" ] && [ -z "$tarname" ]; then
-    while :; do
-      # shellcheck disable=SC3045
-      printf "--ENTER_THE_NAME_OF_THE_BACKUP_ARCHIVE_FIL--"
-      # shellcheck disable=SC3045
-      printf "--LOCATED_IN_THE_OPT_ROOT_DIRECTORY_N--"
-      # Translation placeholders supply the format specifiers at build time.
-      # shellcheck disable=SC3045,SC2182
-      printf "--FOR_EXAMPLE_S--" "$(cyan "skeen.tar")" >/dev/tty
-      read -r tarname </dev/tty
-      [ -z "$tarname" ] && exit 1
-      restore "$tarname" && break
-    done
-  elif [ -n "$tarname" ]; then
-    restore "$tarname"
+  archive_stage="$(mktemp -d "$BACKUP_DIR/.archive.XXXXXX")" || backup_fail "storage_failed"
+  if [ "$operation" = create ]; then
+    stage="$archive_stage"
+    backup_snapshot "skeen-"
+    backup_prune "manual" "$BACKUP_LIMIT" "$snapshot" || backup_fail "prune_failed"
+    printf 'created %s/%s\n' "$BACKUP_DIR" "$snapshot"
+    return
+  fi
+
+  backup_state "validate" || backup_fail "storage_failed"
+  stage="$(mktemp -d "${WORK_DIR%/*}/.skeen-restore.XXXXXX")" || backup_fail "storage_failed"
+  backup_validate_archive "$archive" || backup_fail "invalid_archive"
+  available="$(free_space_mb "${WORK_DIR%/*}")"
+  if [ -n "$available" ] && [ "$available" -le "$(((archive_kb + 1023) / 1024))" ]; then
+    backup_fail "no_space"
+  fi
+  tar --no-same-owner --no-same-permissions -xf "$archive" -C "$stage" || backup_fail "invalid_archive"
+  [ -f "$stage/skeen/skeen.json" ] || backup_fail "invalid_archive"
+  jsonfilter -i "$stage/skeen/skeen.json" -e '@' >/dev/null || backup_fail "invalid_archive"
+  create_run_dir || backup_fail "storage_failed"
+  cache="$(mktemp "$RUN_DIR/.config.XXXXXX")" || backup_fail "storage_failed"
+  cp "$stage/skeen/skeen.json" "$cache" || backup_fail "storage_failed"
+
+  backup_state "protect" || backup_fail "storage_failed"
+  if [ -e "$WORK_DIR" ]; then
+    if [ ! -d "$WORK_DIR" ] || [ -L "$WORK_DIR" ]; then backup_fail "restore_failed"; fi
+    if [ -n "$(ls -A "$WORK_DIR")" ]; then
+      backup_snapshot "skeen-before-"
+    fi
+  fi
+  backup_state "replace" || backup_fail "storage_failed"
+  swapping=1
+  if [ -d "$WORK_DIR" ]; then mv -T "$WORK_DIR" "$stage/previous" || backup_fail "restore_failed"; fi
+  mv -T "$stage/skeen" "$WORK_DIR" || backup_fail "restore_failed"
+  mv -fT "$cache" "$SKEEN_RUN_CONFIG" || backup_fail "restore_failed"
+  committed=1
+  printf '%s\n' "${stage##*/}" > "$BACKUP_DIR/.generation.tmp" &&
+    mv -f "$BACKUP_DIR/.generation.tmp" "$BACKUP_DIR/.generation"
+  if [ -n "$snapshot" ]; then
+    backup_prune "safety" 1 "$snapshot" || backup_fail "restore_prune_failed"
+  fi
+  echo restored
+)
+
+backup_prepare() {
+  lock_updates && (umask 077; [ ! -L "$BACKUP_DIR" ] && mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR")
+}
+
+start_dashboard_backup() (
+  local operation="$1" id="$2" lock_error backup_job result token
+  case "$operation" in create|restore|delete) ;; *) return 1 ;; esac
+  backup_prepare || { echo "${lock_error:-storage_failed}"; return 1; }
+  umask 077
+  token="$(mktemp "$BACKUP_DIR/.token.XXXXXX")" || { echo storage_failed; return 1; }
+  backup_job="${token##*.}"
+  rm -f "$token"
+  backup_state "$operation" || { echo storage_failed; return 1; }
+  trap '' HUP
+  (
+    result="$(backup_operation "$operation" "$id")"
+    backup_state "done" "${result%% *}"
+  ) </dev/null >/dev/null 2>&1 &
+  printf 'started %s\n' "$backup_job"
+)
+
+backup_cli_locked() {
+  # archive_path is also referenced by the translated success message.
+  # shellcheck disable=SC2034
+  local result archive_path
+  if [ "$1" = create ]; then echomsg "--BACKUP_CREATING--"; fi
+  if result="$(backup_operation "$1" "$2")"; then
+    case "$result" in
+      created\ *) archive_path="${result#* }"; echook "--BACKUP_SUCCESSFULLY_CREATED_AT_ARCHIVE_P--" ;;
+      restored) echook "--BACKUP_SUCCESSFULLY_RESTORED--" ;;
+      deleted) echook "--BACKUP_DELETED--" ;;
+    esac
   else
-    echoerr "--NO_ARCHIVE_NAME_PROVIDED--"
+    echoerr "--BACKUP_OPERATION_FAILED-- ($result)"
     return 1
   fi
+}
+
+backup_cli() (
+  local lock_error
+  backup_prepare || { echoerr "--BACKUP_OPERATION_FAILED-- (${lock_error:-storage_failed})"; return 1; }
+  backup_cli_locked "$@"
+)
+
+backup_cli_dispatch() {
+  local id="${2:-}" answer
+  case "${1:-}" in
+    create) backup_cli create "" ;;
+    list) backup_list "$id" ;;
+    delete)
+      backup_kind "$id" >/dev/null || { echoerr "--NO_ARCHIVE_NAME_PROVIDED--"; return 1; }
+      if [ "${3:-}" != --yes ]; then
+        [ -t 0 ] || { echoerr "--BACKUP_DELETE_REQUIRES_YES--"; return 1; }
+        printf '%s\n' "$id" >/dev/tty
+        printf '%s' "--BACKUP_CONFIRM_DELETE--" >/dev/tty
+        read -r answer </dev/tty
+        case "$answer" in y|Y) ;; *) return 1 ;; esac
+      fi
+      backup_cli delete "$id"
+      ;;
+    restore)
+      if [ -z "$id" ] && [ -t 0 ]; then
+        backup_list ""
+        printf '%s ' "--ENTER_THE_NAME_OF_THE_BACKUP_ARCHIVE_FIL--" >/dev/tty
+        read -r id </dev/tty
+      fi
+      [ -n "$id" ] || { echoerr "--NO_ARCHIVE_NAME_PROVIDED--"; return 1; }
+      backup_cli restore "$id"
+      ;;
+    ""|help) printf '%s\n' "--BACKUP_USAGE--" ;;
+    *) printf '%s\n' "--BACKUP_USAGE--" >&2; return 1 ;;
+  esac
 }
 
 config_reset() {
@@ -3989,15 +4208,18 @@ config_reset() {
 
     case "$option" in
     y | Y)
-      if backup_create; then
-        rm -rf "$WORK_DIR"
+      if ! (
+        local lock_error
+        backup_prepare || { echoerr "--BACKUP_OPERATION_FAILED-- (${lock_error:-storage_failed})"; exit 1; }
+        backup_cli_locked create "" || exit 1
+        rm -rf "$WORK_DIR" || exit 1
         mkdir -p "$WORK_DIR"
         get_update_config
         download_singbox_config "$UPDATE_SINGBOX_BETA" "force"
         download_initial_ruleset
         create_skeen_config "force"
         echook "--CONFIGURATION_RESET_COMPLETED--"
-      else
+      ); then
         echoerr "--FAILED_TO_RESET_CONFIGURATION--"
       fi
       break
@@ -4474,7 +4696,10 @@ show_menu() {
 }
 
 show_help() {
-  printf '%s\n' "--USAGE_SKEEN_COMMAND_AVAILABLE_COMMANDS_S--"
+  if [ "${1:-}" != "tun" ]; then
+    printf '%s\n\n%s\n\n' "--USAGE_SKEEN_COMMAND_AVAILABLE_COMMANDS_S--" "--BACKUP_USAGE--"
+  fi
+  printf '%s\n' "--TUN_USAGE--"
 }
 
 case "$CALLER:$ACTION" in
@@ -4483,9 +4708,12 @@ case "$CALLER:$ACTION" in
   netfilter:*) exit 0 ;;
 esac
 
-if [ "$ACTION" = dashboard_update ]; then
-  start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $?
-fi
+# Keep maintenance commands ahead of configuration initialization and sync.
+case "$ACTION" in
+  dashboard_update) start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $? ;;
+  backup) shift; backup_cli_dispatch "$@"; exit $? ;;
+  dashboard_backup) start_dashboard_backup "${2:-}" "${3:-}"; exit $? ;;
+esac
 
 if [ -f "$SKEEN_SCRIPT" ]; then
   check_and_create_or_sync_skeen_config
@@ -4515,9 +4743,6 @@ if [ -f "$SKEEN_SCRIPT" ]; then
   format) format_config ;;
   api) run_api "$@" ;;
   dash) get_api_links "$2" ;;
-  backup) backup_create ;;
-  backups) backup_list ;;
-  restore) backup_restore "$2" ;;
   reset) config_reset ;;
   clean) clean_cache ;;
   sync) sync_config "$2" ;;
@@ -4529,7 +4754,7 @@ if [ -f "$SKEEN_SCRIPT" ]; then
     create) tun_create "$3" "$4" ;;
     delete) tun_delete "$3" ;;
     list) tun_list ;;
-    *) show_help | awk '/OpkgTun / {flag=1} flag' ;;
+    *) show_help tun ;;
     esac
     ;;
   get_singbox_config) get_singbox_config --json ;;

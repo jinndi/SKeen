@@ -7,10 +7,6 @@
     "en": "Applying firewall rules...",
     "ru": "Применение правил фаервола..."
   },
-  "ARCHIVE_MISSING_OR_SKEEN_FOLDER_NOT_FOUN": {
-    "en": "Archive missing or 'skeen' folder not found",
-    "ru": "Архив отсутствует или папка 'skeen' не найдена"
-  },
   "ASSESSMENT_BELOW_THE_WARNING_THRESHOLD": {
     "en": "Assessment: below the warning threshold",
     "ru": "Оценка: ниже порога предупреждения"
@@ -147,9 +143,37 @@
     "en": "Backup successfully created at {archive_path}",
     "ru": "Резервная копия успешно создана: {archive_path}"
   },
+  "BACKUP_CREATING": {
+    "en": "Creating backup...",
+    "ru": "Создание резервной копии..."
+  },
   "BACKUP_SUCCESSFULLY_RESTORED": {
     "en": "Backup successfully restored",
     "ru": "Резервная копия успешно восстановлена"
+  },
+  "BACKUP_DELETED": {
+    "en": "Backup deleted",
+    "ru": "Резервная копия удалена"
+  },
+  "BACKUP_OPERATION_FAILED": {
+    "en": "Backup operation failed",
+    "ru": "Операция с резервной копией не выполнена"
+  },
+  "BACKUP_CONFIRM_DELETE": {
+    "en": "Delete this backup permanently? [y/N] ",
+    "ru": "Удалить эту копию без возможности восстановления? [y/N] "
+  },
+  "BACKUP_DELETE_REQUIRES_YES": {
+    "en": "Use --yes to confirm deletion in non-interactive mode",
+    "ru": "Для удаления в неинтерактивном режиме укажите --yes"
+  },
+  "BACKUP_USAGE": {
+    "en": "Backups:\n  backup create          - Create a configuration backup\n  backup restore <name>  - Restore a backup by name\n  backup delete <name>   - Delete a backup by name\n  backup list            - List backups",
+    "ru": "Резервные копии:\n  backup create         - Создать копию конфигурации\n  backup restore <имя>  - Восстановить копию по имени\n  backup delete <имя>   - Удалить копию по имени\n  backup list           - Показать список копий"
+  },
+  "BACKUP_LIST_EMPTY": {
+    "en": "No backups yet. Create one with: backup create",
+    "ru": "Резервных копий пока нет, создайте через: backup create"
   },
   "BINARY_FILE_SING_BOX_NOT_FOUND_INSIDE_TH": {
     "en": "Binary file sing-box not found inside the package!",
@@ -299,10 +323,6 @@
     "en": "Create {SKEEN_NAME} autostart script...",
     "ru": "Создание скрипта автозапуска {SKEEN_NAME}..."
   },
-  "CREATING_A_BACKUP_OF_THE_CURRENT_CONFIGU": {
-    "en": "Creating a backup of the current configuration...",
-    "ru": "Создание резервной копии конфигурации..."
-  },
   "CREATING_CONFIGURATION_FILE_SKEEN_NAME": {
     "en": "Creating configuration file {SKEEN_NAME}...",
     "ru": "Создаем конфигурационный файл {SKEEN_NAME}..."
@@ -388,12 +408,8 @@
     "ru": "Текущий скрипт {SKEEN_NAME} установлен успешно"
   },
   "ENTER_THE_NAME_OF_THE_BACKUP_ARCHIVE_FIL": {
-    "en": "Enter the name of the backup archive file\\n",
-    "ru": "Введите имя файла резервного архива\\n"
-  },
-  "ERROR_CREATING_BACKUP": {
-    "en": "Error creating backup!",
-    "ru": "Ошибка создания резервной копии!"
+    "en": "Enter the name of the backup archive file:",
+    "ru": "Введите имя файла резервного архива:"
   },
   "ERROR_CREATING_FILE_FAKEIP_INTERCEPT_FIL": {
     "en": "Error creating file {FAKEIP_INTERCEPT_FILE}",
@@ -402,10 +418,6 @@
   "ERROR_CREATING_TEMPORARY_FILE_FOR_IPSET": {
     "en": "Error creating temporary file for ipset {FAKEIP_INTERCEPT_SET}",
     "ru": "Ошибка создания временного файла для ipset {FAKEIP_INTERCEPT_SET}"
-  },
-  "ERROR_EXTRACTING_ARCHIVE_ARCHIVE_PATH": {
-    "en": "Error extracting archive {archive_path}",
-    "ru": "Ошибка распаковки архива {archive_path}"
   },
   "ERROR_SPLITTING_CONFIGURATION_SYNC_CANCE": {
     "en": "Error splitting configuration, sync canceled!",
@@ -430,10 +442,6 @@
   "EXECUTABLE_FILE_SINGBOX_NAME_IS_MISSING": {
     "en": "Executable file {SINGBOX_NAME} is missing",
     "ru": "Исполняемый файл {SINGBOX_NAME} отсутствует"
-  },
-  "EXTRACTING_ARCHIVE_ARCHIVE_PATH": {
-    "en": "Extracting archive {archive_path}...",
-    "ru": "Распаковка архива {archive_path}..."
   },
   "EXTRACTING_PKG_NAME": {
     "en": "Extracting {PKG_NAME}",
@@ -579,10 +587,6 @@
     "en": "Formatting {SINGBOX_NAME} configuration...",
     "ru": "Форматирование конфигурации {SINGBOX_NAME}..."
   },
-  "FOR_EXAMPLE_S": {
-    "en": "for example %s: ",
-    "ru": "например %s: "
-  },
   "FOR_REINSTALLATION_USE": {
     "en": "For reinstallation, use:",
     "ru": "Для повторной установки используйте:"
@@ -695,10 +699,6 @@
     "en": "--- Local TCP sockets (netstat) ---",
     "ru": "--- Локальные TCP-сокеты (netstat) ---"
   },
-  "LOCATED_IN_THE_OPT_ROOT_DIRECTORY_N": {
-    "en": "located in the /opt root directory,\\n",
-    "ru": "находящегося в корневом каталоге /opt,\\n"
-  },
   "LOGGER_P_NOTICE_T_SKEEN_NAME_UPDATING_RULES": {
     "en": "Updating {type} rules for {table} table",
     "ru": "Обновление {type} правил {table} таблицы"
@@ -783,10 +783,6 @@
     "en": "No archive name provided",
     "ru": "Имя архива не указано"
   },
-  "NO_CURRENT_CONFIGURATION_FOUND_SKIPPING": {
-    "en": "No current configuration found, skipping backup",
-    "ru": "Конфигурация не найдена, резервное копирование пропущено"
-  },
   "NO_FREE_GID_AVAILABLE": {
     "en": "No free GID available",
     "ru": "Нет свободного GID"
@@ -870,6 +866,14 @@
   "REMOVING_SINGBOX_NAME_BINARY": {
     "en": "Removing {SINGBOX_NAME} binary...",
     "ru": "Удаление файла {SINGBOX_NAME}..."
+  },
+  "UNINSTALL_DELETE_BACKUPS": {
+    "en": "Delete backups? [y/N]:",
+    "ru": "Удалить резервные копии? [y/N]:"
+  },
+  "UNINSTALL_REMOVING_BACKUPS": {
+    "en": "Removing backups...",
+    "ru": "Удаляем резервные копии..."
   },
   "REMOVING_SKEEN_NAME_API_SCRIPT": {
     "en": "Removing {SKEEN_NAME} API script...",
@@ -1164,8 +1168,12 @@
     "ru": "URL должен начинаться с http:// или https://"
   },
   "USAGE_SKEEN_COMMAND_AVAILABLE_COMMANDS_S": {
-    "en": "Usage:\n  skeen [command]\n\nAvailable Commands:\n  start   - Start service\n  stop    - Stop service\n  restart - Full restart\n  reload  - Reload {SINGBOX_NAME} only\n  kill    - Force stop\n  status  - Show status\n  version - Show version\n  help    - Help about any command\n  iface   - Show network interface table\n  connstat- Connection diagnostics\n  update  - Check and install updates\n  test    - Test firewall rules\n  deps    - Check dependencies\n  check   - Check configuration\n  format  - Format {SINGBOX_NAME} configuration\n  api     - {SINGBOX_NAME} API management commands\n  dash    - Get API links for management panels\n  backup  - Create archive of {WORK_DIR}\n  backups - List created archives in {ENTWARE_DIR}\n  restore - Restore {WORK_DIR} from archive in {ENTWARE_DIR}\n  reset   - Reset {WORK_DIR} to default\n  clean   - Clear {SINGBOX_NAME} cache file\n  sync    - Synchronize {SINGBOX_NAME} configuration\n  headers - Generate fake client headers for subscriptions\n\nOpkgTun (KeeneticOS v5+):\n  tun create [ipv4] [name] - Create interface with IP address and name\n  tun delete [name]        - Delete interface by name\n  tun list                 - List all OpkgTun interfaces",
-    "ru": "Использование:\n  skeen [команда]\n\nДоступные Команды:\n  start   - Запустить сервис\n  stop    - Остановить сервис\n  restart - Полный перезапуск\n  reload  - Перезагрузка только {SINGBOX_NAME}\n  kill    - Принудительная остановка\n  status  - Показать статус\n  version - Показать версию\n  help    - Помощь по любой команде\n  iface   - Показать таблицу сетевых интерфейсов\n  connstat- Диагностика соединений\n  update  - Проверить и установить обновления\n  test    - Тестировать правила фаервола\n  deps    - Проверить зависимости\n  check   - Проверить конфигурацию\n  format  - Отформатировать конфигурацию {SINGBOX_NAME}\n  api     - Команды API управления {SINGBOX_NAME}\n  dash    - Получить ссылки на API панелей управления\n  backup  - Создать архив {WORK_DIR}\n  backups - Список созданных архивов в {ENTWARE_DIR}\n  restore - Восстановить {WORK_DIR} из архива в {ENTWARE_DIR}\n  reset   - Сбросить {WORK_DIR} в значение по умолчанию\n  clean   - Очистить кэш файл {SINGBOX_NAME}\n  sync    - Синхронизировать конфигурацию {SINGBOX_NAME}\n  headers - Сгенерировать фейковые заголовки клиента для подписок\n\nOpkgTun (KeeneticOS v5+):\n  tun create \u003cipv4\u003e \u003cимя\u003e  - Создать интерфейс с IP-адресом и именем\n  tun delete \u003cимя\u003e         - Удалить интерфейс по имени\n  tun list                 - Список всех интерфейсов OpkgTun"
+    "en": "Usage:\n  skeen [command]\n\nAvailable Commands:\n  start   - Start service\n  stop    - Stop service\n  restart - Full restart\n  reload  - Reload {SINGBOX_NAME} only\n  kill    - Force stop\n  status  - Show status\n  version - Show version\n  help    - Help about any command\n  iface   - Show network interface table\n  connstat- Connection diagnostics\n  update  - Check and install updates\n  test    - Test firewall rules\n  deps    - Check dependencies\n  check   - Check configuration\n  format  - Format {SINGBOX_NAME} configuration\n  api     - {SINGBOX_NAME} API management commands\n  dash    - Get API links for management panels\n  reset   - Reset {WORK_DIR} to default\n  clean   - Clear {SINGBOX_NAME} cache file\n  sync    - Synchronize {SINGBOX_NAME} configuration\n  headers - Generate fake client headers for subscriptions",
+    "ru": "Использование:\n  skeen [команда]\n\nДоступные команды:\n  start   - Запустить сервис\n  stop    - Остановить сервис\n  restart - Полный перезапуск\n  reload  - Перезагрузка только {SINGBOX_NAME}\n  kill    - Принудительная остановка\n  status  - Показать статус\n  version - Показать версию\n  help    - Помощь по любой команде\n  iface   - Показать таблицу сетевых интерфейсов\n  connstat- Диагностика соединений\n  update  - Проверить и установить обновления\n  test    - Тестировать правила фаервола\n  deps    - Проверить зависимости\n  check   - Проверить конфигурацию\n  format  - Отформатировать конфигурацию {SINGBOX_NAME}\n  api     - Команды API управления {SINGBOX_NAME}\n  dash    - Получить ссылки на API панелей управления\n  reset   - Сбросить {WORK_DIR} в значение по умолчанию\n  clean   - Очистить кэш файл {SINGBOX_NAME}\n  sync    - Синхронизировать конфигурацию {SINGBOX_NAME}\n  headers - Сгенерировать фейковые заголовки клиента для подписок"
+  },
+  "TUN_USAGE": {
+    "en": "OpkgTun (KeeneticOS v5+):\n  tun create <ipv4> <name>  - Create interface with IP address and name\n  tun delete <name>        - Delete interface by name\n  tun list                 - List all OpkgTun interfaces",
+    "ru": "OpkgTun (KeeneticOS v5+):\n  tun create <ipv4> <имя>  - Создать интерфейс с IP-адресом и именем\n  tun delete <имя>         - Удалить интерфейс по имени\n  tun list                 - Список всех интерфейсов OpkgTun"
   },
   "USE_THE_FOLLOWING_FORMAT_TO_CREATE_AN_OP": {
     "en": "Use the following format to create an OpkgTun interface:",
