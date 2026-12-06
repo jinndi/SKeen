@@ -21,19 +21,27 @@ Usage: `skeen <command> [options]`
 | `format` | Format sing-box configuration | ✓ | ✓ |
 | `api` | sing-box API management commands | - | - |
 | `dash` | Get API links for management panels | ✓ | ✓ |
-| `backup` | Create archive of `/opt/etc/skeen` | ✓ | ✓ |
-| `backups` | List created archives in `/opt` | ✓ | ✓ |
-| `restore`¹ | Restore `/opt/etc/skeen` from archive in `/opt` | ✓ | ✓ |
 | `reset` | Reset `/opt/etc/skeen` to default | - | - |
-| `clean`² | Clear sing-box cache file | ✓ | ✓ |
-| `sync`³ | Synchronize sing-box configuration | ✓ | ✓ |
+| `clean`¹ | Clear sing-box cache file | ✓ | ✓ |
+| `sync`² | Synchronize sing-box configuration | ✓ | ✓ |
 | `headers` | Generate fake client headers for subscriptions | - | ✓ |
 
-1 - archive name can be passed as the second parameter with a `.tar` extension to immediately start the backup restore process
+1 - clears the cache file. This is required when using the `experimental.cache_file` feature in sing-box, for example, to reset the cache of loaded rule_set and DNS query history.
 
-2 - clears the cache file. This is required when using the `experimental.cache_file` feature in sing-box, for example, to reset the cache of loaded rule_set and DNS query history.
+2 - accepts the sing-box JSON configuration URL as the second parameter (HTTP or HTTPS); optional if the address is set in `singbox.config.url`
 
-3 - accepts the sing-box JSON configuration URL as the second parameter (HTTP or HTTPS); optional if the address is set in `singbox.config.url`
+**Backups**
+
+| Command | Description |
+| :--- | :--- |
+| `skeen backup create` | Create an uncompressed `.tar` archive of `/opt/etc/skeen` |
+| `skeen backup restore <name>` | Restore a backup without restarting services |
+| `skeen backup delete <name>` | Delete a backup after confirmation |
+| `skeen backup list` | List managed backups |
+
+Pass the `.tar` filename without a path. In a terminal, `skeen backup restore` without a name lists the archives and prompts for one. For scripts, `backup list --json` includes backup metadata and the last API job, and `backup delete <name> --yes` confirms deletion without a terminal.
+
+Backups are stored in `/opt/var/lib/skeen/backups/`. SKeen keeps up to five regular backups and one pre-restore backup. Existing `.tar` archives are left untouched and are not listed. The **Backups** panel uses the [dedicated backup API](SKEEN-API.md#12-get-apibackups), not the Web CLI or `/api/exec`.
 
 **OpkgTun manager (KeeneticOS v5+, from SSH & API)**
 

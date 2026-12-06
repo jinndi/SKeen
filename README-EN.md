@@ -72,7 +72,9 @@ The installer will ask you to choose a language. After that, you will be offered
 │       └── ruleset/           # Folder with .srs files for initial startup
 │
 ├── tmp/                       # Temporary download files
-└── var/lib/skeen-updates/     # Dashboard update state
+└── var/lib/skeen/             # Persistent SKeen data
+    ├── backups/               # Configuration backups
+    └── updates/               # Update status and shared lock
 
 /tmp/  (RAM disk) - synced to memory:
 ├── .skeen/

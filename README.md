@@ -71,7 +71,9 @@ curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 │       └── ruleset/            # Папка с .srs файлами для начального старта
 │
 ├── tmp/                        # Временные файлы загрузки
-└── var/lib/skeen-updates/      # Статус обновления из панели
+└── var/lib/skeen/              # Постоянные данные SKeen
+    ├── backups/                # Резервные копии конфигурации
+    └── updates/                # Статус обновлений и общая блокировка
 
 /tmp/  (RAM-диск) - синхронизируется в память:
 ├── .skeen/
