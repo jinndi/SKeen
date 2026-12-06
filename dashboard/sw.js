@@ -10,7 +10,7 @@ const STATIC_ASSETS = [
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    await cache.addAll(["/", ...STATIC_ASSETS]);
+    await cache.addAll(["/", ...STATIC_ASSETS].map((url) => new Request(url, { cache: "reload" })));
     await self.skipWaiting();
   })());
 });
@@ -32,7 +32,7 @@ self.addEventListener("fetch", (event) => {
 
   // Allowlist public shell files: authenticated API requests are always network-only.
   if (request.mode === "navigate" && (url.pathname === "/" || url.pathname === "/index.html")) {
-    event.respondWith(fetch(request).catch(async () =>
+    event.respondWith(fetch(request, { cache: "no-cache" }).catch(async () =>
       (await caches.match("/", { cacheName: CACHE_NAME })) || Response.error()
     ));
   } else if (STATIC_ASSETS.includes(url.pathname) && !url.search) {
