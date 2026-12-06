@@ -2283,15 +2283,15 @@ label {
 }
 
 
-#terminalGroup[hidden], #updatesPanel [hidden], #updatesPanel[hidden] {
+#terminalGroup[hidden], .updates-panel [hidden], .updates-panel[hidden] {
   display: none;
 }
 
-#skeenTab > .card.updates-active > :not(.updates-panel) {
+#skeenTab > .card:is(.updates-active, .backups-active) > :not(.updates-panel) {
   flex-shrink: 0;
 }
 
-[data-update-controls][inert] :is(button, select, a) {
+[data-management-controls][inert] :is(button, select, a) {
   opacity: 0.85;
 }
 
@@ -2328,7 +2328,7 @@ label {
 
 .update-component-heading {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.84rem;
   line-height: 1.2;
 }
 
@@ -2379,7 +2379,7 @@ label {
 .update-message:not(:empty) { margin-bottom: 10px; }
 .update-stage--empty, .update-current-version:empty, .update-latest-version:empty { display: none; }
 
-.update-component progress {
+.management-progress {
   display: block;
   width: 100%;
   height: 8px;
@@ -2394,23 +2394,42 @@ label {
   accent-color: var(--accent-color);
 }
 
-.update-component progress::-webkit-progress-bar {
+.management-progress::-webkit-progress-bar {
   background-color: transparent;
   border-radius: inherit;
 }
 
-.update-component progress::-webkit-progress-value {
+.management-progress::-webkit-progress-value {
   background-color: var(--accent-color);
   border-radius: inherit;
   transition: width var(--dur-base) var(--ease-out);
 }
 
-.update-component progress::-moz-progress-bar {
+.management-progress::-moz-progress-bar {
   background-color: var(--accent-color);
   border-radius: inherit;
 }
 
 .update-component progress[aria-hidden="true"] { visibility: hidden; }
+
+.management-progress:indeterminate {
+  background-image: linear-gradient(var(--accent-color), var(--accent-color));
+  background-repeat: no-repeat;
+  background-size: 30% 100%;
+  animation: management-progress-slide 1.1s ease-in-out infinite alternate;
+}
+
+.management-progress:indeterminate::-webkit-progress-value { background: transparent; }
+.management-progress:indeterminate::-moz-progress-bar { background: transparent; }
+
+@keyframes management-progress-slide {
+  from { background-position: left center; }
+  to { background-position: right center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .management-progress:indeterminate { animation: none; }
+}
 
 .update-actions {
   display: flex;
@@ -2425,6 +2444,22 @@ label {
   height: 32px;
   padding-block: 0;
 }
+
+#backupsFeedback, .backup-row { padding: 10px 12px; }
+#backupsMessage { color: var(--accent-color); }
+
+.backup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.backup-row .update-component-header { flex: 1 1 230px; min-width: 0; }
+.backup-row .update-actions { margin-top: 0; padding-top: 0; align-self: center; }
+.backup-row .update-icon { width: 40px; height: 40px; }
 
 .update-actions button {
   flex: 1 1 auto;
@@ -2446,7 +2481,6 @@ label {
     .update-stage { grid-row: 3; }
     .update-actions {
       grid-row: 4;
-      align-self: start;
     }
   }
 }
@@ -2470,7 +2504,6 @@ label {
 
   .update-stage {
     grid-area: 3 / 1;
-    margin-top: 8px;
   }
 
   .update-actions {
@@ -3383,7 +3416,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 <!-- Dashboard application -->
 <div class="container">
   <!-- Navbar -->
-  <div class="navbar" data-update-controls>
+  <div class="navbar" data-management-controls>
     <div class="nav-tabs">
       <button type="button" class="tab-btn" onclick="switchTab('skeenTab', this)">
         <span data-icon="skeen"></span>
@@ -3431,10 +3464,10 @@ input[type="checkbox"].sk-checkbox:disabled {
       </div>
 
       <!-- Dynamic Action Buttons -->
-      <div id="dynamicActions" class="action-buttons-group" data-update-controls></div>
+      <div id="dynamicActions" class="action-buttons-group" data-management-controls></div>
 
       <!-- Extra Service Commands -->
-      <div class="form-group form-group-extra" data-update-controls>
+      <div class="form-group form-group-extra" data-management-controls>
         <div class="form-row flex-row-gap-8">
           <select id="extraParam" class="flex-2" onchange="handleExtraParamChange()"></select>
           <button type="button" id="extraExecute" class="secondary flex-1" onclick="executeExtraCommand()">
@@ -3471,7 +3504,7 @@ input[type="checkbox"].sk-checkbox:disabled {
                 <a class="update-current-version" data-current-version target="_blank" rel="noopener noreferrer"></a>
               </div>
             </div>
-            <progress value="0" aria-hidden="true"></progress>
+            <progress class="management-progress" value="0" aria-hidden="true"></progress>
             <div class="update-stage" role="status">
               <span data-stage></span>
               <a class="update-latest-version" data-release-version target="_blank" rel="noopener noreferrer"></a>
@@ -3480,6 +3513,33 @@ input[type="checkbox"].sk-checkbox:disabled {
               <button type="button" class="secondary" data-i18n="upd_check_button">Проверить</button>
               <button type="button" data-i18n="upd_apply_button" hidden>Установить</button>
               <button type="button" data-i18n="upd_api_restart_button" hidden>Перезапустить</button>
+            </div>
+          </article>
+        </template>
+      </section>
+      <section id="backupsPanel" class="updates-panel" aria-labelledby="backupsTitle" hidden>
+        <h2 id="backupsTitle" class="margin-0 border-none padding-0" data-i18n="backup_title">Резервные копии</h2>
+        <p id="backupsRetention" class="update-stage"></p>
+        <div id="backupsFeedback" class="surface surface--inset surface--compact flex-col-gap-8" hidden>
+          <div id="backupsMessage" class="update-stage" role="status"></div>
+          <progress id="backupsProgress" class="management-progress" aria-labelledby="backupsTitle" hidden></progress>
+        </div>
+        <button id="backupsConnect" type="button" class="secondary" onclick="openConnModal()"
+          data-i18n="upd_connect_button" hidden>Настроить подключение</button>
+        <div id="backupsList" class="flex-col-gap-8 mt-8"></div>
+        <template id="backupRowTemplate">
+          <article class="surface surface--inset backup-row">
+            <div class="update-component-header">
+              <span class="update-icon" aria-hidden="true"></span>
+              <div>
+                <h4 class="update-component-heading"></h4>
+                <span class="update-current-version" data-backup-name></span>
+                <span class="update-stage" data-backup-details></span>
+              </div>
+            </div>
+            <div class="update-actions">
+              <button type="button" class="secondary" data-i18n="backup_restore_button">Восстановить</button>
+              <button type="button" class="danger" data-i18n="backup_delete_button">Удалить</button>
             </div>
           </article>
         </template>
@@ -4131,9 +4191,39 @@ const translations = {
   cmdCheck: { ru: "check - Проверить конфигурацию", en: "check - Check config" },
   cmdFormat: { ru: "format - Отформатировать конфиг", en: "format - Format configuration" },
   cmdDash: { ru: "dash - Получить ссылки на API", en: "dash - Get API links" },
-  cmdBackup: { ru: "backup - Создать архив /opt/etc/skeen", en: "backup - Create archive" },
-  cmdBackups: { ru: "backups - Список архивов в /opt", en: "backups - List archives" },
-  cmdRestore: { ru: "restore - Восстановить из архива", en: "restore - Restore backup" },
+  backup_title: { ru: "Резервные копии", en: "Backups" },
+  backup_create_button: { ru: "Создать", en: "Create" },
+  backup_restore_button: { ru: "Восстановить", en: "Restore" },
+  backup_delete_button: { ru: "Удалить", en: "Delete" },
+  backup_retention: { ru: "Хранятся до {limit} обычных копий и одна копия перед восстановлением.", en: "Keeps up to {limit} regular backups and one pre-restore backup." },
+  backup_empty: { ru: "Копий пока нет. Создайте первую копию конфигурации.", en: "No backups yet. Create your first configuration backup." },
+  backup_manual: { ru: "Обычная копия", en: "Regular backup" },
+  backup_safety: { ru: "Перед восстановлением", en: "Before restore" },
+  backup_confirm_restore: { ru: "Файлы конфигурации будут заменены. Текущая конфигурация будет сохранена в отдельную копию. Сервисы не перезапустятся автоматически.", en: "Configuration files will be replaced. The current configuration will be backed up separately. Services will not restart automatically." },
+  backup_confirm_delete: { ru: "Удалить эту копию? Отменить удаление нельзя.", en: "Delete this backup? This cannot be undone." },
+  backup_unsaved: { ru: "Перед восстановлением сохраните или отмените изменения в редакторе конфигурации.", en: "Save or discard your configuration editor changes before restoring a backup." },
+  backup_loading: { ru: "Загрузка списка копий…", en: "Loading backups…" },
+  backup_busy: { ru: "На роутере уже выполняется операция с копиями или обновление.", en: "A backup operation or update is already running on the router." },
+  backup_create: { ru: "Создание копии…", en: "Creating backup…" },
+  backup_restore: { ru: "Подготовка восстановления…", en: "Preparing restore…" },
+  backup_delete: { ru: "Удаление копии…", en: "Deleting backup…" },
+  backup_validate: { ru: "Проверка архива…", en: "Validating archive…" },
+  backup_protect: { ru: "Сохранение текущей конфигурации…", en: "Backing up the current configuration…" },
+  backup_replace: { ru: "Замена файлов конфигурации…", en: "Replacing configuration files…" },
+  backup_created: { ru: "Резервная копия создана.", en: "Backup created." },
+  backup_deleted: { ru: "Резервная копия удалена.", en: "Backup deleted." },
+  backup_restored: { ru: "Файлы восстановлены. Чтобы применить настройки к работающему SKeen, перезапустите его. Настройки самого API вступят в силу после перезапуска API.", en: "Files restored. Restart SKeen to apply the settings to the running service. API settings take effect when the API restarts." },
+  backup_restore_prune_failed: { ru: "Файлы восстановлены, но старую страховочную копию не удалось удалить.", en: "Files restored, but the previous pre-restore backup could not be deleted." },
+  backup_prune_failed: { ru: "Копия создана, но старые архивы не удалось удалить.", en: "Backup created, but old archives could not be deleted." },
+  backup_not_found: { ru: "Копия больше недоступна.", en: "The backup is no longer available." },
+  backup_no_space: { ru: "Недостаточно свободного места. Старые копии не удалены.", en: "Not enough free space. No old backups were deleted." },
+  backup_no_config: { ru: "Файл конфигурации SKeen не найден.", en: "The SKeen configuration file was not found." },
+  backup_invalid_archive: { ru: "Не удалось проверить или распаковать архив. Рабочие файлы не изменены.", en: "The archive could not be validated or extracted. Existing configuration files were not changed." },
+  backup_interrupted: { ru: "Операция прервана или её результат недоступен. Проверьте список копий.", en: "The operation was interrupted or its result is unavailable. Check the backup list." },
+  backup_failed: { ru: "Не удалось выполнить операцию с копиями.", en: "The backup operation failed." },
+  backup_connection: { ru: "Не удалось получить состояние копий. Проверьте подключение.", en: "Could not get backup status. Check the connection." },
+  backup_api_unsupported: { ru: "Установите SKeen API с поддержкой резервных копий и перезапустите API.", en: "Install a version of SKeen API with backup support and restart the API." },
+  backup_skeen_unsupported: { ru: "Подключённый SKeen не поддерживает управление копиями. Обновите SKeen.", en: "The connected SKeen does not support backup management. Update SKeen." },
   cmdClean: { ru: "clean - Очистить кэш sing-box", en: "clean - Clear sing-box cache" },
   cmdHeaders: { ru: "headers - Сгенерировать заголовки", en: "headers - Generate headers" },
   cmdTun: { ru: "OpkgTun (KeeneticOS v5+)", en: "OpkgTun (KeeneticOS v5+)" },
@@ -4141,12 +4231,10 @@ const translations = {
   btnStart: { ru: "Запустить SKeen", en: "Start SKeen" },
   btnStop: { ru: "Остановить", en: "Stop" },
   btnRestart: { ru: "Перезапустить", en: "Restart" },
-  lblBackupFile: { ru: "Имя бэкапа", en: "Backup file name" },
   lblSyncUrl: { ru: "URL конфига (опционально)", en: "Config URL (optional)" },
   lblTunSubCommand: { ru: "Действие TUN", en: "TUN action" },
   lblIpAddress: { ru: "IP адрес", en: "IP address" },
   lblIfaceName: { ru: "Имя интерфейса", en: "Interface name" },
-  placeholderBackupFile: { ru: "skeen_backup_2026.tar.gz", en: "skeen_backup_2026.tar.gz" },
   placeholderSyncUrl: { ru: "https://example.com/sub", en: "https://example.com/sub" },
   placeholderIpAddress: { ru: "172.16.250.1", en: "172.16.250.1" },
   placeholderIfaceName: { ru: "MyTUN", en: "MyTUN" },
@@ -8102,6 +8190,7 @@ function renderDynamicActions() {
       <span>${t('btnStart')}</span>
     </button>
   `;
+  if (!$('backupsPanel').hidden) renderBackupsPanel();
 }
 
 function renderExtraParamOptions() {
@@ -8121,11 +8210,9 @@ function renderExtraParamOptions() {
     { val: "check", icon: "check", label: t('cmdCheck') },
     { val: "format", icon: "lines", label: t('cmdFormat') },
     { val: "dash", icon: "services", label: t('cmdDash') },
-    { val: "backup", icon: "save", label: t('cmdBackup') },
-    { val: "backups", icon: "configs", label: t('cmdBackups') },
-    { val: "restore", icon: "restore", label: t('cmdRestore') },
     { val: "clean", icon: "trash", label: t('cmdClean') },
     { val: "headers", icon: "configs", label: t('cmdHeaders') },
+    { val: "backup", icon: "save", label: `backup - ${t('backup_title')}` },
     { val: "tun", icon: "lightning", label: t('cmdTun') },
     { val: "areload", icon: "refresh", label: t('cmdApiReload') },
   ];
@@ -8149,30 +8236,32 @@ function renderExtraParamOptions() {
 
 function handleExtraParamChange() {
   const val = $('extraParam').value;
+  if (val !== 'backup' && backupSession) backupSession.result = null;
   prefSet('keen_extra_param', val);
   renderExtraParamPanel(val);
   syncUpdatesPanel();
 }
 
 function renderExtraParamPanel(val) {
+  const showBackups = val === 'backup';
   const showUpdates = val === 'update';
   const panel = $('updatesPanel');
   panel.hidden = !showUpdates;
-  if (!showUpdates) $('extraExecute').disabled = serviceState.commandInProgress;
-  $('terminalGroup').hidden = showUpdates;
+  $('backupsPanel').hidden = !showBackups;
+  const execute = $('extraExecute');
+  const label = execute.querySelector('[data-i18n]');
+  const labelKey = showBackups ? 'backup_create_button' : 'btnExecute';
+  label.dataset.i18n = labelKey;
+  label.textContent = t(labelKey);
+  if (!showUpdates) execute.disabled = showBackups || serviceState.commandInProgress;
+  $('terminalGroup').hidden = showUpdates || showBackups;
+  panel.closest('.card').classList.toggle('backups-active', showBackups);
   panel.closest('.card').classList.toggle('updates-active', showUpdates);
 
   const container = $('extraParamsContainer');
   container.innerHTML = '';
 
-  if (val === 'restore') {
-    container.style.display = 'flex';
-    container.innerHTML = `
-      <div class="form-group margin-0">
-        <label>${t('lblBackupFile')}</label>
-        <input type="text" class="sk-input" id="paramBackupFile" placeholder="${t('placeholderBackupFile')}">
-      </div>`;
-  } else if (val === 'sync') {
+  if (val === 'sync') {
     container.style.display = 'flex';
     container.innerHTML = `
       <div class="form-group margin-0">
@@ -8228,7 +8317,7 @@ function handleTunSubChange() {
 }
 
 async function executeCommandParam(param) {
-  if (updatesControlsLocked()) return;
+  if (managementControlsLocked()) return;
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
 
@@ -8275,6 +8364,7 @@ async function executeCommandParam(param) {
       serviceState.commandInProgress = false;
       disabledElements.forEach(el => el.disabled = false);
       if (updateSession) renderUpdatesPanel();
+      if (!$('backupsPanel').hidden) renderBackupsPanel();
       await fetchServiceStatus();
       startPolling();
     }
@@ -8325,14 +8415,25 @@ function updatesControlsLocked() {
     (updateSession?.ready && updateSession.data.busy));
 }
 
-function setUpdatesControlsLocked(locked) {
+function backupControlsLocked() {
+  return Boolean(backupSession?.operation || backupSession?.job ||
+    (backupSession?.visible && backupSession.data?.busy && !backupSession.error));
+}
+
+function managementControlsLocked() {
+  return updatesControlsLocked() || backupControlsLocked();
+}
+
+function syncManagementControls() {
+  const locked = managementControlsLocked();
   if (locked) closeCustomSelect(activeCustomSelect);
-  document.querySelectorAll('[data-update-controls]').forEach(group => {
+  document.querySelectorAll('[data-management-controls]').forEach(group => {
     group.inert = locked;
   });
 }
 
 function syncUpdatesPanel() {
+  syncBackupsPanel();
   const active = !$('updatesPanel').hidden && $('skeenTab').classList.contains('active');
   const key = active ? getConfigConnectionKey() : null;
   if (updateSession && updateSession.key === key) return;
@@ -8340,7 +8441,7 @@ function syncUpdatesPanel() {
     clearTimeout(updateSession.timer);
     Object.values(updateSession.hold).forEach(clearTimeout);
     updateSession = null;
-    setUpdatesControlsLocked(false);
+    syncManagementControls();
   }
   if (!active) return;
 
@@ -8359,8 +8460,8 @@ function canApplyComponentUpdate(status) {
 
 function renderUpdatesPanel() {
   const session = updateSession;
-  const locked = updatesControlsLocked();
-  setUpdatesControlsLocked(locked);
+  const locked = managementControlsLocked();
+  syncManagementControls();
   const blocked = locked || !session?.ready || serviceState.commandInProgress;
   $('extraExecute').disabled = blocked;
   $('updateConnect').hidden = Boolean(session);
@@ -8430,8 +8531,8 @@ function renderUpdatesPanel() {
   }
 }
 
-async function updateRequest(session, request) {
-  const response = await fetchWithTimeout(`${session.url}/api/updates`, {
+async function managementRequest(endpoint, session, request) {
+  const response = await fetchWithTimeout(`${session.url}/api/${endpoint}`, {
     method: request ? 'POST' : 'GET', headers: session.headers,
     body: request ? JSON.stringify(request) : undefined,
   }, 6000);
@@ -8454,7 +8555,7 @@ async function refreshUpdates(session, preserveError = false) {
   const refresh = Symbol();
   session.refresh = refresh;
   try {
-    const data = await updateRequest(session);
+    const data = await managementRequest('updates', session);
     if (updateSession !== session || session.refresh !== refresh) return;
     if (data.busy) {
       for (const component of Object.keys(updateComponents)) {
@@ -8517,7 +8618,7 @@ function confirmApiUpdateRestart() {
 }
 
 function canStartUpdateAction(session) {
-  return session?.ready && updateSession === session && !updatesControlsLocked() &&
+  return session?.ready && updateSession === session && !managementControlsLocked() &&
     !serviceState.commandInProgress;
 }
 
@@ -8565,7 +8666,7 @@ async function submitComponentUpdate(session, component, release) {
   session.checking = release ? null : component;
   beginUpdateAction(session);
   try {
-    await updateRequest(session, release
+    await managementRequest('updates', session, release
       ? { component, operation: 'apply', tag: release.tag }
       : { component, operation: 'check' });
   } catch (error) {
@@ -8574,16 +8675,189 @@ async function submitComponentUpdate(session, component, release) {
   await refreshUpdates(session, true);
 }
 
+let backupSession;
+const backupRestorePhases = ['restore', 'validate', 'protect', 'replace'];
+
+function syncBackupsPanel() {
+  const active = !$('backupsPanel').hidden && $('skeenTab').classList.contains('active');
+  const key = getConfigConnectionKey();
+  if (backupSession && backupSession.key !== key) {
+    clearTimeout(backupSession.timer);
+    clearTimeout(backupSession.progressTimer);
+    backupSession = null;
+  }
+  if (!active) {
+    if (backupSession) {
+      backupSession.visible = false;
+      if (!backupSession.job) clearTimeout(backupSession.timer);
+    }
+    syncManagementControls();
+    return;
+  }
+  if (key && !backupSession) backupSession = { key, url: getBaseUrl(), headers: getHeaders() };
+  if (backupSession && !backupSession.visible) {
+    backupSession.visible = true;
+    if (!backupSession.pending) {
+      refreshBackups(backupSession);
+      return;
+    }
+  }
+  renderBackupsPanel();
+}
+
+function backupMessage(code, fallback) {
+  if (['key_required', 'unauthorized', 'missing_flock'].includes(code)) return t(`upd_${code}`);
+  const key = `backup_${code}`;
+  return t(translations[key] ? key : `backup_${fallback}`);
+}
+
+function renderBackupsPanel() {
+  syncManagementControls();
+  if ($('backupsPanel').hidden) return;
+  const session = backupSession;
+  const data = session?.data;
+  const job = data?.job;
+  const busy = session?.pending || managementControlsLocked();
+  const blocked = busy || !data || session?.error || serviceState.commandInProgress;
+  const items = data?.items || [];
+  const phase = (job && job.phase !== 'done' ? job.phase : '') || session?.operation;
+  const message = $('backupsMessage');
+  message.textContent = !session ? t('alertNeedSetup') :
+    session.error ? backupMessage(session.error, 'connection') :
+    phase ? backupMessage(phase, 'busy') :
+    data?.busy ? t('backup_busy') :
+    session.result ? backupMessage(session.result, 'failed') :
+    !data ? t('backup_loading') : !items.length ? t('backup_empty') : '';
+  $('backupsRetention').textContent = data ? t('backup_retention').replace('{limit}', data.limit) : '';
+  $('backupsConnect').hidden = Boolean(session) && !['key_required', 'unauthorized'].includes(session.error);
+  $('extraExecute').disabled = Boolean(blocked);
+
+  const bar = $('backupsProgress');
+  const step = backupRestorePhases.indexOf(phase) + 1;
+  bar.hidden = phase === 'delete' || (!phase && !session?.progressTimer);
+  $('backupsFeedback').hidden = !message.textContent && bar.hidden;
+  bar.max = backupRestorePhases.length;
+  if (!phase && session?.progressTimer) bar.value = bar.max;
+  else if (step) bar.value = step;
+  else bar.removeAttribute('value');
+
+  const list = $('backupsList');
+  const lang = languageState.currentLang;
+  const signature = JSON.stringify([lang, items]);
+  if (list.backupSignature !== signature) {
+    list.backupSignature = signature;
+    const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' });
+    const template = $('backupRowTemplate').content.firstElementChild;
+    list.replaceChildren(...items.map(item => {
+      const row = template.cloneNode(true);
+      row.querySelector('.update-icon').append(renderIcon('save'));
+      row.querySelector('h4').textContent = date.format(item.created * 1000);
+      const name = row.querySelector('[data-backup-name]');
+      name.textContent = name.title = item.id;
+      row.querySelector('[data-backup-details]').textContent =
+        `${t(`backup_${item.kind}`)} · ${formatKBSize(item.size / 1024)}`;
+      const [restore, remove] = row.querySelectorAll('button');
+      for (const [button, operation] of [[restore, 'restore'], [remove, 'delete']]) {
+        button.textContent = t(`backup_${operation}_button`);
+        button.onclick = () => confirmBackup(operation, item, session);
+      }
+      return row;
+    }));
+  }
+  list.querySelectorAll('button').forEach(button => { button.disabled = Boolean(blocked); });
+}
+
+async function refreshBackups(session) {
+  if (!session || backupSession !== session || session.pending) return;
+  clearTimeout(session.timer);
+  session.pending = true;
+  renderBackupsPanel();
+  try {
+    const data = await managementRequest('backups', session);
+    if (backupSession !== session) return;
+    session.data = data;
+    session.error = '';
+    if (!session.job && data.job && data.job.phase !== 'done' && data.busy) session.job = data.job.id;
+    if (session.job && !data.busy && data.job?.id === session.job && data.job.phase === 'done') {
+      session.job = null;
+      session.operation = null;
+      if (!$('backupsPanel').hidden) session.result = data.job.result || 'failed';
+      clearTimeout(session.progressTimer);
+      session.progressTimer = null;
+      if (data.job.operation === 'restore') {
+        session.progressTimer = setTimeout(() => {
+          session.progressTimer = null;
+          if (backupSession === session) renderBackupsPanel();
+        }, updateDoneHold);
+      }
+      if (['restored', 'restore_prune_failed'].includes(data.job.result)) {
+        editorState.loadedConnectionKey = null;
+        if ($('configsTab').classList.contains('active') && !hasUnsavedChanges()) {
+          loadFileList({ refresh: true });
+        }
+      }
+    } else if (session.job && !data.busy && data.job?.id !== session.job) {
+      session.job = null;
+      session.operation = null;
+      session.error = 'interrupted';
+    }
+  } catch (error) {
+    session.error = error.message;
+    if (['key_required', 'unauthorized', 'api_unsupported', 'skeen_unsupported'].includes(session.error)) {
+      session.job = null;
+      session.operation = null;
+    }
+  } finally {
+    session.pending = false;
+    if (backupSession === session) {
+      renderBackupsPanel();
+      if (session.job || (session.visible && !session.error && session.data?.busy)) {
+        session.timer = setTimeout(() => refreshBackups(session), session.error ? 5000 : 2000);
+      }
+    }
+  }
+}
+
+function confirmBackup(operation, item, session) {
+  if (operation === 'restore' && hasUnsavedChanges()) return showAlertModal(t('backup_unsaved'));
+  showConfirmModal(`${item.id}\n${t(`backup_confirm_${operation}`)}`, () => {
+    if (backupSession === session) submitBackup(operation, item.id);
+  });
+}
+
+async function submitBackup(operation, id) {
+  const session = backupSession;
+  if (!session?.data || session.pending || managementControlsLocked() ||
+      serviceState.commandInProgress || (operation === 'restore' && hasUnsavedChanges())) return;
+  clearTimeout(session.timer);
+  clearTimeout(session.progressTimer);
+  session.progressTimer = null;
+  session.pending = true;
+  session.operation = operation;
+  session.error = '';
+  renderBackupsPanel();
+  try {
+    const data = await managementRequest('backups', session, { operation, id });
+    session.job = data.job;
+  } catch (error) {
+    session.error = error.message;
+  } finally {
+    session.pending = false;
+    if (!session.job) session.operation = null;
+    if (backupSession === session) {
+      renderBackupsPanel();
+      if (session.job || session.error === 'busy') refreshBackups(session);
+    }
+  }
+}
+
 async function executeExtraCommand() {
   const selectedCmd = $('extraParam').value;
   if (selectedCmd === 'update') return checkAllUpdates();
+  if (selectedCmd === 'backup') return submitBackup('create');
   let finalParam = selectedCmd;
 
-  if (selectedCmd === 'restore') {
-    const fileName = ($('paramBackupFile')?.value || '').trim();
-    if (!fileName) { showAlertModal(t('alertEmptyParam')); return; }
-    finalParam = `restore ${fileName}`;
-  } else if (selectedCmd === 'sync') {
+  if (selectedCmd === 'sync') {
     const urlInput = $('paramSyncUrl');
     const url = (urlInput?.value || '').trim();
     if (url && urlInput.classList.contains('invalid-input')) { showAlertModal(t('alertEmptyParam')); return; }
