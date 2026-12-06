@@ -5,6 +5,12 @@
 ## Unreleased
 
 
+## [1.9.0](https://github.com/jinndi/SKeen/compare/0f632e5704ceeabf0b4e1dd2b140768588aa6815...b95944d94e1a31037b98a98080b45b47ed9a7acf) (2026-12-07)
+
+* **api:** Bump API version to v1.9.0 ([b95944d](https://github.com/jinndi/SKeen/commit/b95944d94e1a31037b98a98080b45b47ed9a7acf))
+* **dashboard:** add a backup management panel ([1e2bb0f](https://github.com/jinndi/SKeen/commit/1e2bb0f77a894ee3e6401ee90227ab8c5e9f5d8c))
+* **api:** expose backup management through a dedicated handler ([2111cf1](https://github.com/jinndi/SKeen/commit/2111cf1797f5738421654b28946f09e1f0c867ac))
+
 ## [1.8.0](https://github.com/jinndi/SKeen/compare/9740c56d5539fefcc7ac0b85be04173b57b7a284...0f632e5704ceeabf0b4e1dd2b140768588aa6815) (2026-12-05)
 
 * **api:** Bump API version to v1.8.0 ([0f632e5](https://github.com/jinndi/SKeen/commit/0f632e5704ceeabf0b4e1dd2b140768588aa6815))
