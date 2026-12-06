@@ -339,8 +339,7 @@ local function is_allowed_param(param)
     ["format"]   = true,
     ["api"]      = false,
     ["dash"]     = true,
-    ["backup"]   = true,
-    ["backups"]  = true,
+    ["backup"]   = false,
     ["reset"]    = false,
     ["clean"]    = true,
     ["sync"]     = true,
@@ -350,7 +349,6 @@ local function is_allowed_param(param)
   }
   if exact_allowed[param] then return true end
 
-  if param:match("^restore%s+[%w%-_%.]+$") then return true end
   if param:match("^sync%s+") and is_valid_sync_url(param:match("^sync%s+(.-)$")) then return true end
   if param:match("^tun%s+list$") then return true end
   if param:match("^tun%s+create%s+[%d%.]+%s+[%w%-_]+$") then return true end
@@ -687,8 +685,9 @@ local function write_raw_file(filepath, content)
   return renamed ~= nil
 end
 
--- Match DASH_UPDATE_DIR in skeen.sh so all component updates are serialized.
-local UPDATE_DIR = "/opt/var/lib/skeen-updates"
+-- Match STATE_DIR in skeen.sh so updates and backups share a lock.
+local STATE_DIR = "/opt/var/lib/skeen"
+local UPDATE_DIR = STATE_DIR .. "/updates"
 local UPDATE_PATH = "PATH=/opt/bin:/usr/bin:/bin "
 
 local function update_status_path(component)
@@ -871,8 +870,18 @@ end
 -- Build a map of configuration files available for reading/editing via the API
 local allowed_files_map_cache
 local allowed_files_list_json_cache
+local backup_generation
+
+local function check_backup_generation()
+  local generation = read_file(STATE_DIR .. "/backups/.generation")
+  if generation ~= backup_generation then
+    backup_generation = generation
+    allowed_files_map_cache, allowed_files_list_json_cache = nil, nil
+  end
+end
 
 local function get_allowed_files_map(refresh)
+  check_backup_generation()
   if allowed_files_map_cache and not refresh then
     return allowed_files_map_cache
   end
@@ -930,6 +939,7 @@ end
 
 -- Serialize the cached file map once; refresh requests invalidate this body.
 local function get_allowed_files_list_json(refresh)
+  check_backup_generation()
   if not refresh and allowed_files_list_json_cache then
     return allowed_files_list_json_cache
   end
@@ -1614,6 +1624,61 @@ local function handle_update_request(method, body, headers)
   return json_response({ error = "worker_unavailable" }, "503 Service Unavailable")
 end
 
+local function handle_backup_request(method, body, headers)
+  if SECRET == "" then return json_response({ error = "key_required" }, "403 Forbidden") end
+
+  local script = shell_quote(SKEEN_OPT_SCRIPT)
+  if method == "GET" then
+    local function read_backups()
+      local raw = capture_line(script .. " backup list --json 2>/dev/null")
+      local ok, data = pcall(json.decode, raw)
+      if ok and type(data) == "table" and type(data.items) == "table" then
+        data.__order = nil
+        return data
+      end
+    end
+
+    local busy = update_in_progress()
+    local data = read_backups()
+    if not data then return json_response({ error = "skeen_unsupported" }, "503 Service Unavailable") end
+    if not busy and data.job and data.job.phase ~= "done" then
+      busy = update_in_progress()
+      if not busy then
+        data = read_backups() or data
+        if data.job and data.job.phase ~= "done" then
+          data.job.phase, data.job.result = "done", "interrupted"
+        end
+      end
+    end
+    data.busy = busy
+    return json_response(data)
+  end
+
+  local content_type = (headers["content-type"] or ""):match("^([^;]+)")
+  if content_type ~= "application/json" or #body > 1024 then
+    return json_response({ error = "invalid_request" }, "400 Bad Request")
+  end
+  local ok, request = pcall(json.decode, body)
+  local operation = ok and type(request) == "table" and request.operation
+  local id = operation and request.id
+  if (operation ~= "create" and operation ~= "restore" and operation ~= "delete") or
+      (operation ~= "create" and (type(id) ~= "string" or #id > 255 or
+          not id:match("^skeen%-[A-Za-z0-9._%-]+%.tar$"))) then
+    return json_response({ error = "invalid_request" }, "400 Bad Request")
+  end
+
+  local result = capture_line(script .. " dashboard_backup " .. operation .. " " ..
+      shell_quote(operation == "create" and "" or id) .. " 2>/dev/null")
+  local job = result and result:match("^started ([A-Za-z0-9]+)$")
+  if job then return json_response({ job = job }, "202 Accepted") end
+  if result == "busy" then return json_response({ error = result }, "409 Conflict") end
+  if result == "missing_flock" or result == "storage_failed" or
+      result == "update_dir_failed" or result == "update_lock_failed" then
+    return json_response({ error = result }, "503 Service Unavailable")
+  end
+  return json_response({ error = "skeen_unsupported" }, "503 Service Unavailable")
+end
+
 -- Handle file read/write API requests
 local function handle_file_request(method, path, body)
   if method == "GET" then
@@ -1801,6 +1866,8 @@ local function route_request(method, path, body, request_headers)
     return handle_file_request(method, path, body)
   elseif path == "/api/updates" and (method == "GET" or method == "POST") then
     return handle_update_request(method, body, request_headers)
+  elseif path == "/api/backups" and (method == "GET" or method == "POST") then
+    return handle_backup_request(method, body, request_headers)
   elseif path == "/api/exec" and method == "POST" then
     return handle_exec_request(body)
   end
