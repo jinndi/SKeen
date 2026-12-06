@@ -1,5 +1,20 @@
 # Changelog
 
+## [5.20.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.19.0...SKeen-v5.20.0) (2026-12-06)
+
+
+### 🚀 Feat
+
+* **api:** expose backup management through a dedicated handler ([2111cf1](https://github.com/jinndi/SKeen/commit/2111cf1797f5738421654b28946f09e1f0c867ac))
+* **backup:** add commands to manage configuration backups ([27e002d](https://github.com/jinndi/SKeen/commit/27e002d17697a55b83e4cef86f085d2ba94ea4c3))
+* **dashboard:** add a backup management panel ([1e2bb0f](https://github.com/jinndi/SKeen/commit/1e2bb0f77a894ee3e6401ee90227ab8c5e9f5d8c))
+
+
+### 🧰 Chore
+
+* **api:** docs describe dedicated backup endpoints ([d848983](https://github.com/jinndi/SKeen/commit/d84898396de6cf1d648b7ae5520c983d611e91e4))
+* **docs:** document the new CLI and persistent storage layout ([875a92b](https://github.com/jinndi/SKeen/commit/875a92baaa418e8c64ffd5e3402e470d56695651))
+
 ## [5.19.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.18.0...SKeen-v5.19.0) (2026-12-05)
 
 
