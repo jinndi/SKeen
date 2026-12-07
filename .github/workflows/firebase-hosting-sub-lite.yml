@@ -1,0 +1,31 @@
+name: Build and deploy Sub-Lite to Firebase Hosting
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-hosting-sub-lite-live
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Build Sub-Lite for Firebase Hosting
+        run: make build-sub-lite
+
+      - name: Deploy Sub-Lite to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          entryPoint: sub-lite
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_SKEEN_DASH }}
+          channelId: live
+          projectId: skeen-dash

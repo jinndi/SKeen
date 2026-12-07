@@ -1,6 +1,9 @@
 node_modules/
 npm-debug.log*
+.firebase/
 
 dashboard/index.min.html
 dashboard/dist/
 /dist/
+/sub-lite/proxy-utils.esm.mjs
+/sub-lite/dist/

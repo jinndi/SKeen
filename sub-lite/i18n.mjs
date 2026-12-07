@@ -1,0 +1,83 @@
+let language = 'ru';
+
+export function setLanguage(value) {
+  language = value === 'en' ? 'en' : 'ru';
+}
+
+export const t = (ru, en) => language === 'en' ? en : ru;
+
+// Translate the static HTML without replacing controls or their values.
+const english = {
+  'Sub-Lite | Генератор Sing-box': 'Sub-Lite | Sing-box Config Generator',
+  'SKeen / инструменты': 'SKeen / tools',
+  'Соберите конфигурацию Sing-box из шаблона и своих узлов.': 'Build a Sing-box configuration from your nodes and an optional template.',
+  'Очистить сохранённые данные': 'Clear saved data',
+  'Что это?': 'What is this?',
+  'Что такое Sub-Lite?': 'What is Sub-Lite?',
+  'Sub-Lite — инструмент проекта SKeen для сборки конфигураций Sing-box из подписок и узлов, добавленных вручную. Он подойдёт тем, кому сложно разобраться в настройках Sub-Store или кто хочет собрать конфигурацию без его установки.': 'Sub-Lite is a SKeen tool that builds Sing-box configurations from subscriptions and manually added nodes. It is for anyone who finds Sub-Store difficult to set up or wants to build a configuration without installing it.',
+  'Для разбора и преобразования узлов используется модуль': 'Nodes are parsed and converted using the',
+  'проекта': 'module from',
+  '. Распознавание стран основано на правилах шаблонизатора SKeen.': '. Country detection is based on the SKeen template engine’s rules.',
+  'Без шаблона результат содержит только узлы. Если включить шаблон, можно настроить отбор узлов и страновые автогруппы для найденных селекторов. Результат можно просмотреть и скопировать как JSON.': 'Without a template, the result contains only nodes. With a template, you can configure node filters and automatic country groups for the detected selectors. Preview the result and copy it as JSON.',
+  'Sub-Lite не выдаёт ссылку для автоматической синхронизации через': 'Sub-Lite does not provide a URL for automatic sync with',
+  '. Готовый JSON нужно скопировать и вручную заменить конфигурацию Sing-box.': '. Copy the generated JSON and replace your Sing-box configuration manually.',
+  'Обработка идёт в браузере. Ссылки на подписки запрашиваются напрямую у провайдеров; если провайдер блокирует запрос через CORS, можно вставить содержимое вручную.': 'Processing happens in your browser. Subscription links are fetched directly from providers. If a provider blocks the request through CORS, paste the content manually.',
+  'Кнопка «Очистить сохранённые данные» удаляет из этого браузера сохранённые шаблон, правила, ссылки на подписки и вручную добавленные узлы. Используйте её, например, перед уходом с общедоступного компьютера. Язык интерфейса сохраняется.': '“Clear saved data” removes the saved template, rules, subscription links and manually added nodes from this browser. Use it before leaving a public computer. Your language preference is kept.',
+  'Закрыть': 'Close',
+  'Шаблон': 'Template',
+  'Использовать шаблон': 'Use a template',
+  'Без шаблона результат содержит только узлы, без групп, DNS и маршрутизации.': 'Without a template, the result contains only nodes, without groups, DNS or routing.',
+  'Основа конфигурации': 'Configuration template',
+  'Свой шаблон': 'Custom template',
+  'Шаблон Sing-box (JSON)': 'Sing-box template (JSON)',
+  'Прочитать группы': 'Read groups',
+  'Правила групп': 'Group rules',
+  'Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.': 'Existing group members are kept. Node name filters are case-insensitive. Empty groups use a direct connection and are listed in the result.',
+  'Источники': 'Sources',
+  'Ссылки на подписки, по одной на строку': 'Subscription links, one per line',
+  'Заголовки для подписки можно получить в SKeen командой': 'To get subscription headers, run',
+  'Узлы или содержимое подписки (необязательно)': 'Nodes or subscription content (optional)',
+  '1. Несколько однострочных записей: прокси-протоколы, JSON, JSON5, YAML или URI\n2. Полная подписка в формате Base64 или YAML': '1. Multiple single-line entries: proxy protocols, JSON, JSON5, YAML or URI\n2. Complete Base64 or YAML subscription',
+  'Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Если запрос заблокирован, вставьте содержимое вручную.': 'You can combine sources. Requests go directly from your browser: the provider must allow CORS and the requested headers. If a request is blocked, paste the content manually.',
+  'Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.': 'Templates, rules and sources, including secrets in links, are saved in this browser. Avoid using a public computer. If you do use one, click “Clear saved data” at the top of the page before leaving.',
+  'Результат': 'Result',
+  'Сформировать': 'Generate',
+  'Скопировать JSON': 'Copy JSON',
+  'Готовая конфигурация Sing-box': 'Generated Sing-box configuration',
+  'Сбросить настройки группы?': 'Reset this group’s settings?',
+  'Отмена': 'Cancel', 'Сбросить': 'Reset', 'Сохранить': 'Save',
+  'Отдельные узлы': 'Individual nodes',
+  'Как добавлять': 'Which nodes to add',
+  'Не добавлять': 'Do not add', 'Все узлы': 'All nodes', 'Только по фильтрам': 'Matching filters only',
+  'Дополнительно: фильтры по имени': 'Advanced: name filters',
+  'Включить (regex)': 'Include (regex)', 'Исключить (regex)': 'Exclude (regex)',
+  'Без условий включения подходят все узлы. Исключения имеют приоритет.': 'Without inclusion filters, all nodes match. Exclusions take priority.',
+  'Страновые автогруппы': 'Country auto-groups',
+  'Два и более узла одной страны образуют urltest. Один однозначно распознанный узел добавляется напрямую. Этот отбор работает независимо от фильтров отдельных узлов.': 'Two or more nodes from one country form a urltest group. A single node with a clear country match is added directly. This selection is independent of the individual node filters.',
+  'Какие страны добавлять': 'Which countries to add', 'Все страны': 'All countries',
+  'Только выбранные': 'Selected only', 'Все, кроме выбранных': 'All except selected',
+  'Дополнительно: типы узлов и задержка': 'Advanced: node types and latency',
+  'Исключить типы из автогрупп (regex)': 'Exclude node types from auto-groups (regex)',
+  'Допуск задержки (мс)': 'Latency tolerance (ms)',
+};
+
+export function bindStaticTranslations(root) {
+  const translations = [];
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const original = node.data;
+    const ru = original.trim();
+    if (Object.hasOwn(english, ru)) translations.push(() => {
+      node.data = t(original, original.replace(ru, english[ru]));
+    });
+  }
+  const manual = document.getElementById('manual');
+  const placeholder = manual.placeholder;
+  const title = document.title;
+  return () => {
+    for (const translate of translations) translate();
+    manual.placeholder = t(placeholder, english[placeholder]);
+    document.title = t(title, english[title]);
+  };
+}

@@ -531,31 +531,9 @@ if (countriesWithEnoughNodes.length === 0) {
     // Базовый интервал — 3 минуты для минимальной группы из двух узлов.
     // На узлах 3–10 шаг равен 3 секундам, а с каждым следующим десятком
     // узлов увеличивается еще на 3 секунды. Интервал не превышает idle_timeout.
-    let intervalSeconds = 3 * 60
-    let remainingNodes = country.tags.length - 2
-    let currentNodeCount = 2
-    let secondsPerNode = 3
-    while (remainingNodes > 0 && intervalSeconds < 30 * 60) {
-      const nodesUntilNextTier = 10 - (currentNodeCount % 10)
-      const nodesInTier = Math.min(remainingNodes, nodesUntilNextTier)
-      intervalSeconds += nodesInTier * secondsPerNode
-      remainingNodes -= nodesInTier
-      currentNodeCount += nodesInTier
-      secondsPerNode += 3
-    }
-    intervalSeconds = Math.min(intervalSeconds, 30 * 60)
-    const interval = `${Math.floor(intervalSeconds / 60)}m${intervalSeconds % 60 ? `${intervalSeconds % 60}s` : ''}`
-    const idleTimeoutMinutes = Math.ceil(intervalSeconds / 60)
-    config.outbounds.push({
-      tag: country.groupTag,
-      type: 'urltest',
-      outbounds: country.tags,
-      interval,
-      tolerance: urltestTolerance,
-      idle_timeout: `${idleTimeoutMinutes}m0s`,
-      interrupt_exist_connections: true
-    })
-    log(`Создана группа urltest "${country.groupTag}" (${country.tags.length} узлов, interval ${interval})`)
+    const group = createCountryGroup(country.groupTag, country.tags, urltestTolerance)
+    config.outbounds.push(group)
+    log(`Создана группа urltest "${country.groupTag}" (${country.tags.length} узлов, interval ${group.interval})`)
   })
 }
 
@@ -796,6 +774,20 @@ function countryMatchesUnflaggedTag(country, tag) {
     COUNTRY_FALLBACK_PATTERNS.set(country, pattern)
   }
   return pattern.test(tag)
+}
+
+function createCountryGroup(tag, tags, tolerance = 75) {
+  let seconds = 180
+  for (let count = 2; count < tags.length && seconds < 1800; count++) {
+    seconds += 3 * (Math.floor(count / 10) + 1)
+  }
+  seconds = Math.min(seconds, 1800)
+  return {
+    tag, type: 'urltest', outbounds: tags,
+    interval: `${Math.floor(seconds / 60)}m${seconds % 60 ? `${seconds % 60}s` : ''}`,
+    tolerance, idle_timeout: `${Math.ceil(seconds / 60)}m0s`,
+    interrupt_exist_connections: true
+  }
 }
 
 function collectConfigTagDefinitions(value, tags = new Set()) {
