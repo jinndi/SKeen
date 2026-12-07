@@ -2132,19 +2132,33 @@ set_tun_rules() {
   return 0
 }
 
-get_skeen_run_script_cmd() {
-  local script="$SKEEN_SCRIPT"
+refresh_skeen_run_script() {
+  local temp_script
+  create_run_dir || return 1
+  temp_script="$(mktemp "$RUN_DIR/.skeen-script.XXXXXX")" || return 1
+  if cp "$SKEEN_SCRIPT" "$temp_script" && chmod 700 "$temp_script" && mv -fT "$temp_script" "$SKEEN_RUN_SCRIPT"; then
+    return 0
+  fi
+  rm -f "$temp_script"
+  return 1
+}
 
-  if [ ! -f "$SKEEN_RUN_SCRIPT" ] || files_differ "$SKEEN_SCRIPT" "$SKEEN_RUN_SCRIPT"; then
-    if create_run_dir && cp -fp "$SKEEN_SCRIPT" "$SKEEN_RUN_SCRIPT"; then
-      chmod 700 "$SKEEN_RUN_SCRIPT"
-      script=$SKEEN_RUN_SCRIPT
+get_skeen_run_script_cmd() {
+  local use_ram=1
+  if [ ! -f "$SKEEN_RUN_SCRIPT" ] || [ ! -r "$SKEEN_RUN_SCRIPT" ] || [ ! -x "$SKEEN_RUN_SCRIPT" ] ||
+    files_differ "$SKEEN_SCRIPT" "$SKEEN_RUN_SCRIPT"; then
+    if ! refresh_skeen_run_script; then
+      rm -f "$SKEEN_RUN_SCRIPT"
+      use_ram=0
     fi
-  elif [ -f "$SKEEN_RUN_SCRIPT" ]; then
-    script="$SKEEN_RUN_SCRIPT"
   fi
 
-  printf '%s apply_firewall netfilter "$%s"\n' "$script" 'table'
+  printf 'skeen_script="%s"\n' "$SKEEN_SCRIPT"
+  if [ "$use_ram" = 1 ]; then
+    printf 'if [ -f "%s" ] && [ -r "%s" ] && [ -x "%s" ]; then\n  skeen_script="%s"\nfi\n' \
+      "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT"
+  fi
+  printf '"%s" apply_firewall netfilter "%s"\n' "\$skeen_script" "\$table"
 }
 
 write_firewall_hook_header() {
@@ -2586,7 +2600,11 @@ apply_firewall() {
 
 clean_firewall() {
   if [ -n "$is_check_update" ] && [ "$is_check_update" -eq 1 ]; then
-    "$SKEEN_RUN_SCRIPT" clean_firewall update
+    if [ -x "$SKEEN_RUN_SCRIPT" ]; then
+      "$SKEEN_RUN_SCRIPT" clean_firewall update
+    else
+      "$SKEEN_SCRIPT" clean_firewall update
+    fi
     return 0
   fi
 
@@ -3385,13 +3403,7 @@ update_service() (
 
 update_refresh_script() {
   [ -f "$SKEEN_RUN_SCRIPT" ] || return 0
-  local temp_script
-  temp_script="$(mktemp "$RUN_DIR/.skeen-update-script.XXXXXX")" || return 1
-  if cp "$target" "$temp_script" && chmod 700 "$temp_script" && mv -f "$temp_script" "$SKEEN_RUN_SCRIPT"; then
-    return 0
-  fi
-  rm -f "$temp_script"
-  return 1
+  refresh_skeen_run_script
 }
 
 update_prepare_payload() {
@@ -3619,7 +3631,11 @@ update_skeen_script() (
 
   echomsg "--DOWNLOADING_SKEEN_NAME_SCRIPT_AT_SKEEN_S--"
   download_release_asset "jinndi/SKeen" "$tag" "$asset" --max-time 120 -o "$work_dir/$asset" || return 1
-  sh -n "$work_dir/$asset" && chmod 755 "$work_dir/$asset" && mv -f "$work_dir/$asset" "$SKEEN_SCRIPT"
+  sh -n "$work_dir/$asset" && chmod 755 "$work_dir/$asset" && mv -f "$work_dir/$asset" "$SKEEN_SCRIPT" || return 1
+  if ! refresh_skeen_run_script; then
+    rm -f "$SKEEN_RUN_SCRIPT" || return 1
+    echowarn "--SKEEN_RUN_SCRIPT_REFRESH_FAILED--"
+  fi
 )
 
 update_skeen() {

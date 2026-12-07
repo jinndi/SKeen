@@ -555,6 +555,10 @@
     "en": "Failed to synchronize {SKEEN_CONFIG} to memory",
     "ru": "Не удалось синхронизировать {SKEEN_CONFIG} в память"
   },
+  "SKEEN_RUN_SCRIPT_REFRESH_FAILED": {
+    "en": "Could not refresh the RAM copy of SKeen; using the installed script.",
+    "ru": "Не удалось обновить копию SKeen в RAM; используется установленный скрипт."
+  },
   "FAILED_TO_UPDATE_SKEEN_NAME": {
     "en": "Failed to update {SKEEN_NAME}",
     "ru": "Ошибка обновления {SKEEN_NAME}"
