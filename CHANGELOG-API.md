@@ -3,9 +3,15 @@
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
 
-## [1.10.0](https://github.com/jinndi/SKeen/compare/b95944d94e1a31037b98a98080b45b47ed9a7acf...e090daba6dcf60d9673b502e430e47928a29369b) (2026-12-07)
 
-* **api:** Bump API version to v1.10.0 ([e090dab](https://github.com/jinndi/SKeen/commit/e090daba6dcf60d9673b502e430e47928a29369b))
+## [1.10.1](https://github.com/jinndi/SKeen/compare/ced69e659da71a99e3e4b2cb10aba8ccfe3d62c4...bad79c4e1c03ce5d9f6efc907e3d152a4069bc53) (2026-12-07)
+
+* **api:** Bump API version to v1.10.1 ([bad79c4](https://github.com/jinndi/SKeen/commit/bad79c4e1c03ce5d9f6efc907e3d152a4069bc53))
+* **dashboard:** dashboard(sub-lite): add standalone app and dashboard integration ([c85cf36](https://github.com/jinndi/SKeen/commit/c85cf367597456e5a86214de54c2e9efe7adcc7b))
+
+## [1.10.0](https://github.com/jinndi/SKeen/compare/b95944d94e1a31037b98a98080b45b47ed9a7acf...ced69e659da71a99e3e4b2cb10aba8ccfe3d62c4) (2026-12-07)
+
+* **api:** Bump API version to v1.10.0 ([ced69e6](https://github.com/jinndi/SKeen/commit/ced69e659da71a99e3e4b2cb10aba8ccfe3d62c4))
 * **dashboard:** add backup archive import and export controls ([f1ea6ba](https://github.com/jinndi/SKeen/commit/f1ea6ba3ce93c423f2efeb8a086cee0b56856050))
 * **api:** support streaming backup transfers ([81515ce](https://github.com/jinndi/SKeen/commit/81515cec3498c463957c86fe12d8a91153606e21))
 
