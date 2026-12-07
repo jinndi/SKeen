@@ -4002,11 +4002,11 @@ backup_validate_archive() {
   local archive="$1"
   # Accept tar's octal encoding of high bytes, but reject escaped controls,
   # unsafe paths, links and special files before extraction.
-  LC_ALL=C tar --absolute-names --quoting-style=escape -tf "$archive" > "$stage/names" &&
+  LC_ALL=C tar --absolute-names --quoting-style=escape -tf - < "$archive" > "$stage/names" &&
     awk '{ gsub(/\\[23][0-7][0-7]/,"_") }
          index($0,"\\") || $0 !~ /^skeen(\/|$)/ || /(^|\/)\.\.(\/|$)/ { exit 1 }
          END { if (NR == 0) exit 1 }' "$stage/names" || return 1
-  LC_ALL=C tar --absolute-names --numeric-owner --quoting-style=escape -tvf "$archive" > "$stage/types" || return 1
+  LC_ALL=C tar --absolute-names --numeric-owner --quoting-style=escape -tvf - < "$archive" > "$stage/types" || return 1
   # Estimate extraction space from member sizes, rounding each up to a disk block.
   archive_kb="$(awk '$1 !~ /^[-d]/ || $1 ~ /[sStT]/ || $3 !~ /^[0-9]+$/ { failed=1; exit }
                     { total += 4 * int(($3 + 4095) / 4096) + 4 }
@@ -4014,7 +4014,7 @@ backup_validate_archive() {
 }
 
 backup_snapshot() {
-  local prefix="$1" target available
+  local available
   [ -f "$SKEEN_CONFIG" ] || backup_fail "no_config"
   available="$(free_space_mb "$BACKUP_DIR")"
   if [ "$available" = 0 ]; then backup_fail "no_space"; fi
@@ -4023,14 +4023,19 @@ backup_snapshot() {
     backup_fail "create_failed"
   fi
   backup_validate_archive "$archive_stage/archive" || backup_fail "create_failed"
+  backup_publish "$archive_stage/archive" "$1" || backup_fail "create_failed"
+}
+
+backup_publish() {
+  local archive="$1" prefix="$2" target
   target="$BACKUP_DIR/$prefix$(date -u '+%Y-%m-%d_%H%M%S').tar"
   if [ -e "$target" ] || [ -L "$target" ]; then
     # A second snapshot in the same second must not replace the first.
     sleep 1
     target="$BACKUP_DIR/$prefix$(date -u '+%Y-%m-%d_%H%M%S').tar"
-    if [ -e "$target" ] || [ -L "$target" ]; then backup_fail "create_failed"; fi
+    if [ -e "$target" ] || [ -L "$target" ]; then return 1; fi
   fi
-  mv -f "$archive_stage/archive" "$target" || backup_fail "create_failed"
+  mv -fT "$archive" "$target" || return 1
   snapshot="${target##*/}"
 }
 
@@ -4063,7 +4068,25 @@ backup_operation() (
   ' EXIT
   trap 'backup_fail interrupted' INT TERM
 
-  if [ "$operation" != create ]; then
+  if [ "$operation" = import ]; then
+    archive_stage="$BACKUP_DIR/.upload.$id"
+    archive="$archive_stage/archive"
+    stage="$archive_stage/check"
+    if [ ! -f "$archive" ] || [ -L "$archive" ] || ! mkdir "$stage"; then backup_fail "storage_failed"; fi
+    backup_state "validate" || backup_fail "storage_failed"
+    backup_validate_archive "$archive" || backup_fail "invalid_archive"
+    [ "$archive_kb" -le 131072 ] || backup_fail "expanded_archive_too_large"
+    awk '/(^|\/)\.(\/|$)|\/\// { exit 1 }' "$stage/names" || backup_fail "invalid_archive"
+    awk '$NF == "skeen/skeen.json" { if ($1 !~ /^-/ || $3 > 1048576) exit 1; count++ }
+         END { if (count != 1) exit 1 }' "$stage/types" || backup_fail "invalid_archive"
+    # Read only the required config; importing never expands or applies the backup.
+    tar -xOf - skeen/skeen.json < "$archive" > "$stage/skeen.json" || backup_fail "invalid_archive"
+    jsonfilter -i "$stage/skeen.json" -e '@' >/dev/null || backup_fail "invalid_archive"
+    backup_publish "$archive" "skeen-" || backup_fail "import_failed"
+    backup_prune "manual" "$BACKUP_LIMIT" "$snapshot" || backup_fail "prune_failed"
+    echo imported
+    return
+  elif [ "$operation" != create ]; then
     backup_kind "$id" >/dev/null || backup_fail "not_found"
     archive="$BACKUP_DIR/$id"
     if [ ! -f "$archive" ] || [ -L "$archive" ]; then backup_fail "not_found"; fi
@@ -4123,10 +4146,34 @@ backup_prepare() {
 }
 
 start_dashboard_backup() (
-  local operation="$1" id="$2" lock_error backup_job result token
-  case "$operation" in create|restore|delete) ;; *) return 1 ;; esac
+  local operation="$1" id="$2" lock_error backup_job result token available
+  case "$operation" in
+    create|restore|delete) ;;
+    stage)
+      case "$id" in ''|*[!0-9]*) return 1 ;; esac
+      if [ "$id" -le 0 ] || [ "$id" -gt 67108864 ]; then return 1; fi
+      ;;
+    import)
+      case "$id" in ??????) ;; *) return 1 ;; esac
+      case "$id" in *[!a-zA-Z0-9]*) return 1 ;; esac
+      ;;
+    *) return 1 ;;
+  esac
   backup_prepare || { echo "${lock_error:-storage_failed}"; return 1; }
   umask 077
+  if [ "$operation" = stage ]; then
+    # Under the shared lock, reclaim abandoned uploads before checking free space.
+    LC_ALL=C find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d \
+      -name '.upload.[a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9]' \
+      -mtime +0 -exec rm -rf {} \;
+    available="$(free_space_mb "$BACKUP_DIR")"
+    if [ -n "$available" ] && [ "$available" -le "$((2 * ((id + 1048575) / 1048576)))" ]; then
+      echo no_space; return 1
+    fi
+    token="$(mktemp -d "$BACKUP_DIR/.upload.XXXXXX")" || { echo storage_failed; return 1; }
+    printf 'ready %s\n' "${token##*.}"
+    return
+  fi
   token="$(mktemp "$BACKUP_DIR/.token.XXXXXX")" || { echo storage_failed; return 1; }
   backup_job="${token##*.}"
   rm -f "$token"
