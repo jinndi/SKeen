@@ -1,5 +1,32 @@
 # Changelog
 
+## [5.21.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.20.0...SKeen-v5.21.0) (2026-12-07)
+
+
+### 🚀 Feat
+
+* **api:** support streaming backup transfers ([81515ce](https://github.com/jinndi/SKeen/commit/81515cec3498c463957c86fe12d8a91153606e21))
+* **backup:** add dashboard backup archive imports ([2df2a62](https://github.com/jinndi/SKeen/commit/2df2a6260be030ff9e4d05b5e3b5f9488e24cd3c))
+* **dashboard:** add backup archive import and export controls ([f1ea6ba](https://github.com/jinndi/SKeen/commit/f1ea6ba3ce93c423f2efeb8a086cee0b56856050))
+
+
+### 🐛 Fix
+
+* **firewall:** continue applying rules if chain setup fails ([19dfa47](https://github.com/jinndi/SKeen/commit/19dfa47052c77f71f76f83ded2a37f73dc6ed758))
+* **runtime:** keep the RAM script in sync after updates ([07176b5](https://github.com/jinndi/SKeen/commit/07176b5eb0be0ab4d62cb63dbe517416af09ae94))
+* **tun:** include NAT hooks when DNS redirection is enabled ([dff2f18](https://github.com/jinndi/SKeen/commit/dff2f187b30f9112459408fe5b2cf7871e9aacdc))
+
+
+### 🛠 Refactor
+
+* **cli:** streamline status output and localized prompts ([ff97d39](https://github.com/jinndi/SKeen/commit/ff97d3990e73d28bd20ddc20b5bb8885f5058b19))
+* **firewall:** drop redundant flush of the TUN filter chain ([356c0be](https://github.com/jinndi/SKeen/commit/356c0be6247076c55bd487e668f08d8f651bf847))
+
+
+### 🧰 Chore
+
+* **api:** document backup archive transfers ([9259de0](https://github.com/jinndi/SKeen/commit/9259de08225f356f1d110121af95a7757a9d62b2))
+
 ## [5.20.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.19.0...SKeen-v5.20.0) (2026-12-06)
 
 
