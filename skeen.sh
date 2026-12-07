@@ -2586,7 +2586,7 @@ apply_firewall() {
 
     for table in $tables; do
       check_hook_table "$table" "$hook_table" || continue
-      check_and_create_chain "$iptables" "$table" "$CHAIN_PREROUTING" || return 0
+      check_and_create_chain "$iptables" "$table" "$CHAIN_PREROUTING" || continue
       protocols="$(get_protocols "$table")"
       set_chain_rules "$iptables" "$table" "$CHAIN_PREROUTING" "$protocols"
       goto_chain_rules "$iptables" "$table" PREROUTING "$CHAIN_PREROUTING"
