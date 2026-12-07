@@ -386,14 +386,30 @@ $('generate').addEventListener('click', async () => {
 });
 
 $('copy').addEventListener('click', async () => {
+  const target = $('result');
   try {
-    await navigator.clipboard.writeText($('result').value);
-    $('status').textContent = t('Конфигурация скопирована.', 'Configuration copied.');
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(target.value);
+      $('status').textContent = t('Конфигурация скопирована.', 'Configuration copied.');
+      return;
+    }
   } catch {
-    $('result').focus();
-    $('result').select();
-    $('status').textContent = t('Не удалось скопировать автоматически. Текст выделен.', 'Could not copy automatically. The text is selected.');
+    // navigator.clipboard can fail inside iframes without allow="clipboard-write".
   }
+
+  try {
+    target.focus();
+    target.select();
+    target.setSelectionRange(0, target.value.length);
+    if (document.execCommand('copy')) {
+      $('status').textContent = t('Конфигурация скопирована.', 'Configuration copied.');
+      return;
+    }
+  } catch {
+    // Fallback failed.
+  }
+
+  $('status').textContent = t('Не удалось скопировать автоматически. Текст выделен.', 'Could not copy automatically. The text is selected.');
 });
 
 loadTemplate();
