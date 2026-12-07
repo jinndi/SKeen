@@ -758,11 +758,13 @@ Before a new upload, SKeen removes abandoned upload directories older than 24 ho
 | `400` | **Bad Request** | Malformed HTTP request, invalid JSON, or unregistered command in `/api/exec`. |
 | `401` | **Unauthorized** | Missing or invalid `X-API-Key` header. |
 | `403` | **Forbidden** | `/api/updates` and `/api/backups` require a configured API key. |
-| `404` | **Not Found** | Route does not exist or Dashboard is disabled. |
+| `404` | **Not Found** | The route does not exist, the dashboard is disabled, or the archive is unavailable for download. |
 | `406` | **Not Acceptable** | The client did not send the required `Accept-Encoding: gzip` header needed to serve the embedded dashboard at `/`. |
+| `408` | **Request Timeout** | An archive upload exceeded the 120-second deadline or no data arrived for 10 consecutive seconds. |
 | `409` | **Conflict** | The shared update and backup lock is held or an installation requires a matching release check. |
-| `413` | **Payload Too Large** | Request body size exceeds the **1 MB** limit. |
+| `413` | **Payload Too Large** | The request body exceeds **64 MiB** for `POST /api/backups/archive` or **1 MiB** for other routes. |
 | `429` | **Too Many Requests** | Rate limit exceeded. See the `Retry-After` header. |
 | `431` | **Request Header Fields Too Large** | Number of header lines exceeds the **50 line** limit (Slowloris mitigation). |
 | `500` | **Internal Server Error** | File write error, or `jsonfilter` could not be started / could not parse a JSON file for `GET /api/file`. |
 | `503` | **Service Unavailable** | An update or backup operation is unavailable or could not start. |
+| `507` | **Insufficient Storage** | Not enough disk space to stage the archive upload via `POST /api/backups/archive`. |
