@@ -750,6 +750,8 @@ ask_install_singbox() {
         printf '\n'; cyan "--FORK_CHANNEL_OPTIONS_HEADER--"; echo
         # shellcheck disable=SC2034
         local gh="https://github.com/"
+        # shellcheck disable=SC2034
+        local experimental_fork="--FORK_EXPERIMENTAL_DESCRIPTION--"
         # shellcheck disable=SC3045
         printf "--FORK_CHANNEL_OPTIONS--"
         while :; do
@@ -3120,16 +3122,6 @@ show_connstat() {
         # shellcheck disable=SC3045,SC2182
         printf "--CONNTRACK_TABLE_S_S_ENTRIES_S_S_FULL_N--" \
           "$ct_count" "$ct_max" "$((percent / 10))" "$((percent % 10))"
-        if [ "$percent" -ge 1000 ]; then
-          red "--ASSESSMENT_CRITICAL_CONNTRACK_TABLE_LIMI--"
-        elif [ "$percent" -ge 950 ]; then
-          red "--ASSESSMENT_CRITICAL_CONNTRACK_TABLE_IS_A--"
-        elif [ "$percent" -ge 800 ]; then
-          yellow "--ASSESSMENT_WARNING_CONNTRACK_TABLE_IS_OV--"
-        else
-          green "--ASSESSMENT_BELOW_THE_WARNING_THRESHOLD--"
-        fi
-        echomsg "--MESSAGE_80_AND_95_THRESHOLDS_ARE_HEURISTICS_GROW--"
         ;;
     esac
   else
