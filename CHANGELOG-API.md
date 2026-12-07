@@ -2,8 +2,12 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
-## Unreleased
 
+## [1.10.0](https://github.com/jinndi/SKeen/compare/b95944d94e1a31037b98a98080b45b47ed9a7acf...e090daba6dcf60d9673b502e430e47928a29369b) (2026-12-07)
+
+* **api:** Bump API version to v1.10.0 ([e090dab](https://github.com/jinndi/SKeen/commit/e090daba6dcf60d9673b502e430e47928a29369b))
+* **dashboard:** add backup archive import and export controls ([f1ea6ba](https://github.com/jinndi/SKeen/commit/f1ea6ba3ce93c423f2efeb8a086cee0b56856050))
+* **api:** support streaming backup transfers ([81515ce](https://github.com/jinndi/SKeen/commit/81515cec3498c463957c86fe12d8a91153606e21))
 
 ## [1.9.0](https://github.com/jinndi/SKeen/compare/0f632e5704ceeabf0b4e1dd2b140768588aa6815...b95944d94e1a31037b98a98080b45b47ed9a7acf) (2026-12-07)
 
