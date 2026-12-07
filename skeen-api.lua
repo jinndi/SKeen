@@ -1440,6 +1440,9 @@ local SECRET = type(api_config.secret) == "string" and api_config.secret or ""
 local DASHBOARD = (api_config.dashboard == 1)
 
 local MAX_BODY_SIZE = 1024 * 1024 -- Hard limit for incoming HTTP request body size: 1 MB
+local BACKUP_UPLOAD_LIMIT = 64 * 1024 * 1024
+local BACKUP_TRANSFER_TIMEOUT = 120
+local BACKUP_IDLE_TIMEOUT = 10
 local MAX_HEADERS_COUNT = 50      -- Maximum allowed number of header lines
 -- Rate limits: 100 req/min for authorized clients, 5 req/min for unauthorized ones
 local RATE_LIMIT_AUTH = 100
@@ -1490,7 +1493,7 @@ end
 -- Send a fully formed HTTP response, optionally including Retry-After header
 local function send_http_response(client, response_body, status, content_type, current_cors,
                                   retry_after,
-                                  extra_headers)
+                                  extra_headers, stream_length)
   local headers = { "HTTP/1.1 " .. status .. "\r\n" }
   if current_cors ~= "" then
     headers[#headers + 1] = "Access-Control-Allow-Origin: " .. current_cors .. "\r\n"
@@ -1507,14 +1510,15 @@ local function send_http_response(client, response_body, status, content_type, c
     end
   end
   headers[#headers + 1] = "Cache-Control: no-store, no-cache, must-revalidate\r\n"
-  headers[#headers + 1] = "Content-Length: " .. #response_body .. "\r\n"
+  headers[#headers + 1] = "Content-Length: " .. (stream_length or #response_body) .. "\r\n"
   if retry_after then
     headers[#headers + 1] = "Retry-After: " .. retry_after .. "\r\n"
     headers[#headers + 1] = "Access-Control-Expose-Headers: Retry-After\r\n"
   end
   headers[#headers + 1] = "Connection: close\r\n\r\n"
-  client:send(table.concat(headers))
-  client:send(response_body)
+  if not client:send(table.concat(headers)) then return nil end
+  if stream_length then return true end
+  return client:send(response_body)
 end
 
 -- Consume one request from the given limiter bucket; returns false and retry-after when exceeded
@@ -1624,6 +1628,27 @@ local function handle_update_request(method, body, headers)
   return json_response({ error = "worker_unavailable" }, "503 Service Unavailable")
 end
 
+local function backup_id_valid(id)
+  return type(id) == "string" and #id <= 255 and id:match("^skeen%-[A-Za-z0-9._%-]+%.tar$")
+end
+
+local function backup_command(operation, argument)
+  return capture_line(shell_quote(SKEEN_OPT_SCRIPT) .. " dashboard_backup " .. operation .. " " ..
+      shell_quote(argument) .. " 2>/dev/null")
+end
+
+local function backup_launch_response(result)
+  local job = result and result:match("^started ([A-Za-z0-9]+)$")
+  if job then return json_response({ job = job }, "202 Accepted") end
+  if result == "busy" then return json_response({ error = result }, "409 Conflict") end
+  if result == "no_space" then return json_response({ error = result }, "507 Insufficient Storage") end
+  if result == "missing_flock" or result == "storage_failed" or
+      result == "update_dir_failed" or result == "update_lock_failed" then
+    return json_response({ error = result }, "503 Service Unavailable")
+  end
+  return json_response({ error = "skeen_unsupported" }, "503 Service Unavailable")
+end
+
 local function handle_backup_request(method, body, headers)
   if SECRET == "" then return json_response({ error = "key_required" }, "403 Forbidden") end
 
@@ -1662,21 +1687,11 @@ local function handle_backup_request(method, body, headers)
   local operation = ok and type(request) == "table" and request.operation
   local id = operation and request.id
   if (operation ~= "create" and operation ~= "restore" and operation ~= "delete") or
-      (operation ~= "create" and (type(id) ~= "string" or #id > 255 or
-          not id:match("^skeen%-[A-Za-z0-9._%-]+%.tar$"))) then
+      (operation ~= "create" and not backup_id_valid(id)) then
     return json_response({ error = "invalid_request" }, "400 Bad Request")
   end
 
-  local result = capture_line(script .. " dashboard_backup " .. operation .. " " ..
-      shell_quote(operation == "create" and "" or id) .. " 2>/dev/null")
-  local job = result and result:match("^started ([A-Za-z0-9]+)$")
-  if job then return json_response({ job = job }, "202 Accepted") end
-  if result == "busy" then return json_response({ error = result }, "409 Conflict") end
-  if result == "missing_flock" or result == "storage_failed" or
-      result == "update_dir_failed" or result == "update_lock_failed" then
-    return json_response({ error = result }, "503 Service Unavailable")
-  end
-  return json_response({ error = "skeen_unsupported" }, "503 Service Unavailable")
+  return backup_launch_response(backup_command(operation, operation == "create" and "" or id))
 end
 
 -- Handle file read/write API requests
@@ -1876,6 +1891,7 @@ local function route_request(method, path, body, request_headers)
 end
 
 -- Wait for readable data with a deadline, then make a non-blocking chunk read.
+---@return string? chunk, string? error
 local function receive_chunk(request, deadline)
   local client = request.client
 
@@ -1920,33 +1936,94 @@ local function receive_line(request, limit)
 end
 
 -- Read the declared request body, preserving any bytes beyond it for consistency.
-local function receive_body(request, length)
-  local deadline = socket.gettime() + 10
+-- When streaming to a file, an empty string signals success without buffering the body.
+---@return string? body, string? error
+local function receive_body(request, length, file)
+  local deadline = socket.gettime() + (file and BACKUP_TRANSFER_TIMEOUT or 10)
   local chunks = {}
   local received = 0
-
-  if #request.receive_buffer > 0 then
-    local take = math.min(length, #request.receive_buffer)
-    chunks[#chunks + 1] = request.receive_buffer:sub(1, take)
-    received = take
-    request.receive_buffer = request.receive_buffer:sub(take + 1)
-  end
-
+  local chunk = request.receive_buffer
+  request.receive_buffer = ""
   while received < length do
-    local chunk, err = receive_chunk(request, deadline)
-    if not chunk then return nil, err end
+    if #chunk == 0 then
+      local read_deadline = file and math.min(deadline, socket.gettime() + BACKUP_IDLE_TIMEOUT) or deadline
+      local next_chunk, err = receive_chunk(request, read_deadline)
+      if not next_chunk then return nil, err end
+      chunk = next_chunk
+    end
     local needed = length - received
     if #chunk > needed then
-      chunks[#chunks + 1] = chunk:sub(1, needed)
-      request.receive_buffer = chunk:sub(needed + 1) .. request.receive_buffer
-      received = length
+      request.receive_buffer = chunk:sub(needed + 1)
+      chunk = chunk:sub(1, needed)
+    end
+    if file then
+      if not file:write(chunk) then return nil, "storage_failed" end
     else
       chunks[#chunks + 1] = chunk
-      received = received + #chunk
     end
+    received = received + #chunk
+    chunk = ""
   end
 
-  return table.concat(chunks)
+  return file and "" or table.concat(chunks)
+end
+
+local function receive_backup_archive(request, length)
+  local result = backup_command("stage", tostring(length))
+  local token = result and result:match("^ready ([A-Za-z0-9]+)$")
+  if not token then return backup_launch_response(result) end
+
+  local dir = STATE_DIR .. "/backups/.upload." .. token
+  local path = dir .. "/archive"
+  local file = io.open(path, "wb")
+  local ok, err
+  if file then
+    ok, err = receive_body(request, length, file)
+    if not file:close() then ok, err = nil, "storage_failed" end
+  else
+    err = "storage_failed"
+  end
+  if ok then
+    result = backup_command("import", token)
+    if result and result:match("^started [A-Za-z0-9]+$") then return backup_launch_response(result) end
+  end
+  os.remove(path)
+  os.remove(dir)
+  if ok then return backup_launch_response(result) end
+  if err == "timeout" then return json_response({ error = "upload_timeout" }, "408 Request Timeout") end
+  if err == "storage_failed" then return backup_launch_response(err) end
+  return json_response({ error = "invalid_request" }, "400 Bad Request")
+end
+
+local function send_backup_archive(client, id, cors)
+  local path = STATE_DIR .. "/backups/" .. id
+  local quoted = shell_quote(path)
+  local file
+  if run_command("[ -f " .. quoted .. " ] && [ ! -L " .. quoted .. " ]") then
+    file = io.open(path, "rb")
+  end
+  local length = file and file:seek("end")
+  if not file or not length or not file:seek("set") then
+    if file then file:close() end
+    local body, status, content_type = json_response({ error = "not_found" }, "404 Not Found")
+    return send_http_response(client, body, status, content_type, cors)
+  end
+  local deadline = socket.gettime() + BACKUP_TRANSFER_TIMEOUT
+  client:settimeout(BACKUP_IDLE_TIMEOUT, "b")
+  client:settimeout(BACKUP_TRANSFER_TIMEOUT, "t")
+  if send_http_response(client, "", "200 OK", "application/x-tar", cors, nil, {
+    ["Content-Disposition"] = 'attachment; filename="' .. id .. '"'
+  }, length) then
+    while length > 0 do
+      local remaining = deadline - socket.gettime()
+      if remaining <= 0 then break end
+      client:settimeout(remaining, "t")
+      local chunk = file:read(math.min(65536, length))
+      if not chunk or #chunk == 0 or not client:send(chunk) then break end
+      length = length - #chunk
+    end
+  end
+  file:close()
 end
 
 -- Function for safely processing an individual client connection
@@ -2044,7 +2121,13 @@ local function handle_client(client)
     return
   end
   local content_length = tonumber(content_length_text)
-  if not content_length or content_length > MAX_BODY_SIZE then
+  local upload = method == "POST" and path == "/api/backups/archive"
+  local download_id = method == "GET" and path:match("^/api/backups/archive%?id=(.*)$")
+  if not content_length or content_length > (upload and BACKUP_UPLOAD_LIMIT or MAX_BODY_SIZE) then
+    if upload then
+      local body, status, content_type = json_response({ error = "archive_too_large" }, "413 Payload Too Large")
+      return send_http_response(client, body, status, content_type, current_cors)
+    end
     client:send("HTTP/1.1 413 Payload Too Large\r\nConnection: close\r\n\r\n")
     return
   end
@@ -2063,6 +2146,23 @@ local function handle_client(client)
       send_http_response(client, response_body, status, content_type, current_cors, retry_after)
       return
     end
+  end
+
+  if upload or download_id then
+    local body, status, content_type
+    if SECRET == "" then
+      body, status, content_type = json_response({ error = "key_required" }, "403 Forbidden")
+    elseif headers["x-api-key"] ~= SECRET then
+      body, status, content_type = json_response({ error = "unauthorized" }, "401 Unauthorized")
+    elseif (upload and (headers["content-type"] ~= "application/x-tar" or content_length <= 0)) or
+        (download_id and (content_length ~= 0 or not backup_id_valid(download_id))) then
+      body, status, content_type = json_response({ error = "invalid_request" }, "400 Bad Request")
+    elseif upload then
+      body, status, content_type = receive_backup_archive(request, content_length)
+    else
+      return send_backup_archive(client, download_id, current_cors)
+    end
+    return send_http_response(client, body, status, content_type, current_cors)
   end
 
   -- Read the request body (if present) with a preliminary hard size limit check
