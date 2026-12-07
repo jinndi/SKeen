@@ -2126,7 +2126,6 @@ tun_list() {
 set_tun_rules() {
   iptables -w -t filter -S "$CHAIN_TUN" >/dev/null 2>&1 && return 1
   iptables -w -t filter -N "$CHAIN_TUN" 2>/dev/null
-  iptables -w -t filter -F "$CHAIN_TUN" 2>/dev/null
   iptables -w -t filter -A "$CHAIN_TUN" -i opkgtun+ -j ACCEPT
   iptables -w -t filter -A "$CHAIN_TUN" -o opkgtun+ -j ACCEPT
   iptables -w -t filter -A INPUT -i opkgtun+ -j "$CHAIN_TUN"
