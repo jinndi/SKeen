@@ -42,6 +42,8 @@ REST API documentation for the **SKeen** system — a lightweight HTTP configura
 
    * [POST /api/backups](#13-post-apibackups)
 
+   * [Backup archive transfers](#14-backup-archive-transfers)
+
 7. [HTTP Response Codes](#7-http-response-codes)
 
 ## 1. Installation & Dependencies
@@ -700,7 +702,7 @@ curl http://192.168.1.1:3000/api/backups \
 | `busy` | The shared update and backup lock is held, including by a CLI operation. |
 | `limit` | Number of regular backups retained. One pre-restore backup is retained separately. |
 | `items` | Array of backups, empty when none exist. `id` is the filename, `kind` is `manual` or `safety`, `created` is a Unix timestamp in seconds, and `size` is the archive size in bytes. |
-| `job` | Most recent API backup job, omitted if none is recorded. Its `id` matches the value returned by POST. `phase` is initially `create`, `restore`, or `delete`; restore also reports `validate`, `protect`, and `replace`. At `done`, read `result`. |
+| `job` | Most recent API backup job, omitted if none is recorded. Its `id` matches the value returned by POST. `phase` starts as `create`, `restore`, `delete`, or `import`. Restore and import report `validate`; restore also reports `protect` and `replace`. At `done`, read `result`. |
 
 ### 13. POST /api/backups
 
@@ -734,6 +736,17 @@ Restore validates and stages the archive before replacing files and saves a pre-
 | `403` | `key_required` | No API key is configured. A missing or invalid request key returns `401` when configured. |
 | `409` | `busy` | Another operation holds the shared lock. |
 | `503` | `skeen_unsupported`, `missing_flock`, `storage_failed`, `update_dir_failed`, `update_lock_failed` | The installed SKeen does not support the backup API or the operation could not start. GET can return `skeen_unsupported` if it cannot read the list. |
+
+### 14. Backup archive transfers
+
+Both routes require a configured `secret` and a valid `X-API-Key`:
+
+- `GET /api/backups/archive?id=<archive-id>` streams the archive as `application/x-tar` with `Content-Disposition: attachment`. Use the ID from the backup list.
+- `POST /api/backups/archive` accepts a raw, uncompressed TAR body with `Content-Type: application/x-tar` and `Content-Length` between 1 byte and 64 MiB. It returns `202 Accepted` with `{"job":"…"}`; poll `GET /api/backups` for the final result (`imported` on success).
+
+Transfers have a 120-second deadline and time out after 10 seconds without data transfer. Oversized uploads return `413`, and insufficient staging space returns `507`. Import validates the archive before publishing it under a new SKeen filename. It counts toward the regular backup limit but does not restore configuration. The 1 MiB body limit remains unchanged for other routes.
+
+Before a new upload, SKeen removes abandoned upload directories older than 24 hours. This cleanup does not touch completed archives.
 
 ## 7. HTTP Response Codes
 
