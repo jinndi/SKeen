@@ -2447,6 +2447,32 @@ label {
 
 #backupsFeedback, .backup-row { padding: 10px 12px; }
 #backupsMessage { color: var(--accent-color); }
+.backup-upload { padding: 10px 12px; }
+.backup-upload-row { flex-wrap: wrap; }
+
+.backup-file-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 137px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--control-bg);
+  color: var(--text-color);
+  transition: var(--transition-fast);
+}
+
+.backup-file-field input { position: absolute; inset: 0; height: 100%; opacity: 0; }
+.backup-file-field span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backup-file-field:not(.has-file) span { color: var(--text-muted); }
+.backup-file-field:has(input:not(:disabled)):hover { border-color: var(--border-focus); }
+.backup-file-field:has(input:focus-visible) {
+  border-color: var(--accent-color);
+  box-shadow: var(--ring);
+}
+.backup-file-field:has(input:disabled) { opacity: 0.85; }
 
 .backup-row {
   display: flex;
@@ -3526,6 +3552,18 @@ input[type="checkbox"].sk-checkbox:disabled {
         </div>
         <button id="backupsConnect" type="button" class="secondary" onclick="openConnModal()"
           data-i18n="upd_connect_button" hidden>Настроить подключение</button>
+        <div class="surface surface--inset surface--compact flex-col-gap-8 mt-8 backup-upload">
+          <div class="flex-row-gap-8 backup-upload-row">
+            <label class="backup-file-field" for="backupArchive">
+              <span id="backupArchiveName">Архив .tar до 64 МиБ</span>
+              <input id="backupArchive" type="file" accept=".tar" aria-labelledby="backupArchiveName" aria-describedby="backupUploadError" onchange="renderBackupsPanel()">
+            </label>
+            <button id="backupUpload" type="button" class="secondary" onclick="uploadBackup()">
+              <span data-icon="uploadTray"></span><span data-i18n="backup_upload_button">Загрузить</span>
+            </button>
+          </div>
+          <div id="backupUploadError" class="update-stage" role="status" hidden></div>
+        </div>
         <div id="backupsList" class="flex-col-gap-8 mt-8"></div>
         <template id="backupRowTemplate">
           <article class="surface surface--inset backup-row">
@@ -3538,6 +3576,7 @@ input[type="checkbox"].sk-checkbox:disabled {
               </div>
             </div>
             <div class="update-actions">
+              <button type="button" class="icon-btn-sm secondary" data-backup-download></button>
               <button type="button" class="secondary" data-i18n="backup_restore_button">Восстановить</button>
               <button type="button" class="danger" data-i18n="backup_delete_button">Удалить</button>
             </div>
@@ -3982,7 +4021,8 @@ const ICON_REGISTRY = {
   update: '<path d="m15 11.25-3-3m0 0-3 3m3-3v7.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"></path>',
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>',
   imageUpload: '<rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path>',
-  uploadTray: '<path d="M12 16V4m0 0 4 4m-4-4L8 8"></path><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"></path>'
+  uploadTray: '<path d="M12 16V4m0 0 4 4m-4-4L8 8"></path><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"></path>',
+  downloadTray: '<path d="M12 4v12m-4-4 4 4 4-4"></path><path d="M20 16.5v2A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-2"></path>'
 };
 
 function renderIcon(name, options = {}) {
@@ -4193,6 +4233,19 @@ const translations = {
   cmdDash: { ru: "dash - Получить ссылки на API", en: "dash - Get API links" },
   backup_title: { ru: "Резервные копии", en: "Backups" },
   backup_create_button: { ru: "Создать", en: "Create" },
+  backup_upload_label: { ru: "Архив .tar до 64 МиБ", en: ".tar archive up to 64 MiB" },
+  backup_upload_button: { ru: "Загрузить", en: "Upload" },
+  backup_download_button: { ru: "Скачать", en: "Download" },
+  backup_upload_type: { ru: "Выберите непустой архив с расширением .tar.", en: "Choose a non-empty file with a .tar extension." },
+  backup_archive_too_large: { ru: "Размер архива превышает 64 МиБ.", en: "The archive exceeds 64 MiB." },
+  backup_expanded_archive_too_large: { ru: "Архиву требуется слишком много места для распаковки.", en: "The archive requires too much extraction space." },
+  backup_upload_timeout: { ru: "Превышено время загрузки архива.", en: "The archive upload timed out." },
+  backup_upload_failed: { ru: "Не удалось загрузить архив.", en: "Could not upload the archive." },
+  backup_download_failed: { ru: "Не удалось скачать архив.", en: "Could not download the archive." },
+  backup_confirm_import: { ru: "Лимит копий достигнут. После успешной загрузки самая старая обычная копия будет удалена.", en: "The backup limit is reached. A successful upload will remove the oldest regular backup." },
+  backup_import: { ru: "Загрузка архива…", en: "Uploading archive…" },
+  backup_download: { ru: "Скачивание архива…", en: "Downloading archive…" },
+  backup_imported: { ru: "Архив добавлен. Конфигурация не изменена.", en: "Archive added. Configuration was not changed." },
   backup_restore_button: { ru: "Восстановить", en: "Restore" },
   backup_delete_button: { ru: "Удалить", en: "Delete" },
   backup_retention: { ru: "Хранятся до {limit} обычных копий и одна копия перед восстановлением.", en: "Keeps up to {limit} regular backups and one pre-restore backup." },
@@ -8676,6 +8729,8 @@ async function submitComponentUpdate(session, component, release) {
 }
 
 let backupSession;
+const backupUploadLimit = 64 * 1024 * 1024;
+const backupTransferTimeout = 125000;
 const backupRestorePhases = ['restore', 'validate', 'protect', 'replace'];
 
 function syncBackupsPanel() {
@@ -8685,6 +8740,7 @@ function syncBackupsPanel() {
     clearTimeout(backupSession.timer);
     clearTimeout(backupSession.progressTimer);
     backupSession = null;
+    $('backupArchive').value = '';
   }
   if (!active) {
     if (backupSession) {
@@ -8731,6 +8787,16 @@ function renderBackupsPanel() {
   $('backupsRetention').textContent = data ? t('backup_retention').replace('{limit}', data.limit) : '';
   $('backupsConnect').hidden = Boolean(session) && !['key_required', 'unauthorized'].includes(session.error);
   $('extraExecute').disabled = Boolean(blocked);
+  const archive = $('backupArchive');
+  const file = archive.files[0];
+  $('backupArchiveName').textContent = file?.name || t('backup_upload_label');
+  archive.parentElement.classList.toggle('has-file', Boolean(file));
+  const uploadError = backupArchiveError(file);
+  const uploadMessage = $('backupUploadError');
+  uploadMessage.hidden = !uploadError;
+  uploadMessage.textContent = uploadError ? t(`backup_${uploadError}`) : '';
+  archive.disabled = Boolean(blocked);
+  $('backupUpload').disabled = Boolean(blocked || !archive.files.length || uploadError);
 
   const bar = $('backupsProgress');
   const step = backupRestorePhases.indexOf(phase) + 1;
@@ -8756,11 +8822,15 @@ function renderBackupsPanel() {
       name.textContent = name.title = item.id;
       row.querySelector('[data-backup-details]').textContent =
         `${t(`backup_${item.kind}`)} · ${formatKBSize(item.size / 1024)}`;
-      const [restore, remove] = row.querySelectorAll('button');
+      const [download, restore, remove] = row.querySelectorAll('button');
       for (const [button, operation] of [[restore, 'restore'], [remove, 'delete']]) {
         button.textContent = t(`backup_${operation}_button`);
-        button.onclick = () => confirmBackup(operation, item, session);
+        button.onclick = () => confirmBackup(operation, item, backupSession);
       }
+      download.title = t('backup_download_button');
+      download.setAttribute('aria-label', `${download.title}: ${item.id}`);
+      download.append(renderIcon('downloadTray'));
+      download.onclick = () => downloadBackup(item.id);
       return row;
     }));
   }
@@ -8825,6 +8895,53 @@ function confirmBackup(operation, item, session) {
   });
 }
 
+function backupArchiveError(file) {
+  if (!file) return '';
+  if (!/\.tar$/i.test(file.name) || !file.size) return 'upload_type';
+  return file.size > backupUploadLimit ? 'archive_too_large' : '';
+}
+
+function uploadBackup() {
+  const session = backupSession;
+  const file = $('backupArchive').files[0];
+  if (!file || backupArchiveError(file) || $('backupUpload').disabled) return;
+  const upload = () => {
+    if (session === backupSession) submitBackup('import', file);
+  };
+  if (session.data.items.filter(item => item.kind === 'manual').length >= session.data.limit) {
+    showConfirmModal(t('backup_confirm_import'), upload);
+  } else {
+    upload();
+  }
+}
+
+async function downloadBackup(id) {
+  const session = backupSession;
+  if (!session?.data || session.pending || managementControlsLocked() || serviceState.commandInProgress) return;
+  session.operation = 'download';
+  session.error = '';
+  renderBackupsPanel();
+  try {
+    const response = await fetch(`${session.url}/api/backups/archive?id=${encodeURIComponent(id)}`, {
+      headers: session.headers, signal: AbortSignal.timeout(backupTransferTimeout),
+    });
+    if (!response.ok) throw await apiError(response);
+    const blob = await response.blob();
+    if (session !== backupSession) return;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = id;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch (error) {
+    session.result = translations[`backup_${error.message}`] ? error.message : 'download_failed';
+  } finally {
+    session.operation = null;
+    if (session === backupSession) renderBackupsPanel();
+  }
+}
+
 async function submitBackup(operation, id) {
   const session = backupSession;
   if (!session?.data || session.pending || managementControlsLocked() ||
@@ -8837,10 +8954,25 @@ async function submitBackup(operation, id) {
   session.error = '';
   renderBackupsPanel();
   try {
-    const data = await managementRequest('backups', session, { operation, id });
+    let data;
+    if (operation === 'import') {
+      const response = await fetchWithTimeout(`${session.url}/api/backups/archive`, {
+        method: 'POST', headers: { ...session.headers, 'Content-Type': 'application/x-tar' }, body: id,
+      }, backupTransferTimeout);
+      if (response.status === 404) throw new Error('api_unsupported');
+      if (!response.ok) throw await apiError(response);
+      data = await response.json();
+      if (session === backupSession) $('backupArchive').value = '';
+    } else {
+      data = await managementRequest('backups', session, { operation, id });
+    }
     session.job = data.job;
   } catch (error) {
-    session.error = error.message;
+    if (operation === 'import' && !['busy', 'key_required', 'unauthorized', 'api_unsupported', 'skeen_unsupported'].includes(error.message)) {
+      session.result = translations[`backup_${error.message}`] ? error.message : 'upload_failed';
+    } else {
+      session.error = error.message;
+    }
   } finally {
     session.pending = false;
     if (!session.job) session.operation = null;
