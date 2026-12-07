@@ -2258,11 +2258,11 @@ prepare_firewall() {
   if [ "$SKEEN_FIREWALL_MODE" = "tun" ] || [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
     {
       local tables="filter"
+      SKEEN_IPTABLES_LIST="$(get_iptables_list)"
       if [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
         tables="nat"
-        SKEEN_IPTABLES_LIST="$(get_iptables_list)"
-      else
-        SKEEN_IPTABLES_LIST="iptables"
+      elif [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+        tables="filter|nat"
       fi
 
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$tables"
