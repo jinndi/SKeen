@@ -74,7 +74,8 @@ export function bindStaticTranslations(root) {
   }
   const manual = document.getElementById('manual');
   const placeholder = manual.placeholder;
-  const title = document.title;
+  // The inline boot script may have swapped the title to English already.
+  const title = document.documentElement.dataset.titleRu || document.title;
   return () => {
     for (const translate of translations) translate();
     manual.placeholder = t(placeholder, english[placeholder]);

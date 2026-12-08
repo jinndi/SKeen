@@ -41,16 +41,24 @@ const groupRule = (group, key = profile()) => ({ ...groupDefaults(group), ...Obj
 const russianNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['ru'], { type: 'region' }) : null;
 let countryOptions;
 let labelsByCode;
-function applyLanguage(value) {
-  const lang = value === 'en' ? 'en' : 'ru';
-  $('language').value = document.documentElement.lang = lang;
-  setLanguage(lang);
-  translatePage();
+let countryDataLang;
+function ensureCountryData() {
+  const lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
+  if (countryOptions && countryDataLang === lang) return;
+  countryDataLang = lang;
   countryOptions = COUNTRY_CATALOG.map(country => {
     const code = countryCodeFromFlag(country.flag);
     return { code, name: t(russianNames?.of(code.toUpperCase()) ?? country.name, country.name), country };
   }).sort((a, b) => a.name.localeCompare(b.name, lang));
   labelsByCode = new Map(countryOptions.map(({ code, name, country }) => [code, `${country.flag} ${name}`]));
+}
+function applyLanguage(value) {
+  const lang = value === 'en' ? 'en' : 'ru';
+  $('language').value = document.documentElement.lang = lang;
+  setLanguage(lang);
+  translatePage();
+  // The country catalog is large; build it on first use instead of blocking startup.
+  countryOptions = labelsByCode = undefined;
 }
 
 let savedLanguage;
@@ -71,7 +79,10 @@ $('language').addEventListener('change', () => {
   try { localStorage.setItem(languageKey, lang); }
   catch { $('storage-status').textContent = t('Не удалось сохранить язык.', 'Could not save the language.'); }
 });
-const countriesLabel = codes => (codes ?? []).map(code => labelsByCode.get(code) ?? code).join(', ');
+const countriesLabel = codes => {
+  ensureCountryData();
+  return (codes ?? []).map(code => labelsByCode.get(code) ?? code).join(', ');
+};
 const form = $('rule-form');
 const dialog = $('rule-dialog');
 const resetDialog = $('reset-rule-dialog');
@@ -91,6 +102,7 @@ resetDialog.addEventListener('close', () => {
 });
 
 function renderCountryPicker(container, codes) {
+  ensureCountryData();
   const details = document.createElement('details');
   details.innerHTML = '<summary></summary><label><span></span><input type="search" autocomplete="off"></label><div class="country-list"></div>';
   details.querySelector('label span').textContent = t('Поиск (необязательно)', 'Search (optional)');
@@ -412,4 +424,8 @@ $('copy').addEventListener('click', async () => {
   $('status').textContent = t('Не удалось скопировать автоматически. Текст выделен.', 'Could not copy automatically. The text is selected.');
 });
 
-loadTemplate();
+const reveal = () => document.documentElement.removeAttribute('data-booting');
+
+// Wait for the template so the first painted frame already has the final sections.
+// The inline boot timeout reveals the page if the module or template fetch hangs.
+loadTemplate().finally(reveal);

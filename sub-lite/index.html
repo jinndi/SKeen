@@ -3,7 +3,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121617">
   <title>Sub-Lite | Генератор Sing-box</title>
+  <style>
+    html { background: #121617; color-scheme: dark; }
+    html[data-booting] body { visibility: hidden; }
+  </style>
+  <script>
+    (() => {
+      const root = document.documentElement;
+      root.dataset.booting = '';
+      // Keep the original title for i18n even if the language below is English.
+      root.dataset.titleRu = document.title;
+      try {
+        if (localStorage.getItem('sub-lite:language') === 'en') {
+          root.lang = 'en';
+          document.title = 'Sub-Lite | Sing-box Config Generator';
+        }
+      } catch { /* localStorage is unavailable. */ }
+      // Do not leave the page hidden if the module never runs.
+      setTimeout(() => root.removeAttribute('data-booting'), 4000);
+    })();
+  </script>
+  <noscript><style>html[data-booting] body { visibility: visible; }</style></noscript>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
