@@ -4,7 +4,7 @@
 
 Online version: [https://sub-lite.web.app](https://sub-lite.web.app)
 
-Sub-Lite is a static SKeen web tool for building Sing-box configurations in the browser from subscriptions and manually added nodes. It is for anyone who finds Sub-Store difficult to set up or wants to build a configuration without installing it.
+Sub-Lite is a static SKeen web tool for building Sing-box configurations in the browser from subscriptions and manually added nodes. It has far fewer features compared to Sub-Store, but it is for anyone who finds Sub-Store difficult to set up or wants to build a configuration without installing it.
 
 ## Features and Limitations
 

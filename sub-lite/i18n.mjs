@@ -14,7 +14,7 @@ const english = {
   'Очистить сохранённые данные': 'Clear saved data',
   'Что это?': 'What is this?',
   'Что такое Sub-Lite?': 'What is Sub-Lite?',
-  'Sub-Lite — инструмент проекта SKeen для сборки конфигураций Sing-box из подписок и узлов, добавленных вручную. Он подойдёт тем, кому сложно разобраться в настройках Sub-Store или кто хочет собрать конфигурацию без его установки.': 'Sub-Lite is a SKeen tool that builds Sing-box configurations from subscriptions and manually added nodes. It is for anyone who finds Sub-Store difficult to set up or wants to build a configuration without installing it.',
+  'Sub-Lite — инструмент проекта SKeen для сборки конфигураций Sing-box из подписок и узлов, добавленных вручную. По сравнению с Sub-Store у него гораздо меньше возможностей, но он подойдёт тем, кому сложно разобраться в настройках Sub-Store или кто хочет собрать конфигурацию без его установки.': 'Sub-Lite is a SKeen tool that builds Sing-box configurations from subscriptions and manually added nodes. It has far fewer features compared to Sub-Store, but it is for anyone who finds Sub-Store difficult to set up or wants to build a configuration without installing it.',
   'Для разбора и преобразования узлов используется модуль': 'Nodes are parsed and converted using the',
   'проекта': 'module from',
   '. Распознавание стран основано на правилах шаблонизатора SKeen.': '. Country detection is based on the SKeen template engine’s rules.',
