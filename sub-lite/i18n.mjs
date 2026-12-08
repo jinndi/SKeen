@@ -33,8 +33,11 @@ const english = {
   'Шаблон Sing-box (JSON)': 'Sing-box template (JSON)',
   'Прочитать группы': 'Read groups',
   'Правила групп': 'Group rules',
+  'Справка по правилам групп': 'Group rules help',
   'Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.': 'Existing group members are kept. Node name filters are case-insensitive. Empty groups use a direct connection and are listed in the result.',
   'Источники': 'Sources',
+  'Источники и безопасность': 'Sources and security',
+  'Справка по источникам': 'Sources help',
   'Ссылки на подписки, по одной на строку': 'Subscription links, one per line',
   'Заголовки для подписки можно получить в SKeen командой': 'To get subscription headers, run',
   'Узлы или содержимое подписки (необязательно)': 'Nodes or subscription content (optional)',
@@ -47,6 +50,10 @@ const english = {
   'Готовая конфигурация Sing-box': 'Generated Sing-box configuration',
   'Сбросить настройки группы?': 'Reset this group’s settings?',
   'Отмена': 'Cancel', 'Сбросить': 'Reset', 'Сохранить': 'Save',
+  '🔖 Узлы': '🔖 Nodes',
+  '🌐 Автогруппы': '🌐 Auto-groups',
+  'Узлы': 'Nodes',
+  'Автогруппы': 'Auto-groups',
   'Отдельные узлы': 'Individual nodes',
   'Как добавлять': 'Which nodes to add',
   'Не добавлять': 'Do not add', 'Все узлы': 'All nodes', 'Только по фильтрам': 'Matching filters only',
@@ -75,11 +82,20 @@ export function bindStaticTranslations(root) {
   }
   const manual = document.getElementById('manual');
   const placeholder = manual.placeholder;
+  const helpButtons = ['source-help', 'group-help']
+    .map(id => document.getElementById(id))
+    .filter(Boolean)
+    .map(btn => ({ btn, title: btn.title }));
   // The inline boot script may have swapped the title to English already.
   const title = document.documentElement.dataset.titleRu || document.title;
   return () => {
     for (const translate of translations) translate();
     manual.placeholder = t(placeholder, english[placeholder]);
+    for (const { btn, title } of helpButtons) {
+      const translated = t(title, english[title]);
+      btn.title = translated;
+      btn.setAttribute('aria-label', translated);
+    }
     document.title = t(title, english[title]);
   };
 }

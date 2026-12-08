@@ -102,6 +102,10 @@
       <circle cx="13" cy="7" r="2"/>
       <circle cx="9" cy="17" r="2"/>
     </symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4m0 3.5h.01"/>
+    </symbol>
   </svg>
   <main>
     <header>
@@ -140,19 +144,26 @@
       </div>
     </section>
     <section id="group-settings" hidden>
-      <h2><span>02</span> Правила групп</h2>
-      <p class="hint">Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.</p>
+      <div class="section-header">
+        <h2><span>02</span> Правила групп</h2>
+        <button type="button" class="icon-help-button" id="group-help" aria-haspopup="dialog" aria-label="Справка по правилам групп" title="Справка по правилам групп">
+          <svg aria-hidden="true"><use href="#icon-help"/></svg>
+        </button>
+      </div>
       <div id="groups"></div>
     </section>
     <section id="source-settings">
-      <h2><span>02</span> Источники</h2>
+      <div class="section-header">
+        <h2><span>02</span> Источники</h2>
+        <button type="button" class="icon-help-button" id="source-help" aria-haspopup="dialog" aria-label="Справка по источникам" title="Справка по источникам">
+          <svg aria-hidden="true"><use href="#icon-help"/></svg>
+        </button>
+      </div>
       <label for="urls">Ссылки на подписки, по одной на строку</label>
       <textarea id="urls" rows="3" spellcheck="false" placeholder='https://example.com/sub#headers={"x-device-os":"Linux"}'></textarea>
       <p class="hint">Заголовки для подписки можно получить в SKeen командой <code>skeen headers</code>.</p>
       <label for="manual">Узлы или содержимое подписки (необязательно)</label>
       <textarea id="manual" rows="5" spellcheck="false" placeholder="1. Несколько однострочных записей: прокси-протоколы, JSON, JSON5, YAML или URI&#10;2. Полная подписка в формате Base64 или YAML"></textarea>
-      <p class="hint">Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Браузер не позволяет задать User-Agent; если провайдер требует его или блокирует запрос, вставьте содержимое вручную.</p>
-      <p class="hint">Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
     </section>
     <section id="result-settings">
       <h2><span>03</span> Результат</h2>
@@ -166,6 +177,21 @@
       <p id="storage-status" class="hint" role="status"></p>
     </section>
   </main>
+  <dialog id="group-help-dialog" aria-labelledby="group-help-title">
+    <form method="dialog">
+      <h2 id="group-help-title">Правила групп</h2>
+      <p>Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.</p>
+      <button type="submit" class="primary" autofocus>Закрыть</button>
+    </form>
+  </dialog>
+  <dialog id="source-help-dialog" aria-labelledby="source-help-title">
+    <form method="dialog">
+      <h2 id="source-help-title">Источники и безопасность</h2>
+      <p>Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Браузер не позволяет задать User-Agent; если провайдер требует его или блокирует запрос, вставьте содержимое вручную.</p>
+      <p>Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
+      <button type="submit" class="primary" autofocus>Закрыть</button>
+    </form>
+  </dialog>
   <dialog id="about-dialog" aria-labelledby="about-title">
     <form method="dialog">
       <h2 id="about-title">Что такое Sub-Lite?</h2>
@@ -191,7 +217,11 @@
   <dialog id="rule-dialog" aria-labelledby="rule-title">
     <form id="rule-form" novalidate>
       <h2 id="rule-title"></h2>
-      <fieldset>
+      <div class="rule-tabs" role="tablist">
+        <button type="button" class="rule-tab is-active" role="tab" id="tab-nodes" aria-selected="true" aria-controls="node-settings">🔖 Узлы</button>
+        <button type="button" class="rule-tab" role="tab" id="tab-countries" aria-selected="false" aria-controls="country-settings">🌐 Автогруппы</button>
+      </div>
+      <fieldset id="node-settings" role="tabpanel" aria-labelledby="tab-nodes">
         <legend>Отдельные узлы</legend>
         <label>Как добавлять<select name="mode">
           <option value="keep">Не добавлять</option><option value="all">Все узлы</option>
@@ -207,7 +237,7 @@
           <p class="hint">Без условий включения подходят все узлы. Исключения имеют приоритет.</p>
         </div>
       </fieldset>
-      <fieldset id="country-settings">
+      <fieldset id="country-settings" role="tabpanel" aria-labelledby="tab-countries" hidden>
         <legend>Страновые автогруппы</legend>
         <p class="hint">Два и более узла одной страны образуют urltest. Один однозначно распознанный узел добавляется напрямую. Этот отбор работает независимо от фильтров отдельных узлов.</p>
         <label>Какие страны добавлять<select name="countryMode">

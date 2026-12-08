@@ -142,12 +142,26 @@ function renderCountryPicker(container, codes) {
   return selected;
 }
 
+function setRuleTab(tabName) {
+  const isNodes = tabName === 'nodes';
+  $('tab-nodes').classList.toggle('is-active', isNodes);
+  $('tab-nodes').setAttribute('aria-selected', String(isNodes));
+  $('node-settings').hidden = !isNodes;
+
+  $('tab-countries').classList.toggle('is-active', !isNodes);
+  $('tab-countries').setAttribute('aria-selected', String(!isNodes));
+  $('country-settings').hidden = isNodes;
+}
+
+$('tab-nodes').addEventListener('click', () => setRuleTab('nodes'));
+$('tab-countries').addEventListener('click', () => setRuleTab('countries'));
+
 function updateRuleFields() {
   $('node-filters').hidden = form.elements.mode.value !== 'pattern';
   const mode = form.elements.countryMode.value;
   pickerFields[2].hidden = mode !== 'only' && mode !== 'except';
   $('country-advanced').hidden = mode === 'off';
-  form.elements.tolerance.disabled = $('country-settings').hidden || mode === 'off';
+  form.elements.tolerance.disabled = mode === 'off';
 }
 
 function editRule(group, trigger) {
@@ -158,7 +172,9 @@ function editRule(group, trigger) {
   }
   $('rule-title').textContent = t(`Правила группы «${group.tag}»`, `Rules for “${group.tag}”`);
   $('rule-error').textContent = '';
-  $('country-settings').hidden = group.type !== 'selector';
+  const isSelector = group.type === 'selector';
+  $('tab-countries').hidden = !isSelector;
+  setRuleTab('nodes');
   editing = { group, key, trigger, selections: pickerFields.map(field => renderCountryPicker(field, rule[field.dataset.countries])) };
   updateRuleFields();
   dialog.showModal();
@@ -182,15 +198,27 @@ form.addEventListener('submit', event => {
     if (name === 'countryExcludeType' ? countryMode === 'off' : mode !== 'pattern') continue;
     const value = form.elements[name].value.trim();
     try { if (name === 'countryExcludeType') new RegExp(value, 'i'); else createNodeMatcher(value); }
-    catch { $('rule-error').textContent = t(`Неверное регулярное выражение: ${value}`, `Invalid regular expression: ${value}`); form.elements[name].closest('details').open = true; form.elements[name].focus(); return; }
+    catch {
+      $('rule-error').textContent = t(`Неверное регулярное выражение: ${value}`, `Invalid regular expression: ${value}`);
+      if (name === 'countryExcludeType') {
+        setRuleTab('countries');
+      } else {
+        setRuleTab('nodes');
+      }
+      form.elements[name].closest('details').open = true;
+      form.elements[name].focus();
+      return;
+    }
     rule[name] = value;
   }
   if (countryMode === 'only' && !selections[2].size) {
+    setRuleTab('countries');
     $('rule-error').textContent = t('Выберите хотя бы одну страну или измените режим.', 'Select at least one country or change the mode.');
     return;
   }
   const tolerance = Number(form.elements.tolerance.value || 75);
   if (countryMode !== 'off' && (!Number.isInteger(tolerance) || tolerance < 10 || tolerance > 500)) {
+    setRuleTab('countries');
     $('rule-error').textContent = t('Допуск задержки должен быть целым числом от 10 до 500 мс.', 'Latency tolerance must be a whole number from 10 to 500 ms.');
     $('country-advanced').open = true;
     form.elements.tolerance.focus();
@@ -200,39 +228,85 @@ form.addEventListener('submit', event => {
   rule.tolerance = countryMode === 'off' ? 75 : tolerance;
   rules[key] ??= Object.create(null);
   Object.defineProperty(rules[key], group.tag, { value: rule, enumerable: true, configurable: true, writable: true });
-  updateRuleSummary(trigger.closest('.group'), group, rule);
+  const row = trigger.closest('.group');
+  updateRuleSummary(row, group, rule);
+  const details = row?.querySelector('details.selection-summary');
+  if (details) details.open = true;
   save();
   dialog.close();
 });
 
 function updateRuleSummary(row, group, rule) {
   const summary = row.querySelector('.selection-summary');
-  const countryActive = group.type === 'selector' && rule.countryMode !== 'off';
+  const isSelector = group.type === 'selector';
+  const countryActive = isSelector && rule.countryMode !== 'off';
   const all = t('все', 'all');
   const none = t('нет', 'none');
   const or = t(' или ', ' or ');
-  const fields = rule.mode === 'pattern' ? [
-    [t('🔖 Отбор узлов', '🔖 Include nodes'), [countriesLabel(rule.includeCountries), rule.include].filter(Boolean).join(or) || all],
-    [t('🚫 Исключения', '🚫 Exclusions'), [countriesLabel(rule.excludeCountries), rule.exclude].filter(Boolean).join(or) || none],
-  ] : [[t('🔖 Узлы', '🔖 Nodes'), rule.mode === 'all' ? all : t('не добавлять', 'do not add')]];
+  const doNotAdd = t('не добавлять', 'do not add');
 
-  if (countryActive) {
-    const picked = countriesLabel(rule.countryList);
-    const mode = rule.countryMode === 'only' ? picked : rule.countryMode === 'except' && picked
-      ? t(`все, кроме: ${picked}`, `all except: ${picked}`) : t('все страны', 'all countries');
-    fields.push([t('🌐 Автогруппы', '🌐 Auto-groups'), mode], [t('⏱️ Допуск', '⏱️ Tolerance'), `${rule.tolerance} ${t('мс', 'ms')}`],
-      [t('🚫 Типы исключений', '🚫 Excluded types'), rule.countryExcludeType || none]);
+  const nodeFields = rule.mode === 'pattern' ? [
+    [t('🔖 Отбор узлов', '🔖 Include nodes'), [countriesLabel(rule.includeCountries), rule.include].filter(Boolean).join(or) || all, false],
+    [t('🚫 Исключения', '🚫 Exclusions'), [countriesLabel(rule.excludeCountries), rule.exclude].filter(Boolean).join(or) || none, false],
+  ] : [[t('🔖 Узлы', '🔖 Nodes'), rule.mode === 'all' ? all : doNotAdd, rule.mode === 'keep']];
+
+  const groupSections = [{
+    title: t('Узлы', 'Nodes'),
+    fields: nodeFields,
+  }];
+
+  if (isSelector) {
+    if (countryActive) {
+      const picked = countriesLabel(rule.countryList);
+      const mode = rule.countryMode === 'only' ? picked : rule.countryMode === 'except' && picked
+        ? t(`все, кроме: ${picked}`, `all except: ${picked}`) : t('все страны', 'all countries');
+      const countryFields = [
+        [t('🌐 Автогруппы', '🌐 Auto-groups'), mode, false],
+        [t('⏱️ Допуск', '⏱️ Tolerance'), `${rule.tolerance} ${t('мс', 'ms')}`, false],
+      ];
+      if (rule.countryExcludeType) {
+        countryFields.push([t('🚫 Исключение типов', '🚫 Type exclusions'), rule.countryExcludeType, false]);
+      }
+      groupSections.push({ title: t('Страновые автогруппы', 'Country auto-groups'), fields: countryFields });
+    } else {
+      groupSections.push({
+        title: t('Страновые автогруппы', 'Country auto-groups'),
+        fields: [[t('🌐 Автогруппы', '🌐 Auto-groups'), doNotAdd, true]],
+      });
+    }
   }
 
   summary.classList.toggle('is-active', rule.mode !== 'keep' || countryActive);
   row.querySelector('[data-reset-rule]').disabled = !Object.hasOwn(rules[profile()] ?? {}, group.tag);
-  summary.replaceChildren(...fields.map(([label, value]) => {
-    const badge = document.createElement('span');
-    badge.className = 'rule-badge';
-    const text = document.createElement('span');
-    text.textContent = value;
-    badge.append(`${label}: `, text);
-    return badge;
+
+  const totalRules = groupSections.reduce((acc, s) => acc + s.fields.length, 0);
+  const summaryToggle = summary.querySelector('summary');
+  if (summaryToggle) {
+    summaryToggle.textContent = `${t('Правила', 'Rules')}: ${totalRules}`;
+  }
+
+  const content = summary.querySelector('.summary-content') ?? summary;
+  content.replaceChildren(...groupSections.map(({ title, fields }) => {
+    const groupEl = document.createElement('div');
+    groupEl.className = 'summary-group';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'summary-group-title';
+    titleEl.textContent = title;
+    const rowEl = document.createElement('div');
+    rowEl.className = 'summary-row';
+    rowEl.append(...fields.map(([label, value, inactive]) => {
+      const badge = document.createElement('span');
+      badge.className = 'rule-badge';
+      if (inactive) {
+        badge.classList.add('is-inactive');
+      }
+      const labelEl = document.createElement('strong');
+      labelEl.textContent = label;
+      badge.append(labelEl, `: ${value}`);
+      return badge;
+    }));
+    groupEl.append(titleEl, rowEl);
+    return groupEl;
   }));
 }
 
@@ -251,9 +325,12 @@ function renderGroups() {
     row.innerHTML = `<strong></strong><div class="actions group-actions">
       <button type="button" class="icon-button" data-reset-rule><svg aria-hidden="true"><use href="#icon-reset"/></svg></button>
       <button type="button" class="icon-button" data-edit-rule><svg aria-hidden="true"><use href="#icon-settings"/></svg></button>
-    </div><p class="hint"></p><p class="hint selection-summary"></p>`;
+    </div><p class="hint"></p><details class="selection-summary"><summary></summary><div class="summary-content"></div></details>`;
     row.querySelector('strong').textContent = group.tag;
-    row.querySelector('.hint').textContent = `${group.type} · ${t('элементов в шаблоне', 'template members')}: ${group.outbounds?.length ?? 0}`;
+    const hint = row.querySelector('.hint');
+    const typeEl = document.createElement('strong');
+    typeEl.textContent = group.type;
+    hint.replaceChildren(typeEl, ` · ${t('элементов в шаблоне', 'template members')}: ${group.outbounds?.length ?? 0}`);
     const trigger = row.querySelector('[data-edit-rule]');
     const reset = row.querySelector('[data-reset-rule]');
     for (const [button, label] of [[trigger, t('Настроить', 'Configure')], [reset, t('Сбросить', 'Reset')]]) {
@@ -323,6 +400,8 @@ $('preset').addEventListener('change', () => { save(); loadTemplate(); });
 $('read-groups').addEventListener('click', loadTemplate);
 $('use-template').addEventListener('change', () => { save(); loadTemplate(); });
 $('about').addEventListener('click', () => $('about-dialog').showModal());
+$('group-help').addEventListener('click', () => $('group-help-dialog').showModal());
+$('source-help').addEventListener('click', () => $('source-help-dialog').showModal());
 $('clear').addEventListener('click', () => {
   if (!confirm(t('Удалить сохранённые шаблон, правила, ссылки и узлы Sub-Lite?', 'Clear the saved template, rules, links and nodes for Sub-Lite?'))) return;
   try {
