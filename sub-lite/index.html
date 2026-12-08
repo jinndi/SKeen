@@ -7,7 +7,50 @@
   <title>Sub-Lite | Генератор Sing-box</title>
   <style>
     html { background: #121617; color-scheme: dark; }
-    html[data-booting] body { visibility: hidden; }
+    html[data-booting] main { visibility: hidden; }
+    #boot-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #121617;
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      pointer-events: auto;
+    }
+    html:not([data-booting]) #boot-loader {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .boot-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .boot-logo {
+      width: 48px;
+      height: 48px;
+    }
+    .boot-spinner {
+      width: 26px;
+      height: 26px;
+      border: 2.5px solid #232b2e;
+      border-top-color: #94dfba;
+      border-radius: 50%;
+      animation: boot-spin 0.75s linear infinite;
+    }
+    @keyframes boot-spin {
+      to { transform: rotate(360deg); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .boot-spinner { animation-duration: 2s; }
+      #boot-loader { transition: none; }
+    }
   </style>
   <script>
     (() => {
@@ -25,12 +68,31 @@
       setTimeout(() => root.removeAttribute('data-booting'), 4000);
     })();
   </script>
-  <noscript><style>html[data-booting] body { visibility: visible; }</style></noscript>
+  <noscript>
+    <style>
+      html[data-booting] main { visibility: visible; }
+      #boot-loader { display: none !important; }
+    </style>
+  </noscript>
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
+  <div id="boot-loader" aria-hidden="true">
+    <div class="boot-content">
+      <svg class="boot-logo" viewBox="0 0 32 32" width="48" height="48" aria-hidden="true">
+        <rect x="1" y="1" width="30" height="30" rx="8" fill="#1a2022" stroke="#435154"/>
+        <path d="M9 9h4l6 7h4M9 23h4l6-7" fill="none" stroke="#94dfba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#94dfba">
+          <circle cx="9" cy="9" r="2.5"/>
+          <circle cx="9" cy="23" r="2.5"/>
+          <circle cx="23" cy="16" r="3"/>
+        </g>
+      </svg>
+      <div class="boot-spinner"></div>
+    </div>
+  </div>
   <svg width="0" height="0" class="icon-library" aria-hidden="true">
     <symbol id="icon-reset" viewBox="0 0 24 24">
       <path d="M3 12a9 9 0 1 1 2.6 6.4M3 12V5m0 7h7"/>
