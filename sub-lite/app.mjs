@@ -5,6 +5,7 @@ import { bindStaticTranslations, setLanguage, t } from './i18n.mjs';
 const $ = id => document.getElementById(id);
 const storageKey = 'sub-lite:v1';
 const languageKey = 'sub-lite:language';
+const themeKey = 'sub-lite:theme';
 const translatePage = bindStaticTranslations(document.body);
 const presets = new Set(Array.from($('preset').options, option => option.value));
 let state = {};
@@ -54,21 +55,104 @@ function ensureCountryData() {
 }
 function applyLanguage(value) {
   const lang = value === 'en' ? 'en' : 'ru';
-  $('language').value = document.documentElement.lang = lang;
+  document.documentElement.lang = lang;
   setLanguage(lang);
   translatePage();
+  updateHeaderControls();
   // The country catalog is large; build it on first use instead of blocking startup.
   countryOptions = labelsByCode = undefined;
+}
+
+function getSystemTheme() {
+  return window.matchMedia?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark';
+}
+
+function applyTheme(value) {
+  const themeSetting = ['auto', 'light', 'dark'].includes(value) ? value : 'auto';
+  const isLight = themeSetting === 'light' || (themeSetting === 'auto' && getSystemTheme() === 'light');
+  if (isLight) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  updateThemeButton(themeSetting);
+}
+
+function updateThemeButton(themeSetting) {
+  const btn = $('theme-toggle');
+  if (!btn) return;
+  const currentSetting = themeSetting || (tryGetTheme() || 'auto');
+  const iconUse = btn.querySelector('use');
+  if (iconUse) {
+    const iconName = currentSetting === 'auto'
+      ? '#icon-theme-auto'
+      : (currentSetting === 'light' ? '#icon-theme-light' : '#icon-theme-dark');
+    iconUse.setAttribute('href', iconName);
+  }
+  const title = currentSetting === 'auto'
+    ? t('Тема: Авто (как в системе)', 'Theme: Auto (system)')
+    : (currentSetting === 'light'
+      ? t('Тема: Светлая', 'Theme: Light')
+      : t('Тема: Тёмная', 'Theme: Dark'));
+  btn.title = title;
+  btn.setAttribute('aria-label', title);
+}
+
+function tryGetTheme() {
+  try { return localStorage.getItem(themeKey); } catch { return null; }
+}
+
+function toggleTheme() {
+  const current = tryGetTheme() || 'auto';
+  // Цикл переключения: auto -> light -> dark -> auto
+  const nextTheme = current === 'auto' ? 'light' : (current === 'light' ? 'dark' : 'auto');
+  try {
+    if (nextTheme === 'auto') {
+      localStorage.removeItem(themeKey);
+    } else {
+      localStorage.setItem(themeKey, nextTheme);
+    }
+  } catch {
+    $('storage-status').textContent = t('Не удалось сохранить тему.', 'Could not save the theme.');
+  }
+  applyTheme(nextTheme);
+}
+
+function updateHeaderControls() {
+  const langBtn = $('language-toggle');
+  if (langBtn) {
+    const isEn = document.documentElement.lang === 'en';
+    const langCode = langBtn.querySelector('.lang-code');
+    if (langCode) langCode.textContent = isEn ? 'EN' : 'RU';
+    const title = isEn ? 'Переключить на русский' : 'Switch to English';
+    langBtn.title = title;
+    langBtn.setAttribute('aria-label', title);
+  }
+  updateThemeButton();
 }
 
 let savedLanguage;
 try { savedLanguage = localStorage.getItem(languageKey); } catch { /* Use Russian by default. */ }
 applyLanguage(savedLanguage);
+
+let savedTheme = 'auto';
+try { savedTheme = localStorage.getItem(themeKey) || 'auto'; } catch { /* Use auto by default. */ }
+applyTheme(savedTheme);
+
+window.matchMedia?.('(prefers-color-scheme: light)')?.addEventListener('change', () => {
+  let currentTheme = 'auto';
+  try { currentTheme = localStorage.getItem(themeKey) || 'auto'; } catch {}
+  if (currentTheme === 'auto') applyTheme('auto');
+});
+
 const templateEdited = () => t('Шаблон изменён. Нажмите «Прочитать группы».', 'Template changed. Click “Read groups”.');
 let needsRead = false;
-$('language').addEventListener('change', () => {
-  const lang = $('language').value;
-  applyLanguage(lang);
+
+$('theme-toggle')?.addEventListener('click', toggleTheme);
+
+$('language-toggle')?.addEventListener('click', () => {
+  const nextLang = document.documentElement.lang === 'en' ? 'ru' : 'en';
+  applyLanguage(nextLang);
   $('status').textContent = '';
   if (needsRead) {
     renderGroups();
@@ -76,7 +160,7 @@ $('language').addEventListener('change', () => {
   } else {
     loadTemplate();
   }
-  try { localStorage.setItem(languageKey, lang); }
+  try { localStorage.setItem(languageKey, nextLang); }
   catch { $('storage-status').textContent = t('Не удалось сохранить язык.', 'Could not save the language.'); }
 });
 const countriesLabel = codes => {
@@ -422,7 +506,7 @@ $('generate').addEventListener('click', async () => {
   $('result').value = '';
   $('copy').disabled = true;
   $('generate').disabled = buildRunning = true;
-  $('language').disabled = true;
+  if ($('language-toggle')) $('language-toggle').disabled = true;
   try {
     if (!urls.length && !manual) throw new Error(t('Укажите ссылку или вставьте узлы.', 'Enter a subscription link or paste nodes.'));
     $('status').textContent = t('Загрузка конвертера…', 'Loading converter…');
@@ -471,7 +555,7 @@ $('generate').addEventListener('click', async () => {
     $('status').textContent = error.message;
   } finally {
     buildRunning = false;
-    $('language').disabled = false;
+    if ($('language-toggle')) $('language-toggle').disabled = false;
     $('generate').disabled = $('result-settings').hidden;
   }
 });

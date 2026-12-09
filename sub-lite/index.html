@@ -3,10 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121617">
+  <meta name="theme-color" content="#16161e">
   <title>Sub-Lite | Генератор Sing-box</title>
   <style>
-    html { background: #121617; color-scheme: dark; }
+    html { background: #16161e; color-scheme: dark; }
+    html[data-theme="light"] { background: #eef1f5; color-scheme: light; }
     html[data-booting] main { visibility: hidden; }
     #boot-loader {
       position: fixed;
@@ -15,11 +16,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #121617;
+      background: #16161e;
       opacity: 1;
       visibility: visible;
       transition: opacity 0.25s ease, visibility 0.25s ease;
       pointer-events: auto;
+    }
+    html[data-theme="light"] #boot-loader {
+      background: #eef1f5;
     }
     html:not([data-booting]) #boot-loader {
       opacity: 0;
@@ -28,21 +32,20 @@
     }
     .boot-content {
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 16px;
-    }
-    .boot-logo {
-      width: 48px;
-      height: 48px;
+      justify-content: center;
     }
     .boot-spinner {
-      width: 26px;
-      height: 26px;
-      border: 2.5px solid #232b2e;
-      border-top-color: #94dfba;
+      width: 32px;
+      height: 32px;
+      border: 3px solid #2a2a3c;
+      border-top-color: #5d8edc;
       border-radius: 50%;
       animation: boot-spin 0.75s linear infinite;
+    }
+    html[data-theme="light"] .boot-spinner {
+      border-color: #d1d5db;
+      border-top-color: #1971c2;
     }
     @keyframes boot-spin {
       to { transform: rotate(360deg); }
@@ -59,6 +62,9 @@
       // Keep the original title for i18n even if the language below is English.
       root.dataset.titleRu = document.title;
       try {
+        const theme = localStorage.getItem('sub-lite:theme');
+        const isLight = theme === 'light' || (theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: light)').matches);
+        if (isLight) root.setAttribute('data-theme', 'light');
         if (localStorage.getItem('sub-lite:language') === 'en') {
           root.lang = 'en';
           document.title = 'Sub-Lite | Sing-box Config Generator';
@@ -74,22 +80,13 @@
       #boot-loader { display: none !important; }
     </style>
   </noscript>
-  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link id="favicon" rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.mjs"></script>
 </head>
 <body>
   <div id="boot-loader" aria-hidden="true">
     <div class="boot-content">
-      <svg class="boot-logo" viewBox="0 0 32 32" width="48" height="48" aria-hidden="true">
-        <rect x="1" y="1" width="30" height="30" rx="8" fill="#1a2022" stroke="#435154"/>
-        <path d="M9 9h4l6 7h4M9 23h4l6-7" fill="none" stroke="#94dfba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-        <g fill="#94dfba">
-          <circle cx="9" cy="9" r="2.5"/>
-          <circle cx="9" cy="23" r="2.5"/>
-          <circle cx="23" cy="16" r="3"/>
-        </g>
-      </svg>
       <div class="boot-spinner"></div>
     </div>
   </div>
@@ -106,13 +103,28 @@
       <circle cx="12" cy="12" r="9"/>
       <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4m0 3.5h.01"/>
     </symbol>
+    <symbol id="icon-theme-light" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4"/>
+      <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41m12.02-12.02l-1.41 1.41"/>
+    </symbol>
+    <symbol id="icon-theme-dark" viewBox="0 0 24 24">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+    </symbol>
+    <symbol id="icon-theme-auto" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/>
+      <path d="M12 3v18"/>
+    </symbol>
   </svg>
   <main>
     <header>
-      <select id="language" aria-label="Язык / Language">
-        <option value="ru" lang="ru">🇷🇺 Русский</option>
-        <option value="en" lang="en">🇬🇧 English</option>
-      </select>
+      <div class="header-controls">
+        <button type="button" id="theme-toggle" class="header-icon-btn" aria-label="Тема: Авто" title="Тема: Авто">
+          <svg aria-hidden="true"><use href="#icon-theme-auto"/></svg>
+        </button>
+        <button type="button" id="language-toggle" class="header-icon-btn" aria-label="Язык / Language" title="English">
+          <span class="lang-code" aria-hidden="true">RU</span>
+        </button>
+      </div>
       <p class="eyebrow">SKeen / инструменты</p>
       <h1><img src="./favicon.svg" width="56" height="56" alt="">Sub-Lite</h1>
       <p>Соберите конфигурацию Sing-box из шаблона и своих узлов.</p>
@@ -161,7 +173,6 @@
       </div>
       <label for="urls">Ссылки на подписки, по одной на строку</label>
       <textarea id="urls" rows="3" spellcheck="false" placeholder='https://example.com/sub#headers={"x-device-os":"Linux"}'></textarea>
-      <p class="hint">Заголовки для подписки можно получить в SKeen командой <code>skeen headers</code>.</p>
       <label for="manual">Узлы или содержимое подписки (необязательно)</label>
       <textarea id="manual" rows="5" spellcheck="false" placeholder="1. Несколько однострочных записей: прокси-протоколы, JSON, JSON5, YAML или URI&#10;2. Полная подписка в формате Base64 или YAML"></textarea>
     </section>
@@ -178,80 +189,129 @@
     </section>
   </main>
   <dialog id="group-help-dialog" aria-labelledby="group-help-title">
-    <form method="dialog">
-      <h2 id="group-help-title">Правила групп</h2>
-      <p>Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.</p>
-      <button type="submit" class="primary" autofocus>Закрыть</button>
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="group-help-title">Правила групп</h2>
+      </div>
+      <div class="dialog-body">
+        <p>Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.</p>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" class="primary" autofocus>Закрыть</button>
+      </div>
     </form>
   </dialog>
   <dialog id="source-help-dialog" aria-labelledby="source-help-title">
-    <form method="dialog">
-      <h2 id="source-help-title">Источники и безопасность</h2>
-      <p>Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Браузер не позволяет задать User-Agent; если провайдер требует его или блокирует запрос, вставьте содержимое вручную.</p>
-      <p>Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
-      <button type="submit" class="primary" autofocus>Закрыть</button>
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="source-help-title">Источники и безопасность</h2>
+      </div>
+      <div class="dialog-body">
+        <p>Заголовки для подписки можно получить в SKeen командой <code>skeen headers</code>.</p>
+        <p>Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Браузер не позволяет задать User-Agent; если провайдер требует его или блокирует запрос, вставьте содержимое вручную.</p>
+        
+        <h3>Ввод узлов или содержимого подписки</h3>
+        <p>В поле «Узлы или содержимое подписки» поддерживаются два способа ввода (на основе синтаксиса <a href="https://github.com/sub-store-org/Sub-Store#supported-input-formats" target="_blank" rel="noopener noreferrer">Sub-Store</a>):</p>
+        <ol class="help-list">
+          <li><strong>Построчный ввод узлов</strong> — можно комбинировать разные форматы построчно:
+            <ul>
+              <li><strong>URI ссылки:</strong> <code>vless://...</code>, <code>vmess://...</code>, <code>ss://...</code>, <code>trojan://...</code>, <code>hysteria2://...</code>, <code>tuic://...</code></li>
+              <li><strong>WireGuard (<a href="https://t.me/zhetengsha/1144" target="_blank" rel="noopener noreferrer">примеры и синтаксис</a>):</strong> поддерживается стандартный URI <code>wireguard://...</code> или <code>wg://...</code>, однострочный формат Loon (<code>wireguardNode = wireguard,interface-ip=...</code>) или однострочный Clash/mihomo JSON/YAML. (Обратите внимание: Shadowrocket экспортирует нестандартный URI, его использовать не рекомендуется).</li>
+              <li><strong>NaiveProxy (<a href="https://t.me/zhetengsha/4308" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не имеет стандартного URI; задаётся однострочным JSON вида <code>{"name":"naive","type":"naive","server":"example.com","port":443,"username":"...","password":"..."}</code>.</li>
+              <li><strong>Tailscale (<a href="https://t.me/zhetengsha/5168" target="_blank" rel="noopener noreferrer">пример</a>):</strong> задаётся однострочным JSON вида <code>{"type":"tailscale","name":"ts-node","auth-key":"...","control-url":"..."}</code> (экспортируется в sing-box как endpoint).</li>
+              <li><strong>Конфигурации Surge / Loon / QX:</strong> однострочные описания узлов в их родном синтаксисе.</li>
+              <li><strong>Clash / mihomo YAML & JSON (<a href="https://github.com/sub-store-org/Sub-Store/blob/master/scripts/demo.js" target="_blank" rel="noopener noreferrer">описание полей JSON</a>):</strong> одиночные строки вида <code>- {name: "Node", type: vless, ...}</code> или компактный JSON/JSON5.</li>
+            </ul>
+          </li>
+          <li><strong>Полная подписка</strong> — вставка всего текста подписки целиком:
+            <ul>
+              <li><strong>Base64 подписка:</strong> закодированный блок ссылок (стандартный формат большинства провайдеров).</li>
+              <li><strong>Clash / mihomo YAML:</strong> полный многострочный блок <code>proxies:</code> (включая WireGuard, NaiveProxy, Tailscale и др.).</li>
+            </ul>
+          </li>
+        </ol>
+
+        <p class="hint">Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" class="primary" autofocus>Закрыть</button>
+      </div>
     </form>
   </dialog>
   <dialog id="about-dialog" aria-labelledby="about-title">
-    <form method="dialog">
-      <h2 id="about-title">Что такое Sub-Lite?</h2>
-      <p>Sub-Lite — инструмент проекта SKeen для сборки конфигураций Sing-box из подписок и узлов, добавленных вручную. По сравнению с Sub-Store у него гораздо меньше возможностей, но он подойдёт тем, кому сложно разобраться в настройках Sub-Store или кто хочет собрать конфигурацию без его установки.</p>
-      <p>Для разбора и преобразования узлов используется модуль <code>proxy-utils.esm.mjs</code> проекта <a href="https://github.com/sub-store-org/Sub-Store" target="_blank" rel="noopener noreferrer">Sub-Store</a>. Распознавание стран основано на правилах шаблонизатора SKeen.</p>
-      <p>Без шаблона результат содержит только узлы. Если включить шаблон, можно настроить отбор узлов и страновые автогруппы для найденных селекторов. Результат можно просмотреть и скопировать как JSON.</p>
-      <p><span>Sub-Lite не выдаёт ссылку для автоматической синхронизации через</span> <code>skeen sync</code><span>. Готовый JSON нужно скопировать и вручную заменить конфигурацию Sing-box.</span></p>
-      <p>Обработка идёт в браузере. Ссылки на подписки запрашиваются напрямую у провайдеров. Браузер не позволяет задать произвольный <code>User-Agent</code>; если провайдер требует его или блокирует запрос через CORS, можно вставить содержимое вручную.</p>
-      <p>Кнопка «Очистить сохранённые данные» удаляет из этого браузера сохранённые шаблон, правила, ссылки на подписки и вручную добавленные узлы. Используйте её, например, перед уходом с общедоступного компьютера. Язык интерфейса сохраняется.</p>
-      <button type="submit" class="primary" autofocus>Закрыть</button>
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="about-title">Что такое Sub-Lite?</h2>
+      </div>
+      <div class="dialog-body">
+        <p>Sub-Lite — инструмент проекта SKeen для сборки конфигураций Sing-box из подписок и узлов, добавленных вручную. По сравнению с Sub-Store у него гораздо меньше возможностей, но он подойдёт тем, кому сложно разобраться в настройках Sub-Store или кто хочет собрать конфигурацию без его установки.</p>
+        <p>Для разбора и преобразования узлов используется модуль <code>proxy-utils.esm.mjs</code> проекта <a href="https://github.com/sub-store-org/Sub-Store" target="_blank" rel="noopener noreferrer">Sub-Store</a>. Распознавание стран основано на правилах шаблонизатора SKeen.</p>
+        <p>Без шаблона результат содержит только узлы. Если включить шаблон, можно настроить отбор узлов и страновые автогруппы для найденных селекторов. Результат можно просмотреть и скопировать как JSON.</p>
+        <p><span>Sub-Lite не выдаёт ссылку для автоматической синхронизации через</span> <code>skeen sync</code><span>. Готовый JSON нужно скопировать и вручную заменить конфигурацию Sing-box.</span></p>
+        <p>Обработка идёт в браузере. Ссылки на подписки запрашиваются напрямую у провайдеров. Браузер не позволяет задать произвольный <code>User-Agent</code>; если провайдер требует его или блокирует запрос через CORS, можно вставить содержимое вручную.</p>
+        <p>Кнопка «Очистить сохранённые данные» удаляет из этого браузера сохранённые шаблон, правила, ссылки на подписки и вручную добавленные узлы. Используйте её, например, перед уходом с общедоступного компьютера. Язык интерфейса сохраняется.</p>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" class="primary" autofocus>Закрыть</button>
+      </div>
     </form>
   </dialog>
   <dialog id="reset-rule-dialog" aria-labelledby="reset-rule-title" aria-describedby="reset-rule-description">
-    <form method="dialog">
-      <h2 id="reset-rule-title">Сбросить настройки группы?</h2>
-      <p id="reset-rule-description"></p>
-      <div class="actions">
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="reset-rule-title">Сбросить настройки группы?</h2>
+      </div>
+      <div class="dialog-body">
+        <p id="reset-rule-description"></p>
+      </div>
+      <div class="dialog-footer actions">
         <button type="submit" value="cancel" autofocus>Отмена</button>
         <button type="submit" value="reset" class="primary">Сбросить</button>
       </div>
     </form>
   </dialog>
   <dialog id="rule-dialog" aria-labelledby="rule-title">
-    <form id="rule-form" novalidate>
-      <h2 id="rule-title"></h2>
-      <div class="rule-tabs" role="tablist">
-        <button type="button" class="rule-tab is-active" role="tab" id="tab-nodes" aria-selected="true" aria-controls="node-settings">🔖 Узлы</button>
-        <button type="button" class="rule-tab" role="tab" id="tab-countries" aria-selected="false" aria-controls="country-settings">🌐 Автогруппы</button>
-      </div>
-      <fieldset id="node-settings" role="tabpanel" aria-labelledby="tab-nodes">
-        <legend>Отдельные узлы</legend>
-        <label>Как добавлять<select name="mode">
-          <option value="keep">Не добавлять</option><option value="all">Все узлы</option>
-          <option value="pattern">Только по фильтрам</option>
-        </select></label>
-        <div id="node-filters" hidden>
-          <div data-countries="includeCountries"></div>
-          <div data-countries="excludeCountries"></div>
-          <details><summary>Дополнительно: фильтры по имени</summary>
-            <label>Включить (regex)<input name="include" spellcheck="false" placeholder="game|premium"></label>
-            <label>Исключить (regex)<input name="exclude" spellcheck="false" placeholder="test|trial"></label>
-          </details>
-          <p class="hint">Без условий включения подходят все узлы. Исключения имеют приоритет.</p>
+    <form id="rule-form" class="dialog-form" novalidate>
+      <div class="dialog-header dialog-header-with-tabs">
+        <h2 id="rule-title"></h2>
+        <div class="rule-tabs" role="tablist">
+          <button type="button" class="rule-tab is-active" role="tab" id="tab-nodes" aria-selected="true" aria-controls="node-settings">🔖 Узлы</button>
+          <button type="button" class="rule-tab" role="tab" id="tab-countries" aria-selected="false" aria-controls="country-settings">🌐 Автогруппы</button>
         </div>
-      </fieldset>
-      <fieldset id="country-settings" role="tabpanel" aria-labelledby="tab-countries" hidden>
-        <legend>Страновые автогруппы</legend>
-        <p class="hint">Два и более узла одной страны образуют urltest. Один однозначно распознанный узел добавляется напрямую. Этот отбор работает независимо от фильтров отдельных узлов.</p>
-        <label>Какие страны добавлять<select name="countryMode">
-          <option value="off">Не добавлять</option><option value="all">Все страны</option>
-          <option value="only">Только выбранные</option><option value="except">Все, кроме выбранных</option>
-        </select></label>
-        <div data-countries="countryList" hidden></div>
-        <details id="country-advanced" hidden><summary>Дополнительно: типы узлов и задержка</summary>
-          <label>Исключить типы из автогрупп (regex)<input name="countryExcludeType" spellcheck="false" placeholder="hysteria2|tuic"></label>
-          <label>Допуск задержки (мс)<input name="tolerance" type="number" min="10" max="500" step="1" value="75"></label>
-        </details>
-      </fieldset>
-      <p id="rule-error" role="alert"></p>
-      <div class="actions rule-actions">
+      </div>
+      <div class="dialog-body dialog-body-tabbed">
+        <fieldset id="node-settings" role="tabpanel" aria-labelledby="tab-nodes">
+          <legend>Отдельные узлы</legend>
+          <label>Как добавлять<select name="mode">
+            <option value="keep">Не добавлять</option><option value="all">Все узлы</option>
+            <option value="pattern">Только по фильтрам</option>
+          </select></label>
+          <div id="node-filters" hidden>
+            <div data-countries="includeCountries"></div>
+            <div data-countries="excludeCountries"></div>
+            <details><summary>Дополнительно: фильтры по имени</summary>
+              <label>Включить (regex)<input name="include" spellcheck="false" placeholder="game|premium"></label>
+              <label>Исключить (regex)<input name="exclude" spellcheck="false" placeholder="test|trial"></label>
+            </details>
+            <p class="hint">Без условий включения подходят все узлы. Исключения имеют приоритет.</p>
+          </div>
+        </fieldset>
+        <fieldset id="country-settings" role="tabpanel" aria-labelledby="tab-countries" hidden>
+          <legend>Страновые автогруппы</legend>
+          <p class="hint">Два и более узла одной страны образуют urltest. Один однозначно распознанный узел добавляется напрямую. Этот отбор работает независимо от фильтров отдельных узлов.</p>
+          <label>Какие страны добавлять<select name="countryMode">
+            <option value="off">Не добавлять</option><option value="all">Все страны</option>
+            <option value="only">Только выбранные</option><option value="except">Все, кроме выбранных</option>
+          </select></label>
+          <div data-countries="countryList" hidden></div>
+          <details id="country-advanced" hidden><summary>Дополнительно: типы узлов и задержка</summary>
+            <label>Исключить типы из автогрупп (regex)<input name="countryExcludeType" spellcheck="false" placeholder="hysteria2|tuic"></label>
+            <label>Допуск задержки (мс)<input name="tolerance" type="number" min="10" max="500" step="1" value="75"></label>
+          </details>
+        </fieldset>
+        <p id="rule-error" role="alert"></p>
+      </div>
+      <div class="dialog-footer actions rule-actions">
         <button type="submit" class="primary">Сохранить</button>
         <button type="button" id="cancel-rule">Отмена</button>
       </div>
