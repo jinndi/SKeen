@@ -1,4 +1,4 @@
-name: Build and deploy Firebase Hosting
+name: Build and deploy SKeen-Dash to Firebase Hosting
 
 on:
   workflow_dispatch:
