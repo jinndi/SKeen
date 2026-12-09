@@ -79,6 +79,10 @@
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 /* Custom Scrollbars (like dashboard) */
 ::-webkit-scrollbar {
   width: 6px;
@@ -116,12 +120,15 @@ header { padding-bottom: 20px; }
   width: 32px;
   height: 32px;
   padding: 0;
+  margin: 0;
   border-radius: 50%;
   border: 1px solid var(--card-border);
   background: var(--input-bg);
   color: var(--text-color);
   cursor: pointer;
   user-select: none;
+  text-decoration: none;
+  box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
@@ -132,6 +139,10 @@ header { padding-bottom: 20px; }
 }
 .header-icon-btn:active {
   background: color-mix(in srgb, var(--accent-color) 16%, var(--input-bg));
+}
+.header-icon-btn:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 .header-icon-btn svg {
   width: 16px;
@@ -265,21 +276,46 @@ select, textarea, input, button {
 }
 textarea, input, select { width: 100%; min-width: 0; }
 textarea { display: block; resize: vertical; font: 0.86rem/1.5 ui-monospace, monospace; }
-button {
+button, .button-label {
   cursor: pointer;
   user-select: none;
   font-weight: 550;
   background-color: var(--input-bg);
   border: 1px solid var(--card-border);
   color: var(--text-color);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 0;
+  text-decoration: none;
+  font-size: inherit;
+  line-height: inherit;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
-button:hover:not(:disabled) {
+button:hover:not(:disabled), .button-label:hover {
   background-color: var(--summary-header-hover);
   border-color: var(--focus-ring);
   color: var(--text-color);
 }
-button:active:not(:disabled) {
+button:active:not(:disabled), .button-label:active {
   background-color: color-mix(in srgb, var(--accent-color) 14%, var(--input-bg));
+}
+.button-label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.btn-icon {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 button:disabled { opacity: 0.55; cursor: default; }
 :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
@@ -835,7 +871,96 @@ dialog::backdrop { background: var(--backdrop); }
 #status:empty, #storage-status:empty { display: none; }
 #rule-error { color: var(--danger-color); margin: 6px 0 0; }
 
-/* Status Card */
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 10100;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+  max-width: min(380px, calc(100vw - 32px));
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  color: var(--text-color);
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  animation: toast-in 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+[data-theme="light"] .toast {
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+.toast.is-success {
+  background: color-mix(in srgb, #2e7d32 15%, var(--card-bg));
+  border-color: #2e7d32;
+  color: var(--text-color);
+}
+.toast.is-success .toast-icon {
+  color: #4caf50;
+}
+[data-theme="light"] .toast.is-success {
+  background: #f0fdf4;
+  border-color: #86efac;
+  color: #166534;
+}
+[data-theme="light"] .toast.is-success .toast-icon {
+  color: #16a34a;
+}
+
+.toast.is-error {
+  background: color-mix(in srgb, var(--danger-color) 16%, var(--card-bg));
+  border-color: var(--danger-color);
+  color: var(--danger-color);
+}
+.toast.is-error .toast-icon {
+  color: var(--danger-color);
+}
+[data-theme="light"] .toast.is-error {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+[data-theme="light"] .toast.is-error .toast-icon {
+  color: #dc2626;
+}
+.toast-icon {
+  flex-shrink: 0;
+  font-size: 1.1rem;
+}
+.toast-message {
+  flex: 1;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (max-width: 600px) {
+  .toast-container {
+    top: 14px;
+    right: 14px;
+    left: 14px;
+    max-width: none;
+  }
+}
 .status-card {
   margin: 12px 0 10px;
   padding: 10px 14px;

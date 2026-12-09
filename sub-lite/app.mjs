@@ -847,6 +847,172 @@ async function loadTemplate() {
 }
 
 for (const id of ['template', 'urls', 'manual', 'singbox-nodes']) $(id).addEventListener('input', save);
+function showToast(message, type = 'info', duration = 3000) {
+  const container = $('toast-container');
+  if (!container) return;
+  const toast = document.createElement('div');
+  toast.className = `toast is-${type}`;
+  const icon = type === 'success' ? '✓' : (type === 'error' ? '✕' : 'ℹ');
+  toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-message">${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(-6px)';
+    setTimeout(() => toast.remove(), 200);
+  }, duration);
+}
+
+$('export-settings')?.addEventListener('click', () => {
+  try {
+    const data = {
+      app: 'sub-lite',
+      format: 'sub-lite-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      settings: {
+        preset: $('preset').value,
+        template: $('template').value,
+        urls: $('urls').value,
+        manual: $('manual').value,
+        singboxNodes: $('singbox-nodes').value,
+        rules,
+        useTemplate: $('use-template').checked,
+        useUrls: $('use-urls').checked,
+        useManual: $('use-manual').checked,
+        useSingboxNodes: $('use-singbox-nodes').checked,
+        collapsedSections: Array.from(collapsedSections),
+      }
+    };
+    const jsonStr = JSON.stringify(data, null, 2);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `sub-lite-backup-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast(t('Настройки успешно экспортированы.', 'Settings exported successfully.'), 'success');
+  } catch (error) {
+    showToast(t('Ошибка экспорта настроек.', 'Export failed.') + ` ${error.message}`, 'error');
+  }
+});
+
+function sanitizeRules(importedRules) {
+  if (!importedRules || typeof importedRules !== 'object' || Array.isArray(importedRules)) return {};
+  const clean = {};
+  const allowedModes = ['all', 'keep', 'pattern'];
+  const allowedCountryModes = ['off', 'all', 'only', 'except'];
+
+  for (const [profileKey, profileRules] of Object.entries(importedRules)) {
+    if (!profileRules || typeof profileRules !== 'object' || Array.isArray(profileRules)) continue;
+    clean[profileKey] = {};
+    for (const [tag, rule] of Object.entries(profileRules)) {
+      if (!rule || typeof rule !== 'object' || Array.isArray(rule)) continue;
+      clean[profileKey][tag] = {
+        mode: allowedModes.includes(rule.mode) ? rule.mode : 'all',
+        include: typeof rule.include === 'string' ? rule.include : '',
+        exclude: typeof rule.exclude === 'string' ? rule.exclude : '',
+        countryMode: allowedCountryModes.includes(rule.countryMode) ? rule.countryMode : 'off',
+        countryExcludeType: typeof rule.countryExcludeType === 'string' ? rule.countryExcludeType : '',
+        tolerance: Number.isInteger(rule.tolerance) && rule.tolerance >= 10 && rule.tolerance <= 500 ? rule.tolerance : 75,
+        includeCountries: Array.isArray(rule.includeCountries) ? rule.includeCountries.filter(c => typeof c === 'string') : [],
+        excludeCountries: Array.isArray(rule.excludeCountries) ? rule.excludeCountries.filter(c => typeof c === 'string') : [],
+        countryList: Array.isArray(rule.countryList) ? rule.countryList.filter(c => typeof c === 'string') : [],
+      };
+    }
+  }
+  return clean;
+}
+
+$('import-file')?.addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  event.target.value = '';
+  try {
+    const text = await file.text();
+    let imported;
+    try {
+      imported = JSON.parse(text);
+    } catch {
+      throw new Error(t('Некорректный JSON в файле.', 'Invalid JSON in file.'));
+    }
+
+    if (!imported || typeof imported !== 'object' || Array.isArray(imported)) {
+      throw new Error(t('Файл не является резервной копией Sub-Lite.', 'File is not a Sub-Lite backup.'));
+    }
+
+    // Require strict unique Sub-Lite signature
+    const isValidSignature = (imported.app === 'sub-lite' || imported.format === 'sub-lite-backup' || imported.source === 'sub-lite') && imported.settings && typeof imported.settings === 'object';
+    if (!isValidSignature) {
+      throw new Error(t('Файл не является резервной копией Sub-Lite.', 'File is not a Sub-Lite backup.'));
+    }
+
+    const payload = imported.settings;
+
+    // Strictly validate each supported field
+    if (typeof payload.preset === 'string' && presets.has(payload.preset)) {
+      $('preset').value = payload.preset;
+      refreshCustomSelect($('preset'));
+    }
+    if (typeof payload.useTemplate === 'boolean') {
+      $('use-template').checked = payload.useTemplate;
+    }
+    if (typeof payload.template === 'string') {
+      $('template').value = payload.template;
+    }
+    if (typeof payload.urls === 'string') {
+      $('urls').value = payload.urls;
+    }
+    if (typeof payload.manual === 'string') {
+      $('manual').value = payload.manual;
+    }
+    const singboxRaw = payload.singboxNodes ?? payload['singbox-nodes'];
+    if (typeof singboxRaw === 'string') {
+      $('singbox-nodes').value = singboxRaw;
+    }
+
+    if (typeof payload.useUrls === 'boolean') $('use-urls').checked = payload.useUrls;
+    if (typeof payload.useManual === 'boolean') $('use-manual').checked = payload.useManual;
+    if (typeof payload.useSingboxNodes === 'boolean') $('use-singbox-nodes').checked = payload.useSingboxNodes;
+
+    if (payload.rules && typeof payload.rules === 'object') {
+      const sanitized = sanitizeRules(payload.rules);
+      for (const key of Object.keys(rules)) delete rules[key];
+      Object.assign(rules, sanitized);
+    }
+
+    const validSectionIds = new Set(['template-section', 'group-settings', 'source-settings', 'result-settings']);
+    if (Array.isArray(payload.collapsedSections)) {
+      collapsedSections.clear();
+      payload.collapsedSections
+        .filter(id => typeof id === 'string' && validSectionIds.has(id))
+        .forEach(id => collapsedSections.add(id));
+
+      document.querySelectorAll('.collapsible-section').forEach(section => {
+        const id = section.id;
+        const header = section.querySelector('.section-header');
+        if (id && collapsedSections.has(id)) {
+          section.classList.remove('is-open');
+          if (header) header.setAttribute('aria-expanded', 'false');
+        } else {
+          section.classList.add('is-open');
+          if (header) header.setAttribute('aria-expanded', 'true');
+        }
+      });
+    }
+
+    updateSourceVisibility();
+    save();
+    await loadTemplate();
+    showToast(t('Настройки успешно импортированы.', 'Settings imported successfully.'), 'success');
+  } catch (error) {
+    showToast(t('Ошибка импорта: ', 'Import error: ') + error.message, 'error');
+  }
+});
+
 $('template').addEventListener('input', () => {
   needsRead = true;
   config = null;
@@ -1046,6 +1212,7 @@ function showCopySuccess() {
       btn.classList.remove('is-copied');
     }, 2000);
   }
+  showToast(t('Конфигурация скопирована в буфер обмена.', 'Configuration copied to clipboard.'), 'success');
 }
 
 $('copy').addEventListener('click', async () => {
@@ -1072,7 +1239,7 @@ $('copy').addEventListener('click', async () => {
     // Fallback failed.
   }
 
-  setStatusCard(t('Не удалось скопировать автоматически. Текст выделен.', 'Could not copy automatically. The text is selected.'), 'error');
+  showToast(t('Не удалось скопировать автоматически. Текст выделен.', 'Could not copy automatically. The text is selected.'), 'error');
 });
 
 const reveal = () => document.documentElement.removeAttribute('data-booting');
