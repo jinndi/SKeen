@@ -313,7 +313,7 @@
         <p>Если включить шаблон, можно выбрать готовую основу конфигурации (SKeen, SKeen Lite, Android, Linux, Windows) или вставить свой JSON-шаблон. Шаблонизатор автоматически распределит найденные узлы и страновые автогруппы по группам селекторов.</p>
       </div>
       <div class="dialog-footer">
-        <button type="submit" class="primary" autofocus>Закрыть</button>
+        <button type="submit" class="cancel-rule" autofocus>Закрыть</button>
       </div>
     </form>
   </dialog>
@@ -326,7 +326,7 @@
         <p>Исходные элементы групп сохраняются. Фильтры применяются к именам узлов без учёта регистра. Для пустых групп используется прямое подключение; они будут перечислены в результате.</p>
       </div>
       <div class="dialog-footer">
-        <button type="submit" class="primary" autofocus>Закрыть</button>
+        <button type="submit" class="cancel-rule" autofocus>Закрыть</button>
       </div>
     </form>
   </dialog>
@@ -340,7 +340,7 @@
         <p>Укажите ссылки на подписки провайдеров (по одной на строку). Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки.</p>
         <p>Браузер не позволяет задать произвольный <code>User-Agent</code>; если провайдер требует его или блокирует запрос, вставьте содержимое подписки вручную во второе поле.</p>
         <p>Заголовки для подписки можно передать в URL через хеш (например, <code>#headers={"x-device-os":"Linux"}</code>). В SKeen их можно получить командой <code>skeen headers</code>.</p>
-        
+
         <h3>Узлы или содержимое подписки</h3>
         <p>В поле «Узлы или содержимое подписки» поддерживаются два способа ввода (на основе синтаксиса <a href="https://github.com/sub-store-org/Sub-Store#supported-input-formats" target="_blank" rel="noopener noreferrer">Sub-Store</a>):</p>
         <ol class="help-list">
@@ -373,7 +373,7 @@
         <p class="hint">Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
       </div>
       <div class="dialog-footer">
-        <button type="submit" class="primary" autofocus>Закрыть</button>
+        <button type="submit" class="cancel-rule" autofocus>Закрыть</button>
       </div>
     </form>
   </dialog>
@@ -391,7 +391,7 @@
         <p>Кнопка «Очистить сохранённые данные» удаляет из этого браузера сохранённые шаблон, правила, ссылки на подписки и вручную добавленные узлы. Используйте её, например, перед уходом с общедоступного компьютера. Язык интерфейса сохраняется.</p>
       </div>
       <div class="dialog-footer">
-        <button type="submit" class="primary" autofocus>Закрыть</button>
+        <button type="submit" class="cancel-rule" autofocus>Закрыть</button>
       </div>
     </form>
   </dialog>
@@ -404,7 +404,7 @@
         <p id="reset-rule-description"></p>
       </div>
       <div class="dialog-footer actions">
-        <button type="submit" value="cancel" autofocus>Отмена</button>
+        <button type="submit" value="cancel" class="cancel-rule" autofocus>Отмена</button>
         <button type="submit" value="reset" class="primary">Сбросить</button>
       </div>
     </form>
@@ -449,8 +449,8 @@
         <p id="rule-error" role="alert"></p>
       </div>
       <div class="dialog-footer actions rule-actions">
-        <button type="submit" class="primary">Сохранить</button>
         <button type="button" id="cancel-rule">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
       </div>
     </form>
   </dialog>

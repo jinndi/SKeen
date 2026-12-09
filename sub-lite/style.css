@@ -737,8 +737,8 @@ summary { cursor: pointer; color: var(--accent-color); }
 .country-list { max-height: 210px; overflow: auto; margin-top: 6px; }
 .country-list label { display: flex; align-items: center; margin: 0; padding: 7px 6px; min-height: 34px; border-top: 1px solid var(--card-border); overflow-wrap: anywhere; }
 dialog {
-  width: min(680px, 100% - 24px);
-  max-height: 85dvh;
+  width: min(680px, 100% - 12px);
+  max-height: 90dvh;
   background: var(--card-bg);
   color: inherit;
   border: 1px solid var(--input-border);
@@ -752,7 +752,7 @@ dialog::backdrop { background: var(--backdrop); }
   display: flex;
   flex-direction: column;
   height: 100%;
-  max-height: 85dvh;
+  max-height: 90dvh;
   overflow: hidden;
 }
 .dialog-header {
@@ -772,7 +772,7 @@ dialog::backdrop { background: var(--backdrop); }
   flex: 1 1 auto;
   overflow-y: auto;
   padding: 16px;
-  min-height: 280px;
+  min-height: 180px;
   -webkit-overflow-scrolling: touch;
 }
 .dialog-body h3 {
@@ -811,7 +811,7 @@ dialog::backdrop { background: var(--backdrop); }
 .dialog-body-tabbed {
   background: var(--group-bg);
   padding: 16px;
-  min-height: 280px;
+  min-height: 180px;
 }
 .dialog-footer {
   flex-shrink: 0;
@@ -821,6 +821,7 @@ dialog::backdrop { background: var(--backdrop); }
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+  justify-content: end;
 }
 .rule-tabs {
   display: flex;
@@ -1120,12 +1121,8 @@ dialog::backdrop { background: var(--backdrop); }
   }
   dialog {
     padding: 0;
-    width: min(680px, 100% - 16px);
-    max-height: 88dvh;
+    width: min(680px, 100% - 10px);
     border-radius: 11px;
-  }
-  .dialog-form {
-    max-height: 88dvh;
   }
   .dialog-header {
     padding: 14px 16px 11px;
@@ -1138,11 +1135,11 @@ dialog::backdrop { background: var(--backdrop); }
   }
   .dialog-body {
     padding: 14px 16px;
-    min-height: 260px;
+    min-height: 160px;
   }
   .dialog-body-tabbed {
     padding: 14px 16px;
-    min-height: 260px;
+    min-height: 160px;
   }
   .dialog-footer {
     padding: 11px 16px;
