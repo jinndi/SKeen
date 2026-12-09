@@ -82,7 +82,8 @@ export function makeConfig(template, sources, rules) {
   const imported = sources.map(source => {
     const localTags = new Map();
     const added = [];
-    for (const key of ['outbounds', 'endpoints']) {
+    const keys = source.isCustomSingbox ? ['outbounds', 'endpoints'] : ['endpoints', 'outbounds'];
+    for (const key of keys) {
       for (const original of source[key] ?? []) {
         const node = structuredClone(original);
         const name = node.tag || 'proxy';
@@ -160,8 +161,9 @@ export function makeConfig(template, sources, rules) {
       }
     }
     if (selected.length || regions.length || singletons.length) {
-      const sortedNodes = [...singletons, ...selected.map(node => node.tag)].sort(compareNodeTags);
-      group.outbounds = [...new Set([...(group.outbounds ?? []), ...regions, ...sortedNodes])];
+      const selectedTags = selected.map(node => node.tag);
+      const remainingSingletons = singletons.filter(tag => !selectedTags.includes(tag));
+      group.outbounds = [...new Set([...(group.outbounds ?? []), ...regions, ...selectedTags, ...remainingSingletons])];
     }
     if (!group.outbounds?.length) {
       if (!direct) {

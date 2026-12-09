@@ -114,6 +114,17 @@
       <circle cx="12" cy="12" r="9"/>
       <path d="M12 3v18"/>
     </symbol>
+    <symbol id="icon-chevron-down" viewBox="0 0 24 24">
+      <path d="M6 9l6 6 6-6"/>
+    </symbol>
+    <symbol id="icon-eye" viewBox="0 0 24 24">
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <symbol id="icon-eye-off" viewBox="0 0 24 24">
+      <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+      <line x1="1" y1="1" x2="23" y2="23"/>
+    </symbol>
   </svg>
   <main>
     <header>
@@ -133,61 +144,161 @@
         <button type="button" id="about" aria-haspopup="dialog">Что это?</button>
       </div>
     </header>
-    <section>
-      <h2><span>01</span> Шаблон</h2>
-      <label class="check"><input id="use-template" type="checkbox"> Использовать шаблон</label>
-      <p class="hint">Без шаблона результат содержит только узлы, без групп, DNS и маршрутизации.</p>
-      <div id="template-settings" hidden>
-      <label for="preset">Основа конфигурации</label>
-      <select id="preset">
-        <option value="skeen">SKeen</option>
-        <option value="skeen_lite">SKeen Lite</option>
-        <option value="android">Android</option>
-        <option value="linux">Linux</option>
-        <option value="windows">Windows</option>
-        <option value="custom">Свой шаблон</option>
-      </select>
-      <div id="custom-template" hidden>
-        <label for="template">Шаблон Sing-box (JSON)</label>
-        <textarea id="template" rows="9" spellcheck="false" placeholder='{"outbounds": []}'></textarea>
-        <button type="button" id="read-groups">Прочитать группы</button>
+    <section id="template-section" class="collapsible-section is-open">
+      <div class="section-header" role="button" tabindex="0" aria-expanded="true" aria-controls="template-body">
+        <div class="section-title-wrap">
+          <span class="section-chevron"><svg aria-hidden="true"><use href="#icon-chevron-down"/></svg></span>
+          <h2><span class="section-num"></span> Шаблон</h2>
+        </div>
+        <button type="button" class="icon-help-button" id="template-help" aria-haspopup="dialog" aria-label="Справка по шаблону" title="Справка по шаблону">
+          <svg aria-hidden="true"><use href="#icon-help"/></svg>
+        </button>
       </div>
-      <p id="template-status" class="hint" role="status"></p>
+      <div id="template-body" class="section-body">
+        <label class="switch-label">
+          <span class="switch-control">
+            <input id="use-template" type="checkbox">
+          </span>
+          <span>Использовать шаблон</span>
+        </label>
+        <div id="template-settings" hidden>
+        <label for="preset">Основа конфигурации</label>
+        <select id="preset">
+          <option value="skeen">SKeen</option>
+          <option value="skeen_lite">SKeen Lite</option>
+          <option value="android">Android</option>
+          <option value="linux">Linux</option>
+          <option value="windows">Windows</option>
+          <option value="custom">Свой шаблон</option>
+        </select>
+        <div id="custom-template" hidden>
+          <label for="template">Шаблон Sing-box (JSON)</label>
+          <textarea id="template" rows="9" spellcheck="false" placeholder='{"outbounds": []}'></textarea>
+          <button type="button" id="read-groups">Прочитать группы</button>
+        </div>
+        <p id="template-status" class="hint" role="status"></p>
+        </div>
       </div>
     </section>
-    <section id="group-settings" hidden>
-      <div class="section-header">
-        <h2><span>02</span> Правила групп</h2>
+    <section id="group-settings" class="collapsible-section is-open" hidden>
+      <div class="section-header" role="button" tabindex="0" aria-expanded="true" aria-controls="group-body">
+        <div class="section-title-wrap">
+          <span class="section-chevron"><svg aria-hidden="true"><use href="#icon-chevron-down"/></svg></span>
+          <h2><span class="section-num"></span> Правила групп</h2>
+        </div>
         <button type="button" class="icon-help-button" id="group-help" aria-haspopup="dialog" aria-label="Справка по правилам групп" title="Справка по правилам групп">
           <svg aria-hidden="true"><use href="#icon-help"/></svg>
         </button>
       </div>
-      <div id="groups"></div>
+      <div id="group-body" class="section-body">
+        <div id="groups"></div>
+      </div>
     </section>
-    <section id="source-settings">
-      <div class="section-header">
-        <h2><span>02</span> Источники</h2>
+    <section id="source-settings" class="collapsible-section is-open">
+      <div class="section-header" role="button" tabindex="0" aria-expanded="true" aria-controls="source-body">
+        <div class="section-title-wrap">
+          <span class="section-chevron"><svg aria-hidden="true"><use href="#icon-chevron-down"/></svg></span>
+          <h2><span class="section-num"></span> Источники</h2>
+        </div>
         <button type="button" class="icon-help-button" id="source-help" aria-haspopup="dialog" aria-label="Справка по источникам" title="Справка по источникам">
           <svg aria-hidden="true"><use href="#icon-help"/></svg>
         </button>
       </div>
-      <label for="urls">Ссылки на подписки, по одной на строку</label>
-      <textarea id="urls" rows="3" spellcheck="false" placeholder='https://example.com/sub#headers={"x-device-os":"Linux"}'></textarea>
-      <label for="manual">Узлы или содержимое подписки (необязательно)</label>
-      <textarea id="manual" rows="5" spellcheck="false" placeholder="1. Несколько однострочных записей: прокси-протоколы, JSON, JSON5, YAML или URI&#10;2. Полная подписка в формате Base64 или YAML"></textarea>
-    </section>
-    <section id="result-settings">
-      <h2><span>03</span> Результат</h2>
-      <div class="actions">
-        <button type="button" class="primary" id="generate" disabled>Сформировать</button>
-        <button type="button" id="copy" disabled>Скопировать JSON</button>
+      <div id="source-body" class="section-body">
+        <div class="source-block">
+          <div class="source-header-row">
+            <label class="switch-label">
+              <span class="switch-control">
+                <input type="checkbox" id="use-urls">
+              </span>
+              <span>Ссылки на подписки</span>
+            </label>
+            <button type="button" class="secret-toggle-btn" data-target="urls" aria-label="Показать содержимое" title="Показать содержимое">
+              <svg aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div id="urls-wrap" class="source-input-wrap is-masked" hidden>
+            <textarea id="urls" rows="3" spellcheck="false" placeholder='https://example.com/sub#headers={"x-device-os":"Linux"}'></textarea>
+          </div>
+        </div>
+
+        <div class="source-block">
+          <div class="source-header-row">
+            <label class="switch-label">
+              <span class="switch-control">
+                <input type="checkbox" id="use-manual">
+              </span>
+              <span>Узлы или содержимое подписки</span>
+            </label>
+            <button type="button" class="secret-toggle-btn" data-target="manual" aria-label="Показать содержимое" title="Показать содержимое">
+              <svg aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div id="manual-wrap" class="source-input-wrap is-masked" hidden>
+            <textarea id="manual" rows="5" spellcheck="false" placeholder="1. Несколько однострочных записей: прокси-протоколы, JSON, JSON5, YAML или URI&#10;2. Полная подписка в формате Base64 или YAML"></textarea>
+          </div>
+        </div>
+
+        <div class="source-block">
+          <div class="source-header-row">
+            <label class="switch-label">
+              <span class="switch-control">
+                <input type="checkbox" id="use-singbox-nodes">
+              </span>
+              <span>Свои узлы Sing-box (JSON)</span>
+            </label>
+            <button type="button" class="secret-toggle-btn" data-target="singbox-nodes" aria-label="Показать содержимое" title="Показать содержимое">
+              <svg aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div id="singbox-nodes-wrap" class="source-input-wrap is-masked" hidden>
+            <textarea id="singbox-nodes" rows="5" spellcheck="false" placeholder='{&#10;  "endpoints": [],&#10;  "outbounds": []&#10;}'>{
+  "endpoints": [],
+  "outbounds": []
+}</textarea>
+          </div>
+        </div>
       </div>
-      <p id="status" role="status"></p>
-      <label for="result">Готовая конфигурация Sing-box</label>
-      <textarea id="result" rows="12" readonly spellcheck="false"></textarea>
-      <p id="storage-status" class="hint" role="status"></p>
+    </section>
+    <section id="result-settings" class="collapsible-section is-open">
+      <div class="section-header" role="button" tabindex="0" aria-expanded="true" aria-controls="result-body">
+        <div class="section-title-wrap">
+          <span class="section-chevron"><svg aria-hidden="true"><use href="#icon-chevron-down"/></svg></span>
+          <h2><span class="section-num"></span> Результат</h2>
+        </div>
+      </div>
+      <div id="result-body" class="section-body">
+        <div class="actions">
+          <button type="button" class="primary" id="generate" disabled>Сформировать</button>
+          <button type="button" class="btn-copy" id="copy" hidden>Скопировать</button>
+        </div>
+        <div id="status-card" class="status-card" hidden>
+          <div id="status-message" class="status-card-message"></div>
+          <div id="status-timings" class="status-card-timings" hidden></div>
+        </div>
+        <p id="status" role="status" hidden></p>
+        <div id="result-output-wrap" hidden>
+          <label for="result">Готовая конфигурация Sing-box</label>
+          <textarea id="result" rows="12" readonly spellcheck="false"></textarea>
+        </div>
+        <p id="storage-status" class="hint" role="status"></p>
+      </div>
     </section>
   </main>
+  <dialog id="template-help-dialog" aria-labelledby="template-help-title">
+    <form method="dialog" class="dialog-form">
+      <div class="dialog-header">
+        <h2 id="template-help-title">Шаблон Sing-box</h2>
+      </div>
+      <div class="dialog-body">
+        <p>Без шаблона результат содержит только узлы, без групп, DNS и маршрутизации.</p>
+        <p>Если включить шаблон, можно выбрать готовую основу конфигурации (SKeen, SKeen Lite, Android, Linux, Windows) или вставить свой JSON-шаблон. Шаблонизатор автоматически распределит найденные узлы и страновые автогруппы по группам селекторов.</p>
+      </div>
+      <div class="dialog-footer">
+        <button type="submit" class="primary" autofocus>Закрыть</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="group-help-dialog" aria-labelledby="group-help-title">
     <form method="dialog" class="dialog-form">
       <div class="dialog-header">
@@ -207,10 +318,12 @@
         <h2 id="source-help-title">Источники и безопасность</h2>
       </div>
       <div class="dialog-body">
-        <p>Заголовки для подписки можно получить в SKeen командой <code>skeen headers</code>.</p>
-        <p>Источники можно сочетать. Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки. Браузер не позволяет задать User-Agent; если провайдер требует его или блокирует запрос, вставьте содержимое вручную.</p>
+        <h3>Ссылки на подписки</h3>
+        <p>Укажите ссылки на подписки провайдеров (по одной на строку). Запросы идут напрямую из браузера: провайдер должен разрешить CORS и указанные заголовки.</p>
+        <p>Браузер не позволяет задать произвольный <code>User-Agent</code>; если провайдер требует его или блокирует запрос, вставьте содержимое подписки вручную во второе поле.</p>
+        <p>Заголовки для подписки можно передать в URL через хеш (например, <code>#headers={"x-device-os":"Linux"}</code>). В SKeen их можно получить командой <code>skeen headers</code>.</p>
         
-        <h3>Ввод узлов или содержимого подписки</h3>
+        <h3>Узлы или содержимое подписки</h3>
         <p>В поле «Узлы или содержимое подписки» поддерживаются два способа ввода (на основе синтаксиса <a href="https://github.com/sub-store-org/Sub-Store#supported-input-formats" target="_blank" rel="noopener noreferrer">Sub-Store</a>):</p>
         <ol class="help-list">
           <li><strong>Построчный ввод узлов</strong> — можно комбинировать разные форматы построчно:
@@ -230,6 +343,14 @@
             </ul>
           </li>
         </ol>
+
+        <h3>Свои узлы Sing-box (JSON)</h3>
+        <p>Аналог параметра <code>fileName</code> в <a href="https://github.com/jinndi/SKeen/tree/main/sub-store" target="_blank" rel="noopener noreferrer">Sub-Store шаблонизаторе SKeen</a>. Позволяет вставить готовые объекты узлов Sing-box напрямую в формате JSON без конвертации сторонними парсерами:</p>
+        <pre><code>{
+  "endpoints": [],
+  "outbounds": []
+}</code></pre>
+        <p>Узлы из этого поля попадают в соответствующие секции конфигурации, получают защиту от коллизий тегов и первыми (после страновых автогрупп) добавляются в группы селекторов.</p>
 
         <p class="hint">Шаблон, правила и источники, включая секреты в ссылках, сохраняются в этом браузере. Не используйте общедоступный компьютер. Если всё же используете его, перед уходом нажмите «Очистить сохранённые данные» вверху страницы.</p>
       </div>
@@ -280,8 +401,7 @@
         </div>
       </div>
       <div class="dialog-body dialog-body-tabbed">
-        <fieldset id="node-settings" role="tabpanel" aria-labelledby="tab-nodes">
-          <legend>Отдельные узлы</legend>
+        <div id="node-settings" role="tabpanel" aria-labelledby="tab-nodes">
           <label>Как добавлять<select name="mode">
             <option value="keep">Не добавлять</option><option value="all">Все узлы</option>
             <option value="pattern">Только по фильтрам</option>
@@ -295,9 +415,8 @@
             </details>
             <p class="hint">Без условий включения подходят все узлы. Исключения имеют приоритет.</p>
           </div>
-        </fieldset>
-        <fieldset id="country-settings" role="tabpanel" aria-labelledby="tab-countries" hidden>
-          <legend>Страновые автогруппы</legend>
+        </div>
+        <div id="country-settings" role="tabpanel" aria-labelledby="tab-countries" hidden>
           <p class="hint">Два и более узла одной страны образуют urltest. Один однозначно распознанный узел добавляется напрямую. Этот отбор работает независимо от фильтров отдельных узлов.</p>
           <label>Какие страны добавлять<select name="countryMode">
             <option value="off">Не добавлять</option><option value="all">Все страны</option>
@@ -308,7 +427,7 @@
             <label>Исключить типы из автогрупп (regex)<input name="countryExcludeType" spellcheck="false" placeholder="hysteria2|tuic"></label>
             <label>Допуск задержки (мс)<input name="tolerance" type="number" min="10" max="500" step="1" value="75"></label>
           </details>
-        </fieldset>
+        </div>
         <p id="rule-error" role="alert"></p>
       </div>
       <div class="dialog-footer actions rule-actions">
