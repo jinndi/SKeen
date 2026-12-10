@@ -1,5 +1,87 @@
 # Changelog
 
+## [5.22.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.1...SKeen-v5.22.0) (2026-12-10)
+
+
+### 🚀 Feat
+
+* **api:** expose backup management through a dedicated handler ([2111cf1](https://github.com/jinndi/SKeen/commit/2111cf1797f5738421654b28946f09e1f0c867ac))
+* **api:** support streaming backup transfers ([81515ce](https://github.com/jinndi/SKeen/commit/81515cec3498c463957c86fe12d8a91153606e21))
+* **backup:** add commands to manage configuration backups ([27e002d](https://github.com/jinndi/SKeen/commit/27e002d17697a55b83e4cef86f085d2ba94ea4c3))
+* **backup:** add dashboard backup archive imports ([2df2a62](https://github.com/jinndi/SKeen/commit/2df2a6260be030ff9e4d05b5e3b5f9488e24cd3c))
+* **core:** configuration validation flow and error handling ([5bb1288](https://github.com/jinndi/SKeen/commit/5bb12880f8d041c2109064f37e83444bd1d1e05f))
+* **dashboard:** add a backup management panel ([1e2bb0f](https://github.com/jinndi/SKeen/commit/1e2bb0f77a894ee3e6401ee90227ab8c5e9f5d8c))
+* **dashboard:** add backup archive import and export controls ([f1ea6ba](https://github.com/jinndi/SKeen/commit/f1ea6ba3ce93c423f2efeb8a086cee0b56856050))
+* **firewall:** implement structured logging for firewall rule updates ([c4c7895](https://github.com/jinndi/SKeen/commit/c4c78954c4ce5faf03dadac4f28325fb9fb7ce07))
+* implement domain resolution for API links ([d004207](https://github.com/jinndi/SKeen/commit/d004207f9ad79e94aababef1ae4a1bf34acc13a1))
+* **install:** introduce unified install.sh script with language selection ([60e9c7c](https://github.com/jinndi/SKeen/commit/60e9c7cb2c4dceaed37c6c89c1eec98f2d718911))
+* **install:** start service api and display links after installation ([537ab4d](https://github.com/jinndi/SKeen/commit/537ab4dbd17d2857a14c7b9c837dd6d7324a6b19))
+* **update:** implement concurrency safety and modular sing-box updates ([1f2fd65](https://github.com/jinndi/SKeen/commit/1f2fd654d73f731c91dc20183b17918e6f82bb78))
+
+
+### 🐛 Fix
+
+* **cli:** check tty logic ([9960936](https://github.com/jinndi/SKeen/commit/99609369e80eaf8d665566abdc347c6bf8473bc2))
+* **firewall:** continue applying rules if chain setup fails ([19dfa47](https://github.com/jinndi/SKeen/commit/19dfa47052c77f71f76f83ded2a37f73dc6ed758))
+* log each hook table update individually ([bde75ad](https://github.com/jinndi/SKeen/commit/bde75ad5f91216b832a860e1bc2740a6cb78ba53))
+* **runtime:** keep the RAM script in sync after updates ([07176b5](https://github.com/jinndi/SKeen/commit/07176b5eb0be0ab4d62cb63dbe517416af09ae94))
+* **tun:** include NAT hooks when DNS redirection is enabled ([dff2f18](https://github.com/jinndi/SKeen/commit/dff2f187b30f9112459408fe5b2cf7871e9aacdc))
+
+
+### 🎨 Style
+
+* **ui:** adjust interface table formatting and indentation ([6cf57f8](https://github.com/jinndi/SKeen/commit/6cf57f8f6c1b9b23908625fd6505cb9f138b733b))
+
+
+### 🛠 Refactor
+
+* **cli:** remove obsolete configuration instructions ([6dc9849](https://github.com/jinndi/SKeen/commit/6dc9849623226a919764a10eefce329e14668dd1))
+* **cli:** streamline status output and localized prompts ([ff97d39](https://github.com/jinndi/SKeen/commit/ff97d3990e73d28bd20ddc20b5bb8885f5058b19))
+* **firewall:** drop redundant flush of the TUN filter chain ([356c0be](https://github.com/jinndi/SKeen/commit/356c0be6247076c55bd487e668f08d8f651bf847))
+* remove connection statistics loss assessment logic ([05a5ec8](https://github.com/jinndi/SKeen/commit/05a5ec8bf2577edc22602abbbe66c45ecddf1952))
+* reorder connection statistics columns and update labels ([1082e8e](https://github.com/jinndi/SKeen/commit/1082e8ed196982d664d35015b7c450436d12889c))
+* shorten local variable names in version check ([6328820](https://github.com/jinndi/SKeen/commit/632882054f66d693bdf8874c5b1816ed39dcea0f))
+* simplify internal helper functions and logging ([322d835](https://github.com/jinndi/SKeen/commit/322d835e5ffb905588bccd6067c32a84782b2e02))
+* **sysctl:** reduce network tuning to a fixed baseline ([155e418](https://github.com/jinndi/SKeen/commit/155e418e341715935b2170429ba6b2172a6050ff))
+
+
+### 📦 Build
+
+* **api:** use package.json for API version management ([2832213](https://github.com/jinndi/SKeen/commit/2832213986e8e220f901f65d3307ad4615719497))
+* **tools:** add automated API changelog generation ([29da7b5](https://github.com/jinndi/SKeen/commit/29da7b5a87cf6781da365b578f742b62147fe03b))
+
+
+### ⚙️ Config
+
+* add sdash.u1.pw to allowed origins clash_api ([5c49d47](https://github.com/jinndi/SKeen/commit/5c49d472326994027c5949f5ff32326a1197d6c3))
+* remove obsolete clash.razord.top origins ([d4d6025](https://github.com/jinndi/SKeen/commit/d4d60259685468b800e5dc16233bc34a9be39008))
+
+
+### 🧰 Chore
+
+* **api:** docs describe dedicated backup endpoints ([d848983](https://github.com/jinndi/SKeen/commit/d84898396de6cf1d648b7ae5520c983d611e91e4))
+* **api:** document backup archive transfers ([9259de0](https://github.com/jinndi/SKeen/commit/9259de08225f356f1d110121af95a7757a9d62b2))
+* **config:** add additional ports to exclude list in skeen.sh ([0762c0a](https://github.com/jinndi/SKeen/commit/0762c0aa3b12625d6c6114379dd6adf9ffa0bd1e))
+* **docs:** add instructions for PWA installation ([e2e926e](https://github.com/jinndi/SKeen/commit/e2e926ee1d3b36f8158a623c41a90e958e8588b3))
+* **docs:** document the new CLI and persistent storage layout ([875a92b](https://github.com/jinndi/SKeen/commit/875a92baaa418e8c64ffd5e3402e470d56695651))
+* **docs:** update documentation for update status and API endpoints ([d551485](https://github.com/jinndi/SKeen/commit/d551485dc4ee868e8a0285b097e0bdacc1be705e))
+* **main:** release SKeen 5.16.0 ([e90149b](https://github.com/jinndi/SKeen/commit/e90149b297c8151ad68f74eba21967a385e64f59))
+* **main:** release SKeen 5.16.0 ([647c171](https://github.com/jinndi/SKeen/commit/647c1710552ac6ea23d9ad9c2f2514e3476cfffd))
+* **main:** release SKeen 5.17.0 ([b5c9660](https://github.com/jinndi/SKeen/commit/b5c9660060f657542a1cbf34b460d8d5fc52fb8d))
+* **main:** release SKeen 5.17.0 ([8a5c6ab](https://github.com/jinndi/SKeen/commit/8a5c6ab6be5c1c72d58e14816cbbd068a18aefa3))
+* **main:** release SKeen 5.18.0 ([31aa2fc](https://github.com/jinndi/SKeen/commit/31aa2fcf90dd070c4ffc477171731a5a3a245708))
+* **main:** release SKeen 5.18.0 ([e41631c](https://github.com/jinndi/SKeen/commit/e41631c850ac44dead2828602d3f2074136eef33))
+* **main:** release SKeen 5.19.0 ([34de2c4](https://github.com/jinndi/SKeen/commit/34de2c4d89d09870214b5d994a98e3888eb92506))
+* **main:** release SKeen 5.19.0 ([27317c7](https://github.com/jinndi/SKeen/commit/27317c748c8853e6fe4177d9647f4fe649ac0a77))
+* **main:** release SKeen 5.20.0 ([fa32c0c](https://github.com/jinndi/SKeen/commit/fa32c0c6a72f6b769e9f60d638e667aa4bfcbb4d))
+* **main:** release SKeen 5.20.0 ([7aded2d](https://github.com/jinndi/SKeen/commit/7aded2d0bf87811b8da6af5e35832c244c3e8416))
+* **main:** release SKeen 5.21.0 ([ecd10c1](https://github.com/jinndi/SKeen/commit/ecd10c15e45ebadde9667054e3ff71d069ad0192))
+* **main:** release SKeen 5.21.0 ([a75aad1](https://github.com/jinndi/SKeen/commit/a75aad1c7ea7f7d5ce9d27be19ea8bba30935438))
+* **main:** release SKeen 5.21.1 ([9d769b5](https://github.com/jinndi/SKeen/commit/9d769b58bcb4546137b394aeb9dfc420fe349493))
+* **main:** release SKeen 5.21.1 ([b60a708](https://github.com/jinndi/SKeen/commit/b60a708c8b85ae2135ded3620b07296ddc95fd90))
+* **release:** remove api and dashboard sections from release-please config ([59e7c44](https://github.com/jinndi/SKeen/commit/59e7c44eb4544e688cf551dc69edd604d078a7db))
+* **uninstall:** clean up dashboard update directory during uninstall ([aca9f3e](https://github.com/jinndi/SKeen/commit/aca9f3ead2bd6021a44fa84505eaecfd51acf1fb))
+
 ## [5.21.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.0...SKeen-v5.21.1) (2026-12-10)
 
 
