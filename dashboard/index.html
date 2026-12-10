@@ -894,6 +894,23 @@ h2::before {
   min-width: 110px;
 }
 
+.skeleton-btn {
+  flex: 1;
+  min-width: 110px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--control-bg) 25%, var(--control-bg-soft) 50%, var(--control-bg) 75%);
+  background-size: 200% 100%;
+  animation: skeletonPulse 1.5s infinite ease-in-out;
+  border: 1px solid var(--border-color);
+  pointer-events: none;
+}
+
+@keyframes skeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .form-group {
   display: flex;
   flex-direction: column;
@@ -3515,7 +3532,10 @@ input[type="checkbox"].sk-checkbox:disabled {
       </div>
 
       <!-- Dynamic Action Buttons -->
-      <div id="dynamicActions" class="action-buttons-group" data-management-controls></div>
+      <div id="dynamicActions" class="action-buttons-group" data-management-controls>
+        <div class="skeleton-btn" aria-hidden="true"></div>
+        <div class="skeleton-btn" aria-hidden="true"></div>
+      </div>
 
       <!-- Extra Service Commands -->
       <div class="form-group form-group-extra" data-management-controls>
@@ -4927,6 +4947,7 @@ const editorState = {
 const serviceState = {
   pollingTimer: null,
   isServiceRunning: false,
+  statusLoaded: false,
   statusRequestInProgress: false,
   commandInProgress: false,
   telemetryPollingTimer: null,
@@ -8182,19 +8203,24 @@ async function fetchServiceStatus() {
     if (res.ok) {
       const data = await res.json();
       serviceState.isServiceRunning = data.running;
+      serviceState.statusLoaded = true;
       serviceState.isServerConnected = true;
       $('sysTelemetryBtn').disabled = false;
       updateStatusBadge(data, false);
       renderDynamicActions();
     } else {
       serviceState.isServerConnected = false;
+      serviceState.statusLoaded = true;
       $('sysTelemetryBtn').disabled = true;
       updateStatusBadge(null, true);
+      renderDynamicActions();
     }
   } catch (e) {
     serviceState.isServerConnected = false;
+    serviceState.statusLoaded = true;
     $('sysTelemetryBtn').disabled = true;
     updateStatusBadge(null, true);
+    renderDynamicActions();
   } finally {
     serviceState.statusRequestInProgress = false;
   }
@@ -8264,6 +8290,13 @@ function updateStatusBadge(data, isOffline = false) {
 
 function renderDynamicActions() {
   const container = $('dynamicActions');
+  if (!serviceState.statusLoaded) {
+    container.innerHTML = `
+      <div class="skeleton-btn" aria-hidden="true"></div>
+      <div class="skeleton-btn" aria-hidden="true"></div>
+    `;
+    return;
+  }
   container.innerHTML = serviceState.isServiceRunning ? `
     <button type="button" class="danger" onclick="executeCommandParam('stop')">
       ${renderIcon("stopFill").outerHTML}
