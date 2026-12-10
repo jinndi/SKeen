@@ -802,6 +802,81 @@ dialog::backdrop { background: var(--backdrop); }
   border: 1px solid var(--card-border);
   border-radius: 4px;
   padding: 1px 4px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* Code Box with Copy Button */
+.code-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--input-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 6px;
+  margin: 6px 0 8px;
+  overflow: hidden;
+}
+.code-box code {
+  flex: 1;
+  padding: 6px 10px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  user-select: all;
+}
+.copy-code-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  margin-right: 4px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.copy-code-btn:hover {
+  background: var(--summary-header-hover);
+  border-color: var(--card-border);
+  color: var(--accent-color);
+}
+.copy-code-btn:active {
+  background: color-mix(in srgb, var(--accent-color) 15%, transparent);
+}
+.copy-code-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copy-code-btn.is-copied {
+  color: #4caf50;
+}
+.dialog-body pre {
+  margin: 8px 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.dialog-body pre code {
+  display: block;
+  padding: 8px 10px;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .dialog-body a {
   color: var(--accent-color);

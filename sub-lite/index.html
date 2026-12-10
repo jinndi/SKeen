@@ -135,6 +135,10 @@
       <polyline points="7 10 12 15 17 10"/>
       <line x1="12" y1="15" x2="12" y2="3"/>
     </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24">
+      <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+    </symbol>
   </svg>
   <main>
     <div id="toast-container" class="toast-container" aria-live="polite"></div>
@@ -261,9 +265,26 @@
           <div class="source-header-row">
             <label class="switch-label">
               <span class="switch-control">
+                <input type="checkbox" id="use-singbox-urls">
+              </span>
+              <span>Подписки Sing-box (JSON)</span>
+            </label>
+            <button type="button" class="secret-toggle-btn" data-target="singbox-urls" aria-label="Показать содержимое" title="Показать содержимое">
+              <svg aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </div>
+          <div id="singbox-urls-wrap" class="source-input-wrap is-masked" hidden>
+            <textarea id="singbox-urls" rows="3" spellcheck="false" placeholder='https://example.com/config.json#headers={"x-device-os":"Linux"}'></textarea>
+          </div>
+        </div>
+
+        <div class="source-block">
+          <div class="source-header-row">
+            <label class="switch-label">
+              <span class="switch-control">
                 <input type="checkbox" id="use-singbox-nodes">
               </span>
-              <span>Свои узлы Sing-box (JSON)</span>
+              <span>Локальные узлы Sing-box (JSON)</span>
             </label>
             <button type="button" class="secret-toggle-btn" data-target="singbox-nodes" aria-label="Показать содержимое" title="Показать содержимое">
               <svg aria-hidden="true"><use href="#icon-eye"/></svg>
@@ -347,11 +368,75 @@
           <li><strong>Построчный ввод узлов</strong> — можно комбинировать разные форматы построчно:
             <ul>
               <li><strong>URI ссылки:</strong> <code>vless://...</code>, <code>vmess://...</code>, <code>ss://...</code>, <code>trojan://...</code>, <code>hysteria2://...</code>, <code>tuic://...</code></li>
-              <li><strong>WireGuard (<a href="https://t.me/zhetengsha/1144" target="_blank" rel="noopener noreferrer">примеры и синтаксис</a>):</strong> поддерживается стандартный URI <code>wireguard://...</code> или <code>wg://...</code>, однострочный формат Loon (<code>wireguardNode = wireguard,interface-ip=...</code>) или однострочный Clash/mihomo JSON/YAML. (Обратите внимание: Shadowrocket экспортирует нестандартный URI, его использовать не рекомендуется).</li>
-              <li><strong>NaiveProxy (<a href="https://t.me/zhetengsha/4308" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не имеет стандартного URI; задаётся однострочным JSON вида <code>{"name":"naive","type":"naive","server":"example.com","port":443,"username":"...","password":"..."}</code>.</li>
-              <li><strong>Tailscale (<a href="https://t.me/zhetengsha/5168" target="_blank" rel="noopener noreferrer">пример</a>):</strong> задаётся однострочным JSON вида <code>{"type":"tailscale","name":"ts-node","auth-key":"...","control-url":"..."}</code> (экспортируется в sing-box как endpoint).</li>
+              <li>
+                <strong>WireGuard (<a href="https://t.me/zhetengsha/1144" target="_blank" rel="noopener noreferrer">примеры и синтаксис</a>):</strong> поддерживаются форматы:
+                <ul>
+                  <li>
+                    Стандартный URI <code>wireguard://</code> или <code>wg://</code> (все параметры должны быть URL-экранированы; экспортированные из Shadowrocket URI не являются стандартными и не рекомендуются):
+                    <div class="code-box">
+                      <code>wireguard://eCtXsJZ27%2B4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU%3D@162.159.192.1:2480/?publickey=Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo%3D&pre-shared-key=31aIhAPwktDGpH4JDhA8GNvjFXEf%2Fa6%2BUaQRyOAiyfM%3D&udp=1&reserved=209%2C98%2C59&dialer-proxy=ss1&remote-dns-resolve=true&dns=1.1.1.1%2C8.8.8.8&refresh-server-ip-interval=60&peers=%5Bobject%20Object%5D&underlying-proxy=ss1&address=172.16.0.2/32,fd01:5ca1:ab1e:80fa:ab85:6eea:213f:f4a5/128#wg</code>
+                      <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                        <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                      </button>
+                    </div>
+                  </li>
+                  <li>
+                    Однострочный формат Loon (для IPv6 предпочтения используйте <code>ip-mode=prefer-ipv6</code>):
+                    <div class="code-box">
+                      <code>wireguardNode = wireguard,interface-ip=192.168.2.2,interface-ipV6=2402:4e00:1200:ed00:0:9089:6dac:96b6,private-key="qF22B3ezOhWGJA4SHwQSsgMa9d6mPGHyFdZMaDTae2E=",mtu=1280,dns=192.168.2.1,dnsV6=2402:4e00:1200:ed00:0:9089:6dac:96b6,keepalive=45,peers=[{public-key="JFuTIJEcFnt8R04UnAE5o2WfIPJUsumSxsD2ayXzoWY=",preshared-key="yVNv5K05AwVnWaR4OB8BlMX3jJlkS74aKlYC3PD95IE=",reserved=[1,2,3],allowed-ips="0.0.0.0/0",endpoint=192.168.3.17:51820}],udp=true</code>
+                      <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                        <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                      </button>
+                    </div>
+                  </li>
+                  <li>
+                    Однострочный JSON/JSON5 Clash.Meta (mihomo):
+                    <div class="code-box">
+                      <code>- {"name":"wg","type":"wireguard","server":"162.159.192.1","port":2480,"ip":"172.16.0.2","ipv6":"fd01:5ca1:ab1e:80fa:ab85:6eea:213f:f4a5","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","pre-shared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=","private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","udp":true,"reserved":[209,98,59],"remote-dns-resolve":true,"dns":["1.1.1.1","8.8.8.8"],"refresh-server-ip-interval":60,"peers":[{"server":"162.159.192.1","port":2480,"public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","pre-shared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=","allowed-ips":["0.0.0.0/0"],"reserved":[209,98,59]}],"preshared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM="}</code>
+                      <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                        <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                      </button>
+                    </div>
+                  </li>
+                  <li>
+                    Однострочный YAML Clash.Meta (mihomo):
+                    <div class="code-box">
+                      <code>- {name: "wg", type: wireguard, server: 162.159.192.1, port: 2480, ip: 172.16.0.2, public-key: Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=, private-key: eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=, udp: true, reserved: [209,98,59]}</code>
+                      <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                        <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <strong>NaiveProxy (<a href="https://t.me/zhetengsha/4308" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не имеет стандартного URI; задаётся однострочным JSON вида:
+                <div class="code-box">
+                  <code>- {"name":"naive-out","type":"naive","server":"server","port":443,"username":"username","password":"password","udp-over-tcp":true,"udp-over-tcp-version":2,"extra-headers":{},"sni":"example.com","quic":true,"quic-congestion-control":"bbr"}</code>
+                  <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                    <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                  </button>
+                </div>
+              </li>
+              <li>
+                <strong>Tailscale (<a href="https://t.me/zhetengsha/5168" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не поддерживает ввод через URI; задаётся однострочным JSON со всеми параметрами (экспортируется в sing-box как endpoint):
+                <div class="code-box">
+                  <code>- {"type": "tailscale", "name": "ts-ep", "state-directory": "", "auth-key": "", "control-url": "", "ephemeral": false, "hostname": "", "accept-routes": false, "exit-node": "", "exit-node-allow-lan-access": false, "advertise-routes": [], "advertise-exit-node": false, "advertise-tags": [], "relay-server-port": 0, "relay-server-static-endpoints": [], "system-interface": false, "system-interface-name": "", "system-interface-mtu": 0, "udp-timeout": "5m"}</code>
+                  <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                    <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                  </button>
+                </div>
+              </li>
               <li><strong>Конфигурации Surge / Loon / QX:</strong> однострочные описания узлов в их родном синтаксисе.</li>
-              <li><strong>Clash / mihomo YAML & JSON (<a href="https://github.com/sub-store-org/Sub-Store/blob/master/scripts/demo.js" target="_blank" rel="noopener noreferrer">описание полей JSON</a>):</strong> одиночные строки вида <code>- {name: "Node", type: vless, ...}</code> или компактный JSON/JSON5.</li>
+              <li>
+                <strong>Clash / mihomo YAML & JSON (<a href="https://github.com/sub-store-org/Sub-Store/blob/master/scripts/demo.js" target="_blank" rel="noopener noreferrer">описание полей JSON</a>):</strong>
+                <div class="code-box">
+                  <code>- {name: "Node", type: vless, server: example.com, port: 443, uuid: uuid, tls: true}</code>
+                  <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
+                    <svg aria-hidden="true"><use href="#icon-copy"/></svg>
+                  </button>
+                </div>
+              </li>
             </ul>
           </li>
           <li><strong>Полная подписка</strong> — вставка всего текста подписки целиком:
@@ -362,8 +447,11 @@
           </li>
         </ol>
 
-        <h3>Свои узлы Sing-box (JSON)</h3>
-        <p>Аналог параметра <code>fileName</code> в <a href="https://github.com/jinndi/SKeen/tree/main/sub-store" target="_blank" rel="noopener noreferrer">Sub-Store шаблонизаторе SKeen</a>. Позволяет вставить готовые объекты узлов Sing-box напрямую в формате JSON без конвертации сторонними парсерами:</p>
+        <h3>Подписки Sing-box (JSON)</h3>
+        <p>Ссылки на удалённые конфигурации Sing-box в формате JSON (по одной на строку). Из них загружаются и извлекаются узлы из массивов <code>outbounds</code> и <code>endpoints</code>, исключая служебные типы (<code>selector</code>, <code>urltest</code>, <code>direct</code>, <code>block</code>).</p>
+
+        <h3>Локальные узлы Sing-box (JSON)</h3>
+        <p>Аналог параметра <code>fileName</code> в <a href="https://github.com/jinndi/SKeen/tree/main/sub-store" target="_blank" rel="noopener noreferrer">Sub-Store шаблонизаторе SKeen</a>. Позволяет вставить готовые объекты узлов Sing-box напрямую в формате JSON без конвертации сторонними парсерами (типы <code>selector</code>, <code>urltest</code>, <code>direct</code>, <code>block</code> игнорируются):</p>
         <pre><code>{
   "endpoints": [],
   "outbounds": []

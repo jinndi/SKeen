@@ -255,17 +255,31 @@ $('use-template').checked = state.useTemplate ?? Boolean(state.preset);
 $('template').value = state.template ?? '';
 $('urls').value = state.urls ?? '';
 $('manual').value = state.manual ?? '';
+$('singbox-urls').value = state.singboxUrls ?? state['singbox-urls'] ?? '';
 const defaultSingboxNodes = '{\n  "endpoints": [],\n  "outbounds": []\n}';
 $('singbox-nodes').value = state.singboxNodes ?? state['singbox-nodes'] ?? defaultSingboxNodes;
+
+const excludedSingboxTypes = new Set(['selector', 'urltest', 'direct', 'block']);
+
+function filterSingboxNodes(nodes) {
+  if (!Array.isArray(nodes)) return [];
+  return nodes.filter(node => node && typeof node === 'object' && !excludedSingboxTypes.has(node.type));
+}
+
+function parseSingboxPayload(raw) {
+  if (!raw || !raw.trim()) return null;
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
+  const outbounds = filterSingboxNodes(parsed.outbounds);
+  const endpoints = filterSingboxNodes(parsed.endpoints);
+  return { outbounds, endpoints };
+}
 
 function hasSingboxNodes(raw) {
   if (!raw || !raw.trim()) return false;
   try {
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
-    const hasOutbounds = Array.isArray(parsed.outbounds) && parsed.outbounds.length > 0;
-    const hasEndpoints = Array.isArray(parsed.endpoints) && parsed.endpoints.length > 0;
-    return hasOutbounds || hasEndpoints;
+    const res = parseSingboxPayload(raw);
+    return Boolean(res && (res.outbounds.length > 0 || res.endpoints.length > 0));
   } catch {
     return false;
   }
@@ -273,6 +287,7 @@ function hasSingboxNodes(raw) {
 
 $('use-urls').checked = state.useUrls ?? Boolean($('urls').value.trim());
 $('use-manual').checked = state.useManual ?? Boolean($('manual').value.trim());
+$('use-singbox-urls').checked = state.useSingboxUrls ?? Boolean($('singbox-urls').value.trim());
 $('use-singbox-nodes').checked = state.useSingboxNodes ?? hasSingboxNodes($('singbox-nodes').value);
 
 function applySourceMask(id) {
@@ -306,6 +321,7 @@ function updateSourceVisibility() {
   const sources = [
     { key: 'use-urls', id: 'urls' },
     { key: 'use-manual', id: 'manual' },
+    { key: 'use-singbox-urls', id: 'singbox-urls' },
     { key: 'use-singbox-nodes', id: 'singbox-nodes' },
   ];
 
@@ -321,7 +337,7 @@ function updateSourceVisibility() {
 }
 updateSourceVisibility();
 
-for (const id of ['use-urls', 'use-manual', 'use-singbox-nodes']) {
+for (const id of ['use-urls', 'use-manual', 'use-singbox-urls', 'use-singbox-nodes']) {
   $(id).addEventListener('change', () => {
     updateSourceVisibility();
     save();
@@ -385,14 +401,46 @@ document.querySelectorAll('.secret-toggle-btn').forEach(btn => {
   });
 });
 
+document.querySelectorAll('.copy-code-btn').forEach(btn => {
+  btn.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    const box = btn.closest('.code-box');
+    const code = box?.querySelector('code');
+    if (!code) return;
+    const text = code.textContent.trim();
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      btn.classList.add('is-copied');
+      showToast(t('Пример скопирован в буфер обмена.', 'Example copied to clipboard.'), 'success', 2000);
+      setTimeout(() => btn.classList.remove('is-copied'), 2000);
+    } catch {
+      showToast(t('Не удалось скопировать пример.', 'Failed to copy example.'), 'error');
+    }
+  });
+});
+
 function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify({
       preset: $('preset').value, template: $('template').value,
-      urls: $('urls').value, manual: $('manual').value, singboxNodes: $('singbox-nodes').value, rules,
+      urls: $('urls').value, manual: $('manual').value,
+      singboxUrls: $('singbox-urls').value,
+      singboxNodes: $('singbox-nodes').value, rules,
       useTemplate: $('use-template').checked,
       useUrls: $('use-urls').checked,
       useManual: $('use-manual').checked,
+      useSingboxUrls: $('use-singbox-urls').checked,
       useSingboxNodes: $('use-singbox-nodes').checked,
       collapsedSections: Array.from(collapsedSections),
     }));
@@ -846,7 +894,7 @@ async function loadTemplate() {
   }
 }
 
-for (const id of ['template', 'urls', 'manual', 'singbox-nodes']) $(id).addEventListener('input', save);
+for (const id of ['template', 'urls', 'manual', 'singbox-urls', 'singbox-nodes']) $(id).addEventListener('input', save);
 function showToast(message, type = 'info', duration = 3000) {
   const container = $('toast-container');
   if (!container) return;
@@ -874,11 +922,13 @@ $('export-settings')?.addEventListener('click', () => {
         template: $('template').value,
         urls: $('urls').value,
         manual: $('manual').value,
+        singboxUrls: $('singbox-urls').value,
         singboxNodes: $('singbox-nodes').value,
         rules,
         useTemplate: $('use-template').checked,
         useUrls: $('use-urls').checked,
         useManual: $('use-manual').checked,
+        useSingboxUrls: $('use-singbox-urls').checked,
         useSingboxNodes: $('use-singbox-nodes').checked,
         collapsedSections: Array.from(collapsedSections),
       }
@@ -969,6 +1019,10 @@ $('import-file')?.addEventListener('change', async (event) => {
     if (typeof payload.manual === 'string') {
       $('manual').value = payload.manual;
     }
+    const singboxUrlsRaw = payload.singboxUrls ?? payload['singbox-urls'];
+    if (typeof singboxUrlsRaw === 'string') {
+      $('singbox-urls').value = singboxUrlsRaw;
+    }
     const singboxRaw = payload.singboxNodes ?? payload['singbox-nodes'];
     if (typeof singboxRaw === 'string') {
       $('singbox-nodes').value = singboxRaw;
@@ -976,6 +1030,7 @@ $('import-file')?.addEventListener('change', async (event) => {
 
     if (typeof payload.useUrls === 'boolean') $('use-urls').checked = payload.useUrls;
     if (typeof payload.useManual === 'boolean') $('use-manual').checked = payload.useManual;
+    if (typeof payload.useSingboxUrls === 'boolean') $('use-singbox-urls').checked = payload.useSingboxUrls;
     if (typeof payload.useSingboxNodes === 'boolean') $('use-singbox-nodes').checked = payload.useSingboxNodes;
 
     if (payload.rules && typeof payload.rules === 'object') {
@@ -1080,15 +1135,17 @@ $('generate').addEventListener('click', async () => {
   const groupRules = Object.fromEntries(groups.map(group => [group.tag, groupRule(group)]));
   const useUrls = $('use-urls').checked;
   const useManual = $('use-manual').checked;
+  const useSingboxUrls = $('use-singbox-urls').checked;
   const useSingbox = $('use-singbox-nodes').checked;
 
-  if (!useUrls && !useManual && !useSingbox) {
+  if (!useUrls && !useManual && !useSingboxUrls && !useSingbox) {
     setStatusCard(t('Не добавлен ни один источник (включите хотя бы один переключатель).', 'No source added (enable at least one toggle).'), 'error');
     return;
   }
 
   const urls = useUrls ? $('urls').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean) : [];
   const manual = useManual ? $('manual').value.trim() : '';
+  const singboxUrls = useSingboxUrls ? $('singbox-urls').value.split(/\r?\n/).map(value => value.trim()).filter(Boolean) : [];
   const singboxRaw = useSingbox ? $('singbox-nodes').value.trim() : '';
   $('result').value = '';
   $('result-output-wrap').hidden = true;
@@ -1101,16 +1158,15 @@ $('generate').addEventListener('click', async () => {
   let networkTime = 0;
 
   try {
-    if (!urls.length && !manual && !singboxRaw) throw new Error(t('Укажите ссылку или вставьте узлы во включённых источниках.', 'Enter a subscription link or paste nodes in enabled sources.'));
+    if (!urls.length && !manual && !singboxUrls.length && !singboxRaw) throw new Error(t('Укажите ссылку или вставьте узлы во включённых источниках.', 'Enter a subscription link or paste nodes in enabled sources.'));
     let singboxSource = null;
     if (singboxRaw) {
       try {
-        const parsed = JSON.parse(singboxRaw);
-        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error();
-        const outbounds = Array.isArray(parsed.outbounds) ? parsed.outbounds : [];
-        const endpoints = Array.isArray(parsed.endpoints) ? parsed.endpoints : [];
+        const parsed = parseSingboxPayload(singboxRaw);
+        if (!parsed) throw new Error();
+        const { outbounds, endpoints } = parsed;
         if (!outbounds.length && !endpoints.length) {
-          if (!urls.length && !manual) throw new Error(t('В объекте Sing-box отсутствуют узлы в outbounds или endpoints.', 'The Sing-box object has no nodes in outbounds or endpoints.'));
+          if (!urls.length && !manual && !singboxUrls.length) throw new Error(t('В объекте Sing-box отсутствуют подходящие узлы в outbounds или endpoints.', 'The Sing-box object has no matching nodes in outbounds or endpoints.'));
         } else {
           singboxSource = { outbounds, endpoints };
         }
@@ -1118,6 +1174,47 @@ $('generate').addEventListener('click', async () => {
         throw new Error(e.message || t('Некорректный JSON в поле узлов Sing-box.', 'Invalid JSON in the Sing-box nodes field.'));
       }
     }
+
+    const failedUrls = [];
+    const singboxUrlSources = [];
+    for (const [index, link] of singboxUrls.entries()) {
+      const label = t(`Подписка Sing-box №${index + 1}`, `Sing-box subscription ${index + 1}`);
+      let request;
+      try { request = subscriptionRequest(link); }
+      catch (error) {
+        failedUrls.push(`${label} (${error.message})`);
+        continue;
+      }
+      setStatusCard(t(`${label}: загрузка…`, `${label}: loading…`));
+      let text;
+      const netStart = performance.now();
+      try {
+        const response = await fetch(request.url, {
+          headers: request.headers, credentials: 'omit', referrerPolicy: 'no-referrer',
+          redirect: [...request.headers].length ? 'error' : 'follow', signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        text = await response.text();
+      } catch (error) {
+        const isTimeout = error.name === 'TimeoutError' || error.name === 'AbortError';
+        const isCorsOrNet = error instanceof TypeError || error.name === 'TypeError';
+        const reason = isTimeout ? t('таймаут 5 с', 'timeout 5s') : (isCorsOrNet ? t('ошибка CORS / сети', 'CORS / network error') : (error.message || t('недоступна', 'unavailable')));
+        failedUrls.push(`${label} (${reason})`);
+        continue;
+      } finally {
+        networkTime += performance.now() - netStart;
+      }
+      try {
+        const parsed = parseSingboxPayload(text);
+        if (!parsed || (!parsed.outbounds.length && !parsed.endpoints.length)) {
+          throw new Error(t('нет подходящих узлов', 'no matching nodes'));
+        }
+        singboxUrlSources.push({ ...parsed, isCustomSingbox: true });
+      } catch (error) {
+        failedUrls.push(`${label} (${error.message || t('ошибка парсинга', 'parse error')})`);
+      }
+    }
+
     setStatusCard(t('Загрузка конвертера…', 'Loading converter…'));
     const { parse, produce } = await import('./proxy-utils.esm.mjs').catch(() => {
       throw new Error(t('Не удалось загрузить proxy-utils.esm.mjs. Откройте сайт через HTTP или HTTPS.', 'Could not load proxy-utils.esm.mjs. Open the site over HTTP or HTTPS.'));
@@ -1132,9 +1229,10 @@ $('generate').addEventListener('click', async () => {
       } catch { throw new Error(t(`${label}: не найдены узлы, поддерживаемые Sing-box.`, `${label}: no nodes supported by Sing-box were found.`)); }
     };
     const sources = [];
+    // Priority order like custom singbox sources: custom nodes first, then sing-box urls
     if (singboxSource) sources.push({ ...singboxSource, isCustomSingbox: true });
+    sources.push(...singboxUrlSources);
     if (manual) sources.push(convert(manual, t('Вставленный текст', 'Pasted text')));
-    const failedUrls = [];
     for (const [index, link] of urls.entries()) {
       const label = t(`Подписка №${index + 1}`, `Subscription ${index + 1}`);
       let request;
@@ -1155,7 +1253,8 @@ $('generate').addEventListener('click', async () => {
         text = await response.text();
       } catch (error) {
         const isTimeout = error.name === 'TimeoutError' || error.name === 'AbortError';
-        const reason = isTimeout ? t('таймаут 5 с', 'timeout 5s') : (error.message || t('недоступна', 'unavailable'));
+        const isCorsOrNet = error instanceof TypeError || error.name === 'TypeError';
+        const reason = isTimeout ? t('таймаут 5 с', 'timeout 5s') : (isCorsOrNet ? t('ошибка CORS / сети', 'CORS / network error') : (error.message || t('недоступна', 'unavailable')));
         failedUrls.push(`${label} (${reason})`);
         continue;
       } finally {
@@ -1167,6 +1266,15 @@ $('generate').addEventListener('click', async () => {
         failedUrls.push(`${label} (${t('ошибка парсинга', 'parse error')})`);
       }
     }
+
+    if (!sources.length) {
+      if (failedUrls.length) {
+        throw new Error(t(`Не удалось загрузить подписки: ${failedUrls.join(', ')}. Проверьте CORS или вставьте данные вручную.`,
+          `Failed to load subscriptions: ${failedUrls.join(', ')}. Check CORS or paste data manually.`));
+      }
+      throw new Error(t('Нет узлов для добавления.', 'No nodes to add.'));
+    }
+
     const output = makeConfig(template, sources, groupRules);
     $('result').value = JSON.stringify(output.config, null, 2);
     $('result-output-wrap').hidden = false;
@@ -1186,7 +1294,7 @@ $('generate').addEventListener('click', async () => {
     }
 
     setStatusCard(message, 'success', {
-      network: urls.length ? networkTime : 0,
+      network: (urls.length || singboxUrls.length) ? networkTime : 0,
       processing: processingTime
     });
   } catch (error) {
