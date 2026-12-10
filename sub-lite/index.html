@@ -392,7 +392,7 @@
                   <li>
                     Однострочный JSON/JSON5 Clash.Meta (mihomo):
                     <div class="code-box">
-                      <code>- {"name":"wg","type":"wireguard","server":"162.159.192.1","port":2480,"ip":"172.16.0.2","ipv6":"fd01:5ca1:ab1e:80fa:ab85:6eea:213f:f4a5","public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","pre-shared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=","private-key":"eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=","udp":true,"reserved":[209,98,59],"remote-dns-resolve":true,"dns":["1.1.1.1","8.8.8.8"],"refresh-server-ip-interval":60,"peers":[{"server":"162.159.192.1","port":2480,"public-key":"Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=","pre-shared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=","allowed-ips":["0.0.0.0/0"],"reserved":[209,98,59]}],"preshared-key":"31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM="}</code>
+                      <code>{ "name": "wg", "type": "wireguard", "server": "162.159.192.1", "port": 2480, "ip": "172.16.0.2", "ipv6": "fd01:5ca1:ab1e:80fa:ab85:6eea:213f:f4a5", "public-key": "Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=", "pre-shared-key": "31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=", "private-key": "eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=", "udp": true, "reserved": [209,98,59], "remote-dns-resolve": true, "dns": ["1.1.1.1", "8.8.8.8"], "refresh-server-ip-interval": 60, "peers": [{ "server": "162.159.192.1", "port": 2480, "public-key": "Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=", "pre-shared-key": "31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=", "allowed-ips": ["0.0.0.0/0"], "reserved": [209,98,59] }], "preshared-key": "31aIhAPwktDGpH4JDhA8GNvjFXEf/a6+UaQRyOAiyfM=" }</code>
                       <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
                         <svg aria-hidden="true"><use href="#icon-copy"/></svg>
                       </button>
@@ -401,7 +401,7 @@
                   <li>
                     Однострочный YAML Clash.Meta (mihomo):
                     <div class="code-box">
-                      <code>- {name: "wg", type: wireguard, server: 162.159.192.1, port: 2480, ip: 172.16.0.2, public-key: Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=, private-key: eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=, udp: true, reserved: [209,98,59]}</code>
+                      <code>{ "name": "wg", "type": "wireguard", "server": "162.159.192.1", "port": 2480, "ip": "172.16.0.2", "public-key": "Cr8hWlKvtDt7nrvf+f0brNQQzabAqrjfBvas9pmowjo=", "private-key": "eCtXsJZ27+4PbhDkHnB923tkUn2Gj59wZw5wFA75MnU=",("udp"): true,("reserved"): [209,98,59] }</code>
                       <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
                         <svg aria-hidden="true"><use href="#icon-copy"/></svg>
                       </button>
@@ -412,7 +412,7 @@
               <li>
                 <strong>NaiveProxy (<a href="https://t.me/zhetengsha/4308" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не имеет стандартного URI; задаётся однострочным JSON вида:
                 <div class="code-box">
-                  <code>- {"name":"naive-out","type":"naive","server":"server","port":443,"username":"username","password":"password","udp-over-tcp":true,"udp-over-tcp-version":2,"extra-headers":{},"sni":"example.com","quic":true,"quic-congestion-control":"bbr"}</code>
+                  <code>{ "name": "naive-out", "type":"naive", "server": "server", "port": 443, "username": "username", "password": "password", "udp-over-tcp": true, "udp-over-tcp-version": 2, "extra-headers": {}, "sni": "example.com", "quic": true, "quic-congestion-control": "bbr" }</code>
                   <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
                     <svg aria-hidden="true"><use href="#icon-copy"/></svg>
                   </button>
@@ -421,7 +421,7 @@
               <li>
                 <strong>Tailscale (<a href="https://t.me/zhetengsha/5168" target="_blank" rel="noopener noreferrer">пример</a>):</strong> не поддерживает ввод через URI; задаётся однострочным JSON со всеми параметрами (экспортируется в sing-box как endpoint):
                 <div class="code-box">
-                  <code>- {"type": "tailscale", "name": "ts-ep", "state-directory": "", "auth-key": "", "control-url": "", "ephemeral": false, "hostname": "", "accept-routes": false, "exit-node": "", "exit-node-allow-lan-access": false, "advertise-routes": [], "advertise-exit-node": false, "advertise-tags": [], "relay-server-port": 0, "relay-server-static-endpoints": [], "system-interface": false, "system-interface-name": "", "system-interface-mtu": 0, "udp-timeout": "5m"}</code>
+                  <code>{ "type": "tailscale", "name": "ts-ep", "state-directory": "", "auth-key": "", "control-url": "", "ephemeral": false, "hostname": "", "accept-routes": false, "exit-node": "", "exit-node-allow-lan-access": false, "advertise-routes": [], "advertise-exit-node": false, "advertise-tags": [], "relay-server-port": 0, "relay-server-static-endpoints": [], "system-interface": false, "system-interface-name": "", "system-interface-mtu": 0, "udp-timeout": "5m" }</code>
                   <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
                     <svg aria-hidden="true"><use href="#icon-copy"/></svg>
                   </button>
@@ -431,7 +431,7 @@
               <li>
                 <strong>Clash / mihomo YAML & JSON (<a href="https://github.com/sub-store-org/Sub-Store/blob/master/scripts/demo.js" target="_blank" rel="noopener noreferrer">описание полей JSON</a>):</strong>
                 <div class="code-box">
-                  <code>- {name: "Node", type: vless, server: example.com, port: 443, uuid: uuid, tls: true}</code>
+                  <code>{ "name": "Node", "type": "vless", "server": "example.com", "port": 443, "uuid": "uuid", "tls": true }</code>
                   <button type="button" class="copy-code-btn" aria-label="Скопировать пример" title="Скопировать пример">
                     <svg aria-hidden="true"><use href="#icon-copy"/></svg>
                   </button>
