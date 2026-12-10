@@ -25,21 +25,23 @@
   --navbar-bg-base: #191926;
   --card-bg-base: #1e1e2e;
   --surface-2-base: #24243a;
-  --card-hover-base: #2a2a3c;
+  --card-hover-base: #232338;
   --surface-inset-base: #191926;
-  --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.66);
-  --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.55);
-  --card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
-  --control-card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --navbar-bg: color-mix(in srgb, var(--navbar-bg-base) calc(var(--navbar-surface-opacity) * 100%), transparent);
-  --surface-2: color-mix(in srgb, var(--surface-2-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --card-hover: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --code-bg: color-mix(in srgb, var(--code-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --pre-bg: color-mix(in srgb, var(--pre-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+  --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.7);
+  --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.5);
+  --tone-opacity: #11101a;
+  --card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
+  --control-card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --navbar-bg: color-mix(in srgb, color-mix(in srgb, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--navbar-surface-opacity) * 100%), transparent);
+  --surface-2: color-mix(in srgb, color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --card-hover: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --surface-inset: color-mix(in srgb, color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --code-bg: color-mix(in srgb, color-mix(in srgb, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --pre-bg: color-mix(in srgb, color-mix(in srgb, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --editor-surface-bg: var(--surface-inset);
   --control-bg: var(--code-bg);
-  --control-bg-soft: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 120%), transparent);
+  --tone-opacity-control: #1c1f2d;
+  --control-bg-soft: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-glass: var(--control-card-bg);
   --blur-glass: 4px;
 
@@ -106,17 +108,20 @@
   --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000);
   --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
   --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 24%, var(--border-color));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 14%, var(--control-bg-soft));
+  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 5%, var(--control-bg-soft));
 }
 
 [data-theme="light"] {
   color-scheme: light;
   --bg-color: #eef1f5;
+  --navbar-bg-base: #f5f6f8;
   --card-bg-base: #fff;
   --surface-2-base: #f7f8fa;
   --card-hover-base: #eff1f4;
   --surface-inset-base: #f5f6f8;
   --surface-glass: color-mix(in srgb, var(--card-bg) 90%, transparent);
+  --tone-opacity: #ffffffc9;
+  --tone-opacity-control: #fff;
   --text-color: #1a1d21;
   --text-muted: #494b52;
   --accent-default: #1971c2;
@@ -2673,6 +2678,10 @@ label {
     border-radius: 0;
     border: 0;
   }
+
+  .card:not(.card--flush) {
+    padding: clamp(8px, 1.6vh, 14px);
+  }
 }
 
 @media (max-width: 359px) {
@@ -2682,6 +2691,10 @@ label {
 
   .navbar {
     padding: 6px;
+  }
+
+  .card:not(.card--flush) {
+    padding: clamp(5px, 1.2vh, 10px);
   }
 
   select.conn-select {
