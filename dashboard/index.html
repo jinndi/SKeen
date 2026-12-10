@@ -3118,9 +3118,9 @@ select.sk-select-source {
 
   width: 100%;
   min-width: 0;
-  min-height: 31px;
+  min-height: 34px;
   padding: 4px 10px;
-  margin: 8px 0;
+  margin: 4px 0;
 
   background: transparent;
   color: var(--text-muted);
@@ -3807,7 +3807,7 @@ input[type="checkbox"].sk-checkbox:disabled {
             <div class="form-group">
               <label data-i18n="labelKey">Секрет</label>
               <div class="password-wrapper">
-                <input type="password" class="sk-input" id="connKey" name="server-secret" autocomplete="new-password" data-i18n-placeholder="placeholderKey" placeholder="Секретный ключ">
+                <input type="password" class="sk-input" id="connKey" name="server-secret" autocomplete="current-password" data-i18n-placeholder="placeholderKey" placeholder="Секретный ключ">
                 <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('connKey', this)" title="Показать секрет" data-i18n-title="btnShowPassword" aria-label="Toggle password visibility">
                   <span data-icon="eye"></span>
                 </button>
