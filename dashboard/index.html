@@ -22,6 +22,7 @@
   /* Surfaces */
   --bg-color: #16161e;
   --dashboard-surface-opacity: 1;
+  --navbar-bg-base: #191926;
   --card-bg-base: #1e1e2e;
   --surface-2-base: #24243a;
   --card-hover-base: #2a2a3c;
@@ -30,7 +31,7 @@
   --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.55);
   --card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), transparent);
   --control-card-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
-  --navbar-bg: color-mix(in srgb, var(--card-bg-base) calc(var(--navbar-surface-opacity) * 100%), transparent);
+  --navbar-bg: color-mix(in srgb, var(--navbar-bg-base) calc(var(--navbar-surface-opacity) * 100%), transparent);
   --surface-2: color-mix(in srgb, var(--surface-2-base) calc(var(--control-surface-opacity) * 100%), transparent);
   --card-hover: color-mix(in srgb, var(--card-hover-base) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-inset: color-mix(in srgb, var(--surface-inset-base) calc(var(--control-surface-opacity) * 100%), transparent);
@@ -2651,8 +2652,29 @@ label {
 
 
 /* ==========================================================================
-   10. Responsive Media Queries (< 360px)
+   10. Responsive Media Queries (<= 576px & < 360px)
    ========================================================================== */
+@media (max-width: 576px) {
+  body {
+    padding: 0;
+  }
+
+  .container {
+    gap: 0;
+  }
+
+  .navbar {
+    border-radius: 0;
+    border: 0;
+    padding: 8px;
+  }
+
+  .tab-content > .surface {
+    border-radius: 0;
+    border: 0;
+  }
+}
+
 @media (max-width: 359px) {
   body {
     padding: 2px;
