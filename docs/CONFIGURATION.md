@@ -23,7 +23,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
   "network": {         //// Network configuration
     "ipv6": 1,         // Enable IPv6 support (0 = disabled)
     "tuning": 0        // Enable sysctl network optimization (1 = on).
-                       // If disabled, sysctl settings reset after reboot.
+                       // At 0, the profile is not applied; reboot to clear its changes.
   },
   "singbox": {         //// Sing-box configuration
     "config": {        // + Configuration file path: /opt/etc/skeen/config.json
@@ -134,26 +134,24 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
 
 **`network.ipv6`** - will not enable if the provider has not provided an IPv6 address for internet access.
 
-**`network.tuning`** - when this option is enabled, the script applies a set of Linux kernel parameters (sysctl) adapted for the operation of high-performance proxy services (sing-box) on Keenetic routers.
+**`network.tuning`** - when enabled, the script applies Linux kernel settings (`sysctl`) for networking and sing-box. This option is disabled by default.
 
 <details>
   <summary>More details</summary>
 
 | Category | Change | Result |
 | :--- | :--- | :--- |
-| **Network Capacity** | Increases connection limits (`conntrack`) by 1.5x | Allows the router to handle more simultaneous sessions without table overflows. |
-| **Session Retention** | Increased timeouts for TCP (1200s → 1800s) and UDP (30s → 60s) | Prevents active connection drops during brief periods of traffic inactivity. |
-| **Tunnel Reliability** | TCP Keep-Alive interval set to 60 seconds | Faster detection of "dead" proxy tunnels and immediate reconnections. |
-| **TCP Speed** | Disabled `slow_start_after_idle` | Maintains maximum transfer speeds even after short bursts of inactivity. |
-| **Responsiveness** | Enabled TCP Fast Open, SACK, and Timestamps | Accelerates connection handshakes and reduces overall latency. |
-| **Data Throughput** | Enabled MTU Probing (`tcp_mtu_probing=1`) | Automatically detects optimal packet size, preventing sites from hanging or "freezing". |
-| **Packet Queues** | Increased system queues (`backlog`, `somaxconn`) | Prevents packet loss during sudden traffic spikes or heavy loads. |
-| **Security** | Enabled SYN Cookies and port reuse | Enhances network security and improves ephemeral port allocation. |
-| **ARM Buffers** | Optimized `rmem`/`wmem` buffers (ARM only and if memory >= 512MB) | Boosts peak throughput for high-end models like Giga, Ultra... |
+| **Packet and connection queues** | `netdev_max_backlog=2000`, `somaxconn=256`, `tcp_max_syn_backlog=256` | Sets queue limits for bursts of packets and new TCP connections. |
+| **Tunnel reliability** | TCP Keep Alive: first check after 120 seconds of inactivity, up to 6 probes at 30-second intervals | Helps detect a broken idle TCP connection if the application enables keepalive. |
+| **Session retention** | Conntrack timeouts: 1800 seconds for established TCP, 60 seconds for UDP, and 180 seconds for UDP streams | Sets how long connection entries are kept without traffic. |
+| **TCP responsiveness** | Enables TCP Fast Open (`3`), SACK, and timestamps; disables `slow_start_after_idle` | Fast Open can reduce connection setup latency, and this rule no longer resets the TCP congestion window after idle. |
+| **Path MTU** | Enables MTU Probing (`tcp_mtu_probing=1`) | Helps when large TCP packets are dropped due to path MTU discovery issues. |
+| **Connection close and ports** | `tcp_tw_reuse=1`, `tcp_max_tw_buckets=8192`, `tcp_fin_timeout=30`, port range `10000–60001` | Sets `TIME_WAIT` reuse and limits, the timeout for orphaned `FIN_WAIT_2` sockets, and the range for automatic port assignment. |
+| **Kernel checks** | Enables SYN cookies; disables conntrack checksum verification (`nf_conntrack_checksum=0`) | SYN cookies help when the SYN queue overflows. Conntrack does not verify incoming packet checksums. |
 
 </details>
 
-To reset the settings to their defaults, simply set `network.tuning` to `0` and reboot your router.
+The profile applies fixed values. Socket buffers and the conntrack limit (`nf_conntrack_max`) are unchanged. To reset the profile's settings, set `network.tuning` to `0` and reboot the router. Routing settings are independent of this option.
 
 **`firewall.intercept.fakeip`** - this feature relies on the sing-box DNS module, meaning it must be engaged via `firewall.intercept.dns` or `firewall.redirect_dns` and configured correctly (see examples in the `examples` folder). Everything flagged as FakeIP will always be routed through sing-box via Redirect and/or TProxy, while everything else will bypass it at the Linux kernel level. This can be highly beneficial if you primarily use domestic services and want to offload your aging mips(el) router, as FakeIP is meant to be used mainly for the foreign segment.
 

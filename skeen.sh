@@ -2686,22 +2686,6 @@ clean_firewall() {
 }
 
 apply_sysctl_network_tuning() {
-  _get_ct_max() {
-    local mem_mb
-    mem_mb=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)
-    local ct=65536
-    [ "$mem_mb" -le 128 ] && ct=8192 || \
-    [ "$mem_mb" -le 256 ] && ct=16384 || \
-    [ "$mem_mb" -le 512 ] && ct=32768
-    [ "${1:-}" ] && ct=$((ct * 15 / 10))
-    echo "$ct"
-  }
-
-  get_network_config
-  local ct_max_base ct_max_tuned
-  ct_max_base="$(_get_ct_max)"
-  ct_max_tuned="$([ "$NETWORK_TUNING" = "1" ] && _get_ct_max "1" || echo "$ct_max_base")"
-
   # TProxy/TUN (needed for TUN/TProxy)
   sysctl -q -w \
     net.ipv4.ip_forward=1 \
@@ -2710,8 +2694,7 @@ apply_sysctl_network_tuning() {
     net.ipv4.conf.default.rp_filter=0 \
     net.ipv4.conf.all.route_localnet=1 \
     net.ipv4.conf.lo.route_localnet=1 \
-    net.ipv4.ip_nonlocal_bind=1 \
-    net.netfilter.nf_conntrack_max="$ct_max_base"
+    net.ipv4.ip_nonlocal_bind=1
 
   # IPv6 support
   if [ -f /proc/net/if_inet6 ]; then
@@ -2726,16 +2709,16 @@ apply_sysctl_network_tuning() {
     fi
   fi
 
+  get_network_config
   [ "$NETWORK_TUNING" = "1" ] || return 0
 
   # Interface Queues & Keep Alive & Latency / TCP Behavior
   sysctl -q -w \
     net.core.netdev_max_backlog=2000 \
-    net.core.somaxconn=512 \
-    net.ipv4.tcp_keepalive_time=60 \
+    net.core.somaxconn=256 \
+    net.ipv4.tcp_keepalive_time=120 \
     net.ipv4.tcp_keepalive_probes=6 \
-    net.ipv4.tcp_keepalive_intvl=10 \
-    net.netfilter.nf_conntrack_max="$ct_max_tuned" \
+    net.ipv4.tcp_keepalive_intvl=30 \
     net.netfilter.nf_conntrack_tcp_timeout_established=1800 \
     net.netfilter.nf_conntrack_udp_timeout=60 \
     net.netfilter.nf_conntrack_udp_timeout_stream=180 \
@@ -2746,29 +2729,11 @@ apply_sysctl_network_tuning() {
     net.ipv4.tcp_sack=1 \
     net.ipv4.tcp_syncookies=1 \
     net.ipv4.tcp_tw_reuse=1 \
-    net.ipv4.tcp_fin_timeout=15 \
+    net.ipv4.tcp_fin_timeout=30 \
     net.ipv4.tcp_timestamps=1 \
-    net.ipv4.tcp_max_syn_backlog=512 \
+    net.ipv4.tcp_max_syn_backlog=256 \
     net.ipv4.tcp_max_tw_buckets=8192 \
     net.ipv4.ip_local_port_range="10000 60001"
-
-  # Only for ARM & RAM >= 512MB
-  [ "$ct_max_base" -gt 32768 ] || return 0
-  case "$(uname -m)" in
-    aarch64|arm*)
-      sysctl -q -w \
-        net.core.rmem_max=4194304 \
-        net.core.wmem_max=4194304 \
-        net.core.rmem_default=229376 \
-        net.core.wmem_default=229376 \
-        net.ipv4.tcp_moderate_rcvbuf=1 \
-        net.ipv4.tcp_rmem="4096 87380 4194304" \
-        net.ipv4.tcp_wmem="4096 65536 4194304" \
-        net.ipv4.udp_rmem_min=8192 \
-        net.ipv4.udp_wmem_min=8192 \
-        net.ipv4.tcp_limit_output_bytes=262144
-      ;;
-  esac
 }
 
 get_ulimit_n() {
