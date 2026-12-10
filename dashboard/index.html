@@ -7486,6 +7486,8 @@ async function clearBackgroundImage() {
   await prefRemove(BACKGROUND_IMAGE_PREF);
   await prefRemove(BACKGROUND_IMAGE_NAME_PREF);
   applyBackgroundImage('');
+  setBackgroundOpacity(0, true);
+  setBackgroundBlur(0, true);
   if ($('backgroundUrlInput')) {
     $('backgroundUrlInput').value = '';
   }
