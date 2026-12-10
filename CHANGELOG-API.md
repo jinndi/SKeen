@@ -3,6 +3,16 @@
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
 
+## [1.10.2](https://github.com/jinndi/SKeen/compare/bad79c4e1c03ce5d9f6efc907e3d152a4069bc53...ca81976168237db25ffcb99117d37d109af42acc) (2026-12-10)
+
+* **api:** Bump API version to v1.10.2 ([ca81976](https://github.com/jinndi/SKeen/commit/ca81976168237db25ffcb99117d37d109af42acc))
+* **dashboard:** derive surface colors through a shared tone pass ([1f39dd4](https://github.com/jinndi/SKeen/commit/1f39dd40c207510ae32a8b51140849a22c3c4f6f))
+* **dashboard:** go edge-to-edge on narrow viewports ([1ecf03b](https://github.com/jinndi/SKeen/commit/1ecf03b2dc8b65232eff23700eb1aa695db552c1))
+* **dashboard:** add skeleton buttons for loading state in dynamic actions ([5d63650](https://github.com/jinndi/SKeen/commit/5d636509cfe1e97789b00462fe73e5877b007622))
+* **dashboard:** turn the status banner into an animated centered toast ([7dd9a9c](https://github.com/jinndi/SKeen/commit/7dd9a9c9ceb1185aab048cff325a3179961e230d))
+* **dashboard:** retune source select box and credential autofill hint ([4aa4735](https://github.com/jinndi/SKeen/commit/4aa473565662f858dd9baea552c462422fbb9d4a))
+* **dashboard:** align checkbox and toggle vertical metrics ([d60a735](https://github.com/jinndi/SKeen/commit/d60a73515d9ad33cbaf571061eb718f6ff9141fa))
+* **dashboard:** dashboard(fix): reset background opacity and blur when clearing image ([286ceb0](https://github.com/jinndi/SKeen/commit/286ceb0141053d02ad2e2cf533bc1af3127414d9))
 
 ## [1.10.1](https://github.com/jinndi/SKeen/compare/ced69e659da71a99e3e4b2cb10aba8ccfe3d62c4...bad79c4e1c03ce5d9f6efc907e3d152a4069bc53) (2026-12-07)
 
