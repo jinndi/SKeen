@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.21.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.0...SKeen-v5.21.1) (2026-12-10)
+
+
+### 🐛 Fix
+
+* log each hook table update individually ([bde75ad](https://github.com/jinndi/SKeen/commit/bde75ad5f91216b832a860e1bc2740a6cb78ba53))
+
+
+### 🛠 Refactor
+
+* **sysctl:** reduce network tuning to a fixed baseline ([155e418](https://github.com/jinndi/SKeen/commit/155e418e341715935b2170429ba6b2172a6050ff))
+
 ## [5.21.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.20.0...SKeen-v5.21.0) (2026-12-07)
 
 
