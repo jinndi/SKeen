@@ -2590,8 +2590,8 @@ apply_firewall() {
       set_chain_rules "$iptables" "$table" "$CHAIN_PREROUTING" "$protocols"
       goto_chain_rules "$iptables" "$table" PREROUTING "$CHAIN_PREROUTING"
       [ "$SKEEN_PROXY_ROUTER" = "1" ] && set_proxy_router_rules "$iptables" "$table" "$protocols"
+      log_firewall_update "$iptables" "$hook_table"
     done
-    log_firewall_update "$iptables" "$hook_table"
   done
 
   [ -f "$WAIT_ROUTE_FILE" ] && rm -f "$WAIT_ROUTE_FILE"
