@@ -935,32 +935,59 @@ label {
 
 .status {
   font-size: 0.82rem;
-  padding: 8px 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 8px 14px;
   border-radius: var(--radius-sm);
-  display: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   position: absolute;
-  bottom: 10px;
-  left: 10px;
-  right: 10px;
+  bottom: 12px;
+  left: 50%;
+  transform: translate(-50%, 8px);
+  opacity: 0;
+  visibility: hidden;
   z-index: 25;
-  box-shadow: var(--shadow-raised);
-  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-overlay);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--border-color);
   pointer-events: none;
+  width: max-content;
+  max-width: min(calc(100% - 24px), 540px);
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
+  text-align: left;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), visibility var(--dur-base) var(--ease-out);
+}
+
+.status.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
 
 .status.success {
-  background-color: var(--surface-glass);
-  color: var(--success-color);
-  border-color: color-mix(in srgb, var(--success-color) 40%, transparent);
-  display: block;
+  background-color: color-mix(in srgb, var(--surface-glass) 90%, var(--card-bg));
+  color: var(--success-ink);
+  border-color: color-mix(in srgb, var(--success-color) 45%, var(--border-color));
 }
 
 .status.error {
-  background-color: var(--surface-glass);
-  color: var(--danger-color);
-  border-color: color-mix(in srgb, var(--danger-color) 40%, transparent);
-  display: block;
+  background-color: color-mix(in srgb, var(--surface-glass) 90%, var(--card-bg));
+  color: var(--danger-ink);
+  border-color: color-mix(in srgb, var(--danger-color) 45%, var(--border-color));
+}
+
+.status-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.95rem;
+  line-height: 1;
 }
 
 .terminal-container {
@@ -3641,7 +3668,7 @@ input[type="checkbox"].sk-checkbox:disabled {
       </div>
 
       <div class="form-row flex-shrink-0">
-        <button type="button" class="secondary" onclick="loadConfigFile()" title="Обновить" data-i18n-title="btnUpdateJson">
+        <button type="button" class="secondary" onclick="loadConfigFile({ notifySuccess: true })" title="Обновить" data-i18n-title="btnUpdateJson">
           <span data-icon="refresh"></span>
           <span data-i18n="btnUpdateJson">Обновить</span>
         </button>
@@ -4119,7 +4146,7 @@ const translations = {
   btnEdit: { ru: "Изменить", en: "Edit" },
   btnCancelEdit: { ru: "Отменить редактирование", en: "Cancel editing" },
   btnDelete: { ru: "Удалить", en: "Delete" },
-  statusLoaded: { ru: "Файл успешно загружен", en: "File successfully loaded" },
+  statusDataUpdated: { ru: "Данные обновлены", en: "Data updated" },
   statusSaved: { ru: "Файл успешно сохранен. Перезапустите SKeen для применения изменений", en: "File successfully saved. Restart SKeen to apply changes" },
   statusFormatted: { ru: "JSON отформатирован", en: "JSON formatted" },
   noChangesNeeded: { ru: "Сохранение не требуется", en: "No changes needed" },
@@ -6596,11 +6623,17 @@ function closeAlertModal() {
 
 function showStatus(elementId, message, isError = false) {
   const el = $(elementId);
-  el.textContent = message;
+  if (!el) return;
+  const icon = isError ? '✕' : '✓';
+  el.innerHTML = `<span class="status-icon">${icon}</span><span>${escapeHtml(message)}</span>`;
   el.className = 'status ' + (isError ? 'error' : 'success');
-  el.style.display = 'block';
+  // Trigger reflow to ensure animation restarts smoothly
+  void el.offsetWidth;
+  el.classList.add('visible');
   if (noticeState.statusTimeout) clearTimeout(noticeState.statusTimeout);
-  noticeState.statusTimeout = setTimeout(() => { el.style.display = 'none'; }, 3000);
+  noticeState.statusTimeout = setTimeout(() => {
+    el.classList.remove('visible');
+  }, 2800);
 }
 
 function showJsonError(message, prefixKey = 'errorPrefix') {
@@ -7948,19 +7981,19 @@ function handleFileSelectChange() {
   loadConfigFile();
 }
 
-async function loadConfigFile() {
+async function loadConfigFile({ notifySuccess = false, successMessage = null } = {}) {
   if (hasUnsavedChanges()) {
     showConfirmModal(t('confirmUnsaved'), () => {
       editorState.originalFileContent = '';
-      executeLoadConfigFile();
+      executeLoadConfigFile({ notifySuccess, successMessage });
     });
     return;
   }
 
-  executeLoadConfigFile();
+  executeLoadConfigFile({ notifySuccess, successMessage });
 }
 
-async function executeLoadConfigFile() {
+async function executeLoadConfigFile({ notifySuccess = false, successMessage = null } = {}) {
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
   const fileSelect = $('configFileSelect');
@@ -8009,7 +8042,9 @@ async function executeLoadConfigFile() {
     }
 
     editorState.loadedConnectionKey = getConfigConnectionKey();
-    showStatus('jsonStatus', t('statusLoaded'));
+    if (notifySuccess) {
+      showStatus('jsonStatus', successMessage || t('statusDataUpdated'));
+    }
   } catch (e) {
     showJsonError(e.message);
   } finally {
