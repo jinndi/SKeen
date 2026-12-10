@@ -17,7 +17,7 @@
 - 🗂️ **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
 - 📦 **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
 - 🧩 **Dashboard and API:** a very lightweight Lua API server with a built-in [dashboard](./dashboard/README-EN.md).
-- 🔗 **Synchronization:** integration with [Sub-Store](./sub-store/README-EN.md) or using [Sub-Lite](https://sub-lite.web.app).
+- 🔗 **Synchronization:** integration with [Sub-Store](./sub-store/README-EN.md) (recommended) or using [Sub-Lite](https://sub-lite.web.app).
 - 📊 **Memory usage.** The dashboard uses about 2–3 MB of the router's RAM.
 - 💾 **Disk space.** `skeen-api` and `skeen` files take up ~300 KB and ~100 KB respectively, `opkg` dependencies take up ~2 MB.
 - 🛠️ **Additional:** proxying the router's own traffic, independence from the RCI API, and optimized network.
