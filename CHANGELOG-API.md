@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## Unreleased
+
+
+## [1.10.3](https://github.com/jinndi/SKeen/compare/ca81976168237db25ffcb99117d37d109af42acc...f71e5a8254f8013fdc352bcc453aad728daf4742) (2026-12-11)
+
+* **api:** Bump API version to v1.10.3 ([f71e5a8](https://github.com/jinndi/SKeen/commit/f71e5a8254f8013fdc352bcc453aad728daf4742))
+* **dashboard:** tune navbar surfaces, glass blur, and radii ([6f47b66](https://github.com/jinndi/SKeen/commit/6f47b6687ef0b132daf8e96ac5a2f949076a8a84))
 
 ## [1.10.2](https://github.com/jinndi/SKeen/compare/bad79c4e1c03ce5d9f6efc907e3d152a4069bc53...ca81976168237db25ffcb99117d37d109af42acc) (2026-12-10)
 
