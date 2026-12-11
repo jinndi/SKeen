@@ -779,33 +779,16 @@ ask_install_singbox() {
   echomsg "--SELECTED_CHANNEL_INSTALLATION_OPTION_FOR--"
 }
 
-arch_elf() {
-  local bin="/opt/bin/opkg"
-  local base="mips"
-  local b5 b6
-
-  b5=$(hexdump -s 4 -n 1 -e '1/1 "%d"' "$bin" 2>/dev/null)
-  b6=$(hexdump -s 5 -n 1 -e '1/1 "%d"' "$bin" 2>/dev/null)
-
-  [ -z "$b5" ] || [ -z "$b6" ] && echo "" && return
-
-  [ "$b5" -eq 2 ] && base="${base}64" # 64-bit
-  [ "$b6" -eq 1 ] && base="${base}el" # Little-Endian
-
-  echo "$base"
-}
-
 get_architecture() {
-  local opkg_arch
-  local ARCH
-  local cpu_info
+  local opkg_arch ARCH cpu_info
 
   opkg_arch=$(opkg print-architecture 2>/dev/null | tr '[:upper:]' '[:lower:]')
 
   case "$opkg_arch" in
-  *aarch64* | *arm64* | *armv8*) ARCH="aarch64" ;;
-  *mips*) ARCH="$(arch_elf)" ;;
-  *) ARCH="" ;;
+    *aarch64* | *arm64*) ARCH="aarch64" ;;
+    *mipsel* | *mipsle*) ARCH="mipsel" ;;
+    *mips*) ARCH="mips" ;;
+    *) ARCH="" ;;
   esac
 
   [ -z "$ARCH" ] && exiterr "--UNSUPPORTED_CPU_ARCHITECTURE--"
@@ -813,39 +796,29 @@ get_architecture() {
   cpu_info=$(tr '[:upper:]' '[:lower:]' </proc/cpuinfo | tr -d '[:space:]')
 
   case "$ARCH" in
-  aarch64)
-    case "$cpu_info" in
-    *0xd03*) PKG_ARCH="${ARCH}_cortex-a53" ;;
-    *0xd08*) PKG_ARCH="${ARCH}_cortex-a72" ;;
-    *0xd0b*) PKG_ARCH="${ARCH}_cortex-a76" ;;
-    *) PKG_ARCH="${ARCH}_generic" ;; # fallback ...
-    esac
-    ;;
-  mipsel)
-    case "$cpu_info" in
-    *74k*) PKG_ARCH="${ARCH}_74kc" ;;
-    *24kf* | *fpu:yes* | *fpuexception:yes*) PKG_ARCH="${ARCH}_24kc_24kf" ;;
-    *24k* | *34k* | *1004k* | *interaptiv*) PKG_ARCH="${ARCH}_24kc" ;;
-    *) PKG_ARCH="${ARCH}_mips32" ;; # fallback ...
-    esac
-    ;;
-  mips)
-    case "$cpu_info" in
-    *24k*) PKG_ARCH="${ARCH}_24kc" ;;
-    *4kec*) PKG_ARCH="${ARCH}_4kec" ;;
-    *) PKG_ARCH="${ARCH}_mips32" ;; # fallback ...
-    esac
-    ;;
-  mips64el)
-    PKG_ARCH="${ARCH}_mips64r2"
-    ;;
-  mips64)
-    if echo "$cpu_info" | grep -qi octeon; then
-      PKG_ARCH="${ARCH}_octeonplus"
-    else
-      PKG_ARCH="${ARCH}_mips64r2"
-    fi
-    ;;
+    aarch64)
+      case "$cpu_info" in
+        *0xd03*) PKG_ARCH="${ARCH}_cortex-a53" ;;
+        *0xd08*) PKG_ARCH="${ARCH}_cortex-a72" ;;
+        *0xd0b*) PKG_ARCH="${ARCH}_cortex-a76" ;;
+        *)       PKG_ARCH="${ARCH}_generic" ;; # fallback ...
+      esac
+      ;;
+    mipsel)
+      case "$cpu_info" in
+        *74k*) PKG_ARCH="${ARCH}_74kc" ;;
+        *24kf* | *fpu:yes* | *fpuexception:yes*) PKG_ARCH="${ARCH}_24kc_24kf" ;;
+        *24k* | *34k* | *1004k* | *interaptiv*) PKG_ARCH="${ARCH}_24kc" ;;
+        *) PKG_ARCH="${ARCH}_mips32" ;; # fallback ...
+      esac
+      ;;
+    mips)
+      case "$cpu_info" in
+        *24k*) PKG_ARCH="${ARCH}_24kc" ;;
+        *4kec*) PKG_ARCH="${ARCH}_4kec" ;;
+        *) PKG_ARCH="${ARCH}_mips32" ;; # fallback ...
+      esac
+      ;;
   esac
 
   local arch_display
