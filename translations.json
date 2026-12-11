@@ -664,8 +664,8 @@
     "ru": "Утилита iptables не установлена?"
   },
   "IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG": {
-    "en": "{SKEEN_NAME} IPv6 is enabled, but external IPv6 is unavailable. Disable with network.ipv6=0",
-    "ru": "IPv6 в {SKEEN_NAME} включён, но внешний IPv6 недоступен. Отключение: network.ipv6=0"
+    "en": "{SKEEN_NAME} IPv6 is enabled, but no ISP IPv6 route was found. Disable with network.ipv6=0",
+    "ru": "IPv6 в {SKEEN_NAME} включён, но не найден IPv6-маршрут. Отключение: network.ipv6=0"
   },
   "IP_ADDRESS_OPKGTUN_IP_IS_ALREADY_IN_USE": {
     "en": "IP address {opkgtun_ip} is already in use",

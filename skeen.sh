@@ -1469,13 +1469,24 @@ loading_modules() {
   done
 }
 
+no_isp_ipv6() {
+  local r dev="" src="" next="" tok
+  r=$(ip -6 route get 2606:4700:4700::1111 2>/dev/null) || return 0
+  case "$r" in unreachable*|prohibit*|blackhole*|throw*|local*|*" error "*|"") return 0 ;; esac
+  for tok in $r; do
+    [ "$next" = "dev" ] && { dev="$tok"; next=""; }
+    [ "$next" = "src" ] && { src="$tok"; next=""; }
+    case "$tok" in dev|src) next="$tok" ;; esac
+  done
+  src="${src%%%*}"
+  [ -n "$dev" ] && [ "$dev" != "lo" ] && [ -n "$src" ] || return 0
+  case "$src" in [23][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:*) return 1 ;; *) return 0 ;; esac
+}
+
 get_iptables_list() {
   local ipt_list=""
 
-  if command -v iptables >/dev/null 2>&1 &&
-     ip -4 addr show scope global | grep -q "inet "; then
-    ipt_list="iptables"
-  fi
+  command -v iptables >/dev/null 2>&1 && ipt_list="iptables"
 
   local v6_disabled=1
   if [ -f /proc/sys/net/ipv6/conf/all/disable_ipv6 ]; then
@@ -1483,16 +1494,8 @@ get_iptables_list() {
   fi
 
   if [ "$v6_disabled" = "0" ] && command -v ip6tables >/dev/null 2>&1; then
-    local real_v6
-    real_v6=$(ip -6 addr show scope global 2>/dev/null | \
-      grep -i 'inet6 [23]' | \
-      grep -ivE '2001:db8|2002:|2001:[0-3][0-9a-f]:')
-
-    if [ -n "$real_v6" ] && ip -6 route show default | grep -q "."; then
-      ipt_list="${ipt_list:+$ipt_list }ip6tables"
-    else
-      echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--" >&2
-    fi
+    [ "$CALLER" != "netfilter" ] && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--" >&2
+    ipt_list="${ipt_list:+$ipt_list }ip6tables"
   fi
 
   echo "$ipt_list"

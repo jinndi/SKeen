@@ -132,7 +132,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
 
 **`policy.segment`** - if you change the policy in the specified segment while SKeen is running, restart it to apply the changes. If the internet traffic rules are set to «Default policy» or «No internet access», SKeen will process traffic for the entire device.
 
-**`network.ipv6`** - will not enable if the provider has not provided an IPv6 address for internet access.
+**`network.ipv6`** - if ISP IPv6 connectivity is unavailable (no route found via `ip -6 route get`), you will be prompted to disable IPv6.
 
 **`network.tuning`** - when enabled, the script applies Linux kernel settings (`sysctl`) for networking and sing-box. This option is disabled by default.
 
