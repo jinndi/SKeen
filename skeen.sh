@@ -3832,7 +3832,7 @@ test_firewall() {
 
       for table in $tables; do
         fw_test_chain "$table" "$CHAIN_PREROUTING" "$iptables"
-        [ "$table" = "mangle" ] && fw_test_chain "$table" INPUT "$iptables"
+        [ "$table" = "mangle" ] && [ "$iptables" != "ip6tables" ] && fw_test_chain "$table" INPUT "$iptables"
         [ "$SKEEN_PROXY_ROUTER" = "1" ] &&
           fw_test_chain "$table" "$CHAIN_OUTPUT" "$iptables"
       done
