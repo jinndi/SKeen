@@ -2506,18 +2506,16 @@ check_hook_table() {
 }
 
 apply_firewall() {
-  local hook_table="${1:-}"
-  local check iptables eth_subnets set_name tables protocols dns_rule_added
+  local hook_table="${1:-}" ipt_invalid=0 w
+  local iptables eth_subnets set_name tables protocols dns_rule_added
 
-  check=$(echo "$SKEEN_IPTABLES_LIST" | sed 's/iptables//g; s/ip6tables//g; s/ //g')
-  if [ -n "$check" ] || [ -z "$SKEEN_IPTABLES_LIST" ]; then
-    local iptables_display
-    # Referenced by the unknown-iptables error translation.
+  for w in $SKEEN_IPTABLES_LIST; do case "$w" in iptables|ip6tables) : ;; *) ipt_invalid=1 ;; esac done
+
+  if [ "$ipt_invalid" -eq 1 ]; then
     # shellcheck disable=SC2034
-    iptables_display="${iptables:-unknown}"
+    local iptables_display="${SKEEN_IPTABLES_LIST:-unknown}"
     local msg_err="--UNKNOWN_IPTABLES_IPTABLES--"
-    logger_error "$msg_err"; echoerr "$msg_err"
-    press_any_key_to_menu 1
+    logger_error "$msg_err"; echoerr "$msg_err"; press_any_key_to_menu 1
   fi
 
   if [ "$SKEEN_FIREWALL_MODE" != "none" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
