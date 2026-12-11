@@ -1755,17 +1755,10 @@ add_rule() {
 }
 
 get_protocols() {
-  local table="${1:-}"
-
-  if [ "$table" = "nat" ]; then
-    echo "tcp"
-  elif [ "$table" = "mangle" ]; then
-    if [ "$SKEEN_TPROXY_NETWORK" = "udp" ]; then
-      echo "udp"
-    else
-      echo "tcp udp"
-    fi
-  fi
+  case "${1:-}" in
+    nat)    printf 'tcp\n' ;;
+    mangle) [ "$SKEEN_TPROXY_NETWORK" = "udp" ] && printf 'udp\n' || printf 'tcp udp\n' ;;
+  esac
 }
 
 chain_exists() {
@@ -2495,14 +2488,10 @@ prepare_firewall() {
 }
 
 check_hook_table() {
-  local match="${1:-}"
-  local hook_table="${2:-}"
-
+  local match="${1:-}" hook_table="${2:-}"
   [ -z "$hook_table" ] && return 0
-
-  if [ -n "$match" ]; then
-    printf '%s\n' "$match" | grep -q "$hook_table" || return 1
-  fi
+  [ -n "$match" ] || return 1
+  case "$match" in *"$hook_table"*) return 0 ;; *) return 1 ;; esac
 }
 
 apply_firewall() {
