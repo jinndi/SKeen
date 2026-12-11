@@ -29,10 +29,11 @@
   --surface-inset-base: #191926;
   --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.7);
   --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.5);
-  --tone-opacity: #11101a;
+  --tone-opacity: #0e0e16;
+  --tone-navbar-opacity: #070707;
   --card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
   --control-card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --navbar-bg: color-mix(in srgb, color-mix(in srgb, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--navbar-surface-opacity) * 100%), transparent);
+  --navbar-bg: color-mix(in srgb, color-mix(in srgb, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-navbar-opacity)) calc(var(--navbar-surface-opacity) * 100%), transparent);
   --surface-2: color-mix(in srgb, color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --card-hover: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-inset: color-mix(in srgb, color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
@@ -43,7 +44,7 @@
   --tone-opacity-control: #1c1f2d;
   --control-bg-soft: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-glass: var(--control-card-bg);
-  --blur-glass: 4px;
+  --blur-glass: 5px;
 
   /* Text & accents */
   --text-color: #cdd6f4;
@@ -122,8 +123,9 @@
   --surface-glass: color-mix(in srgb, var(--card-bg) 90%, transparent);
   --tone-opacity: #ffffffc9;
   --tone-opacity-control: #fff;
+  --tone-navbar-opacity: #fff;
   --text-color: #1a1d21;
-  --text-muted: #494b52;
+  --text-muted: #3e3f44;
   --accent-default: #1971c2;
   --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in srgb, var(--accent-color) 80%, #0b1220);
@@ -226,8 +228,8 @@ body {
    ========================================================================== */
 .navbar {
   background-color: var(--navbar-bg);
-  backdrop-filter: blur(var(--dashboard-background-blur, 0px));
-  -webkit-backdrop-filter: blur(var(--dashboard-background-blur, 0px));
+  backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
+  -webkit-backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: clamp(4px, 0.8vh, 6px) clamp(6px, 1vw, 10px);
@@ -247,8 +249,8 @@ body {
   flex-shrink: 0;
   gap: 3px;
   padding: 0;
-  background-color: var(--control-bg);
-  border-radius: calc(var(--radius-md) - 2px);
+  background-color: var(--surface-glass);
+  border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
 }
 
@@ -261,7 +263,7 @@ body {
   left: 0;
   width: var(--tab-indicator-width, 0px);
   transform: translateX(var(--tab-indicator-x, 0px));
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background-color: var(--accent-fill);
   box-shadow: var(--btn-shadow);
   pointer-events: none;
@@ -1433,8 +1435,8 @@ label {
   gap: 10px;
   max-height: 90vh;
   overflow: hidden;
-  backdrop-filter: blur(var(--dashboard-background-blur, 0px));
-  -webkit-backdrop-filter: blur(var(--dashboard-background-blur, 0px));
+  backdrop-filter: blur(max(8px, var(--dashboard-background-blur, 0px)));
+  -webkit-backdrop-filter: blur(max(8px, var(--dashboard-background-blur, 0px)));
   box-shadow: var(--shadow-overlay);
 }
 
@@ -3172,7 +3174,7 @@ select.sk-select-source {
 
 .sk-select-menu {
   position: absolute;
-  background-color: var(--control-bg);
+  background-color: var(--surface-glass);
   backdrop-filter: blur(var(--blur-glass));
   -webkit-backdrop-filter: blur(var(--blur-glass));
   z-index: 10050;
