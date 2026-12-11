@@ -4724,24 +4724,16 @@ show_help() {
 
 case "$CALLER:$ACTION" in
   netfilter:apply_firewall) apply_firewall "$3"; exit 0 ;;
-  update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
   netfilter:*) exit 0 ;;
-esac
-
-# Keep maintenance commands ahead of configuration initialization and sync.
-case "$ACTION" in
-  dashboard_update) start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $? ;;
-  backup) shift; backup_cli_dispatch "$@"; exit $? ;;
-  dashboard_backup) start_dashboard_backup "${2:-}" "${3:-}"; exit $? ;;
+  update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
+  update:start|update:stop) on_restart=1 ;;
+  *:dashboard_update) start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $? ;;
+  *:dashboard_backup) start_dashboard_backup "${2:-}" "${3:-}"; exit $? ;;
+  *:backup) shift; backup_cli_dispatch "$@"; exit $? ;;
 esac
 
 if [ -f "$SKEEN_SCRIPT" ]; then
   check_and_create_or_sync_skeen_config
-
-  case "$CALLER:$ACTION" in
-    # sing-box updates let startup report configuration errors after the swap.
-    update:start|update:stop) on_restart=1 ;;
-  esac
 
   case "$ACTION" in
   start) start ;;
