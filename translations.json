@@ -547,9 +547,9 @@
     "en": "Failed to update {SKEEN_NAME}",
     "ru": "Ошибка обновления {SKEEN_NAME}"
   },
-  "FAKEIP_INTERCEPTION_ENABLED_CLIENTS_SRC": {
-    "en": " - FakeIP interception enabled{clients_src_count}",
-    "ru": " - Перехват FakeIP включен{clients_src_count}"
+  "FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC": {
+    "en": " - FakeIP interception enabled{clients_mac_count}",
+    "ru": " - Перехват FakeIP включен{clients_mac_count}"
   },
   "FETCHING_THE_LATEST_VERSION": {
     "en": "Fetching the latest version...",
@@ -606,6 +606,10 @@
   "INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP": {
     "en": "Invalid IPv{family} range specified for FakeIP: {range}, will use {default_range}",
     "ru": "Неверный диапазон IPv{family} для FakeIP: {range}, будет использоваться {default_range}"
+  },
+  "INVALID_MAC_ADDRESS": {
+    "en": "Invalid client MAC addresses specified: {invalid_macs}",
+    "ru": "Заданы некорректные MAC адреса клиентов: {invalid_macs}"
   },
   "INITIAL_RULESET_DOWNLOADED_SUCCESSFULLY": {
     "en": "Initial ruleset downloaded successfully",

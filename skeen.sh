@@ -69,7 +69,7 @@ readonly FAKEIP_DEFAULT_RANGE4="198.18.0.0/15"
 readonly FAKEIP_DEFAULT_RANGE6="2001:2::/64"
 readonly FAKEIP_INTERCEPT_SET="skeen_fakeip_net"
 readonly FAKEIP_INTERCEPT_FILE="${WORK_DIR}/pure_cidr.list"
-readonly FAKEIP_CLIENTS_SRC_SET="skeen_fakeip_src"
+readonly FAKEIP_CLIENTS_MAC_SET="skeen_fakeip_mac"
 readonly CHAIN_PREROUTING="skeen"
 readonly CHAIN_OUTPUT="skeen_mask"
 readonly CHAIN_DIVERT="skeen_divert"
@@ -1854,7 +1854,7 @@ add_skeen_rules() {
         -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
     elif [ "$SKEEN_INTERCEPT_FAKEIP" = "2" ]; then
       add_rule "$iptables" "$table" "$chain" \
-        -m set --match-set "$FAKEIP_CLIENTS_SRC_SET" src \
+        -m set --match-set "$FAKEIP_CLIENTS_MAC_SET" src \
         -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
     fi
     ;;
@@ -2175,6 +2175,13 @@ write_firewall_skeen_run_script() {
   printf '"%s" apply_firewall netfilter "%s"\n' "\$skeen_script" "\$table"
 }
 
+ipset_cleanup() {
+  for set_name in "$@"; do
+    [ -n "$set_name" ] || continue
+    ipset destroy "$set_name" 2>/dev/null || ipset flush "$set_name" 2>/dev/null || true
+  done
+}
+
 prepare_firewall() {
   local complete_msg redirect_data tproxy_data has_opkgtun route_all exclude_ports
 
@@ -2345,7 +2352,7 @@ prepare_firewall() {
     local ports="${2:-}"
 
     ipset create "$name_set" bitmap:port range 0-65535 -exist
-    ipset flush "$name_set"
+    ipset flush "$name_set" 2>/dev/null || true
 
     if [ -n "$ports" ]; then
       {
@@ -2372,7 +2379,7 @@ prepare_firewall() {
     local name_set="${NET_EXCLUDE_SET}${ipver}"
 
     ipset create "$name_set" hash:net family "$family" -exist
-    ipset flush "$name_set"
+    ipset flush "$name_set" 2>/dev/null || true
 
     get_exclude_addresses "$ipver" | tr ' ' '\n' | {
       while read -r addr; do
@@ -2435,33 +2442,46 @@ prepare_firewall() {
       if setup_fakeip_ipset; then
         SKEEN_INTERCEPT_FAKEIP="1"
 
-        local clients_src clients_src_count clients_count
-        clients_src="$(json_get_array '@.firewall.intercept.fakeip.clients')"
+        local clients_mac
+        clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
 
-        if [ -n "$clients_src" ]; then
-          ipset create "$FAKEIP_CLIENTS_SRC_SET" hash:net family inet maxelem 100 -exist
-          ipset flush "$FAKEIP_CLIENTS_SRC_SET"
+        if [ -n "$clients_mac" ]; then
+          ipset create "$FAKEIP_CLIENTS_MAC_SET" hash:mac maxelem 100 -exist
+          ipset flush "$FAKEIP_CLIENTS_MAC_SET" 2>/dev/null || true
 
-          echo "$clients_src" | {
-            while read -r addr; do
-              [ -n "$addr" ] && printf "add %s %s -exist\n" "$FAKEIP_CLIENTS_SRC_SET" "$addr"
-            done
-          } | ipset restore
+          local clients_count=0 invalid_macs="" restore_cmds="" clients_mac_count
 
-          # Both values are interpolated by the FakeIP status translations.
+          for entry in $clients_mac; do
+            mac="$(printf '%s' "${entry%%#*}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+            case "$mac" in
+              [0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f])
+                line="$(printf 'add %s %s -exist' "$FAKEIP_CLIENTS_MAC_SET" "$mac")"
+                restore_cmds="$(printf '%s\n%s' "$restore_cmds" "$line")"
+                clients_count=$((clients_count + 1))
+                ;;
+              "") ;;
+              *) invalid_macs="${invalid_macs:+$invalid_macs, }$mac" ;;
+            esac
+          done
+
+          [ -n "$restore_cmds" ] && printf '%s\n' "$restore_cmds" | ipset restore
           # shellcheck disable=SC2034
-          clients_count="$(echo "$clients_src" | wc -l)"
-          # shellcheck disable=SC2034
-          clients_src_count="--FAKEIP_CLIENT_COUNT--"
-          SKEEN_INTERCEPT_FAKEIP="2"
+          clients_mac_count="--FAKEIP_CLIENT_COUNT--"
+
+          if [ "$clients_count" -gt 0 ]; then
+            SKEEN_INTERCEPT_FAKEIP="2"
+          else
+            ipset_cleanup "$FAKEIP_CLIENTS_MAC_SET"
+          fi
+
+          if [ -n "$invalid_macs" ]; then echowarn "--INVALID_MAC_ADDRESS--"; fi
         fi
-        cyan "--FAKEIP_INTERCEPTION_ENABLED_CLIENTS_SRC--"
+        cyan "--FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC--"
       else
         echoerr "--FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION--"
       fi
     else
-      ipset destroy "${FAKEIP_INTERCEPT_SET}4" -exist 2>/dev/null
-      ipset destroy "${FAKEIP_INTERCEPT_SET}6" -exist 2>/dev/null
+      ipset_cleanup "${FAKEIP_INTERCEPT_SET}4" "${FAKEIP_INTERCEPT_SET}6"
       echowarn "$SINGBOX_NAME DNS не настроен, опция intercept.fakeip не будет работать!"
     fi
   fi
@@ -2669,15 +2689,11 @@ clean_firewall() {
     for ip_ver in 4 6; do
       for name in $NET_EXCLUDE_SET $FAKEIP_INTERCEPT_SET; do
         set_name="${name}${ip_ver}"
-        ipset flush "$set_name" -exist 2>/dev/null
-        ipset destroy "$set_name" -exist 2>/dev/null
+        ipset_cleanup "$set_name"
       done
     done
 
-    for set_name in "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_SRC_SET"; do
-      ipset flush "$set_name" -exist 2>/dev/null
-      ipset destroy "$set_name" -exist 2>/dev/null
-    done
+    ipset_cleanup "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
   fi
 
   # 7. cleanup hook

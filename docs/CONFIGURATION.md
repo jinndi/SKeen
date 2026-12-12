@@ -87,10 +87,10 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
                        // - Requires firewall.intercept.dns or firewall.redirect_dns to be enabled,
                        //   along with sing-box DNS configuration.
                        // - The exclude.port/cidr exceptions will function as normal.
-        "clients": []  // Clients (IP addresses or CIDRs) that need FakeIP interception applied
-                       // Example: [ "192.168.2.10", "192.168.2.11" ]; if [] or "", all are used.
-                       // For stable operation, a static IP address must be assigned to these clients;
-                       // this is done in the Keenetic/Netcraze WebUI under the "Client Lists" tab
+        "clients": []  // MAC addresses of clients that require FakeIP interception
+                       // Example: [ "0e:2e:3e:22:00:13", "1e:1c:3a:21:01:20" ] or "0e:2e:3e:22:00:13"
+                       // For stable operation, set a static (non-randomized) MAC address on these clients;
+                       // this is configured on the client devices and is usually only needed for smartphones.
       }
     },
     "exclude": {       // + Exclude rules from Sing-box core interception
