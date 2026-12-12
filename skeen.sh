@@ -1469,18 +1469,19 @@ no_isp_ipv6() {
   case "$src" in [23][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:*) return 1 ;; *) return 0 ;; esac
 }
 
+is_ipv6_enabled() {
+  local v6_disabled=1
+  [ -r /proc/sys/net/ipv6/conf/all/disable_ipv6 ] &&
+    read -r v6_disabled < /proc/sys/net/ipv6/conf/all/disable_ipv6 2>/dev/null
+  [ "$v6_disabled" = "0" ]
+}
+
 get_iptables_list() {
   local ipt_list=""
 
   command -v iptables >/dev/null 2>&1 && ipt_list="iptables"
 
-  local v6_disabled=1
-  if [ -f /proc/sys/net/ipv6/conf/all/disable_ipv6 ]; then
-    read -r v6_disabled < /proc/sys/net/ipv6/conf/all/disable_ipv6
-  fi
-
-  if [ "$v6_disabled" = "0" ] && command -v ip6tables >/dev/null 2>&1; then
-    [ "$CALLER" != "netfilter" ] && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--" >&2
+  if is_ipv6_enabled && command -v ip6tables >/dev/null 2>&1; then
     ipt_list="${ipt_list:+$ipt_list }ip6tables"
   fi
 
@@ -2281,6 +2282,8 @@ prepare_firewall() {
   elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
     echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
   fi
+
+  [ "$CALLER" != "netfilter" ] && is_ipv6_enabled && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--"
 
   if [ "$SKEEN_FIREWALL_MODE" = "tun" ] || [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
     {
