@@ -2,8 +2,12 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
-## Unreleased
 
+## [1.10.4](https://github.com/jinndi/SKeen/compare/f71e5a8254f8013fdc352bcc453aad728daf4742...8dedc86b7ebbbfde551a862ff680d267fba8ea79) (2026-12-12)
+
+* **api:** Bump API version to v1.10.4 ([8dedc86](https://github.com/jinndi/SKeen/commit/8dedc86b7ebbbfde551a862ff680d267fba8ea79))
+* **dashboard:** reset incompatible extra params for service actions ([701d46b](https://github.com/jinndi/SKeen/commit/701d46b36a5b05dba4604ddb44bf1fea37671f3c))
+* **dashboard:** validate FakeIP clients as MAC addresses ([693013c](https://github.com/jinndi/SKeen/commit/693013ccb048b60f8a5493bd658e8825d83451c4))
 
 ## [1.10.3](https://github.com/jinndi/SKeen/compare/ca81976168237db25ffcb99117d37d109af42acc...f71e5a8254f8013fdc352bcc453aad728daf4742) (2026-12-11)
 
