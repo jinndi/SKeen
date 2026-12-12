@@ -249,7 +249,7 @@ body {
   flex-shrink: 0;
   gap: 3px;
   padding: 0;
-  background-color: var(--surface-glass);
+  background-color: color-mix(in srgb, var(--surface-glass) calc(var(--dashboard-surface-opacity) * 100%), transparent);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
 }
@@ -264,7 +264,7 @@ body {
   width: var(--tab-indicator-width, 0px);
   transform: translateX(var(--tab-indicator-x, 0px));
   border-radius: var(--radius-md);
-  background-color: var(--accent-fill);
+  background-color: color-mix(in srgb, var(--accent-fill) calc(80% + var(--dashboard-surface-opacity) * 20%), transparent);
   box-shadow: var(--btn-shadow);
   pointer-events: none;
 }
@@ -344,6 +344,34 @@ button:not(:where(
 )):active:not(:disabled) {
   background-color: var(--btn-bg-active);
   box-shadow: var(--btn-shadow);
+}
+
+button:not(:where(
+  .icon-btn, .icon-btn-sm, .tab-btn, .mode-btn, .modal-tab-btn, .theme-segment-btn,
+  .help-btn, .password-toggle-btn, .terminal-clear-btn, .fullscreen-icon-btn,
+  .fold-toggle, .theme-color-option, .theme-picker-trigger, .sk-select-trigger,
+  #serviceDrawerToggleBtn
+)):not(:disabled) {
+  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.03));
+
+  @media (prefers-reduced-motion: no-preference) {
+    position: relative;
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+      transform: translateX(-100%);
+      pointer-events: none;
+    }
+
+    &:is(:hover, :focus-visible)::before {
+      transform: translateX(100%);
+      transition: transform 0.5s ease;
+    }
+  }
 }
 
 button.secondary {
@@ -832,7 +860,8 @@ h2::before {
   padding: 3px 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  background-color: var(--surface-2);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
 }
 
 .service-detail-label {
@@ -2277,10 +2306,8 @@ label {
   border: none;
 }
 
-.text-version {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  font-weight: normal;
+#headerApiVersion:empty {
+  display: none;
 }
 
 .form-group-extra {
@@ -3556,7 +3583,7 @@ input[type="checkbox"].sk-checkbox:disabled {
       <div class="flex-row-between">
         <h2 class="margin-0 border-none padding-0" data-i18n="skeenCardTitle">Управление SKeen</h2>
         <div class="flex-row-center-6">
-          <span id="headerApiVersion" class="text-version"></span>
+          <span id="headerApiVersion" class="service-detail service-detail-value"></span>
         </div>
       </div>
       <!-- Current Status Panel -->
@@ -3619,7 +3646,7 @@ input[type="checkbox"].sk-checkbox:disabled {
             </div>
             <div class="update-actions">
               <button type="button" class="secondary" data-i18n="upd_check_button">Проверить</button>
-              <button type="button" data-i18n="upd_apply_button" hidden>Установить</button>
+              <button type="button" class="success-btn" data-i18n="upd_apply_button" hidden>Установить</button>
               <button type="button" data-i18n="upd_api_restart_button" hidden>Перезапустить</button>
             </div>
           </article>
@@ -3659,7 +3686,7 @@ input[type="checkbox"].sk-checkbox:disabled {
             </div>
             <div class="update-actions">
               <button type="button" class="icon-btn-sm secondary" data-backup-download></button>
-              <button type="button" class="secondary" data-i18n="backup_restore_button">Восстановить</button>
+              <button type="button" class="success-btn" data-i18n="backup_restore_button">Восстановить</button>
               <button type="button" class="danger" data-i18n="backup_delete_button">Удалить</button>
             </div>
           </article>
