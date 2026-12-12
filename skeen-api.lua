@@ -1110,14 +1110,11 @@ end
 -- Get system uptime in seconds
 local function get_sys_uptime()
   local f = io.open("/proc/uptime", "r")
-  if not f then return 0 end
+  if not f then return nil end
   local line = f:read("*line")
   f:close()
 
-  if not line then return 0 end
-
-  local uptime_sec = math.floor(tonumber(line:match("^(%S+)")) or 0)
-  return uptime_sec or 0
+  return line and tonumber(line:match("^(%S+)")) or nil
 end
 
 
@@ -1364,7 +1361,7 @@ local function get_cached_system_status()
     swap_total = swap_total or 0,
     opt_used   = opt_used or 0,
     opt_total  = opt_total or 0,
-    uptime     = get_sys_uptime() or 0,
+    uptime     = math.floor(get_sys_uptime() or 0),
     loadavg    = { get_loadavg_pct() },
     def_iface  = def_iface,
     rx_speed   = rx_sp or 0,
@@ -1444,10 +1441,18 @@ local BACKUP_UPLOAD_LIMIT = 64 * 1024 * 1024
 local BACKUP_TRANSFER_TIMEOUT = 120
 local BACKUP_IDLE_TIMEOUT = 10
 local MAX_HEADERS_COUNT = 50      -- Maximum allowed number of header lines
--- Rate limits: 100 req/min for authorized clients, 5 req/min for unauthorized ones
+-- Independent rolling budgets for authorized commands, authorized polls and failed auth.
 local RATE_LIMIT_AUTH = 100
+local RATE_LIMIT_POLL = 100
 local RATE_LIMIT_UNAUTH = 3
 local RATE_LIMIT_WINDOW = 60
+local POLL_PATHS = {
+  ["/api/ping"] = true,
+  ["/api/status"] = true,
+  ["/api/system/status"] = true,
+  ["/api/updates"] = true,
+  ["/api/backups"] = true,
+}
 
 -- The build script replaces the placeholder with the gzip bytes during packaging.
 -- Decimal escapes keep arbitrary binary bytes valid in this Lua string literal.
@@ -1472,6 +1477,7 @@ local function new_limiter(limit)
 end
 
 local rate_limit_auth = new_limiter(RATE_LIMIT_AUTH)
+local rate_limit_poll = new_limiter(RATE_LIMIT_POLL)
 local rate_limit_unauth = new_limiter(RATE_LIMIT_UNAUTH)
 
 -- Preliminary check: whether the port is already occupied by another process
@@ -1532,7 +1538,7 @@ local function consume_rate_limit(limiter, now)
 
   local request_count = limiter.tail - limiter.head + 1
   if request_count >= limiter.limit then
-    return false, math.max(1, reqs[limiter.head] + limiter.window - now)
+    return false, math.max(1, math.ceil(reqs[limiter.head] + limiter.window - now))
   end
 
   limiter.tail = limiter.tail + 1
@@ -2132,14 +2138,23 @@ local function handle_client(client)
     return
   end
 
-  -- Apply a separate rolling rate limit depending on authorization status
+  -- Polls must not consume the command budget. Use uptime so clock changes
+  -- cannot keep old requests in the window.
   if path:find("^/api/") then
     local is_authorized = true
     if SECRET ~= "" then
       is_authorized = headers["x-api-key"] == SECRET
     end
-    local limiter = is_authorized and rate_limit_auth or rate_limit_unauth
-    local allowed, retry_after = consume_rate_limit(limiter, os.time())
+    local limiter = rate_limit_unauth
+    if is_authorized then
+      limiter = method == "GET" and POLL_PATHS[path] and rate_limit_poll or rate_limit_auth
+    end
+    local now = get_sys_uptime()
+    if not now then
+      local body, status, content_type = json_response({ error = "Rate limiter unavailable" }, "503 Service Unavailable")
+      return send_http_response(client, body, status, content_type, current_cors)
+    end
+    local allowed, retry_after = consume_rate_limit(limiter, now)
     if not allowed then
       local response_body, status, content_type =
           json_response({ error = "Too many requests" }, "429 Too Many Requests")

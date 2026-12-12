@@ -4226,6 +4226,7 @@ const translations = {
   statusServerUnavailable: { ru: "Сервер недоступен", en: "Server unavailable" },
   connectionAvailable: { ru: "Подключение доступно", en: "Connection available" },
   connectionUnavailable: { ru: "Подключение недоступно", en: "Connection unavailable" },
+  pollingRateLimited: { ru: "Лимит запросов достигнут. Опрос возобновится автоматически.", en: "Request limit reached. Polling will resume automatically." },
   statusNoConnection: { ru: "API-сервер остановлен / Нет связи", en: "API server stopped / No connection" },
   statusChecking: { ru: "Проверка состояния...", en: "Checking status..." },
   statusMode: { ru: "Режим", en: "Mode" },
@@ -5113,6 +5114,30 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
     clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', abortRequest);
   }
+}
+
+const pollingCooldowns = new Map();
+
+function pollingDelay(baseUrl, headers) {
+  const key = JSON.stringify([baseUrl, headers['X-API-Key'] || '']);
+  const remaining = (pollingCooldowns.get(key) || 0) - performance.now();
+  if (remaining > 0) return Math.min(Math.ceil(remaining), 2147483647);
+  pollingCooldowns.delete(key);
+  return 0;
+}
+
+async function fetchPollingStatus(baseUrl, endpoint, headers, timeoutMs = 6000, signal) {
+  if (pollingDelay(baseUrl, headers)) return null;
+  const response = await fetchWithTimeout(`${baseUrl}/api/${endpoint}`, { headers, signal }, timeoutMs);
+  if (response.status !== 429) return response;
+
+  const retryAfter = response.headers.get('Retry-After')?.trim() || '';
+  const seconds = /^\d+$/.test(retryAfter) ? Number(retryAfter) : NaN;
+  const delay = Number.isSafeInteger(seconds) ? Math.max(1, seconds) : 60;
+  const key = JSON.stringify([baseUrl, headers['X-API-Key'] || '']);
+  const deadline = performance.now() + delay * 1000;
+  pollingCooldowns.set(key, Math.max(deadline, pollingCooldowns.get(key) || 0));
+  return null;
 }
 
 function togglePreloader(show) {
@@ -6124,11 +6149,8 @@ async function pingConnectionsSequentially(runId) {
         const headers = { 'Content-Type': 'application/json' };
         if (conn.apiKey) headers['X-API-Key'] = conn.apiKey;
         const startedAt = performance.now();
-        const response = await fetchWithTimeout(`${conn.url.replace(/\/$/, '')}/api/ping`, {
-          method: 'GET',
-          headers,
-          signal: controller.signal
-        }, 3000);
+        const response = await fetchPollingStatus(conn.url.replace(/\/$/, ''), 'ping', headers, 3000, controller.signal);
+        if (!response) continue;
         isAvailable = response.ok;
         if (isAvailable) latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
       } catch {
@@ -6817,11 +6839,8 @@ async function fetchSystemTelemetryData() {
 
   serviceState.telemetryRequestInProgress = true;
   try {
-    const res = await fetchWithTimeout(
-      `${baseUrl}/api/system/status`,
-      { method: 'GET', headers: getHeaders() },
-      6000
-    );
+    const res = await fetchPollingStatus(baseUrl, 'system/status', getHeaders());
+    if (!res) return;
 
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
@@ -8234,11 +8253,8 @@ async function fetchServiceStatus() {
 
   serviceState.statusRequestInProgress = true;
   try {
-    const res = await fetchWithTimeout(
-      `${baseUrl}/api/status`,
-      { method: 'GET', headers: getHeaders() },
-      6000
-    );
+    const res = await fetchPollingStatus(baseUrl, 'status', getHeaders());
+    if (!res) return;
 
     if (res.ok) {
       const data = await res.json();
@@ -8637,6 +8653,7 @@ function renderUpdatesPanel() {
   $('updateMessage').textContent = !session ? t('alertNeedSetup') :
     session.restarting ? t('upd_api_restarting') :
     session.error ? t(`upd_${session.error}`) :
+    session.pollPaused ? t('pollingRateLimited') :
     !session.ready && session.pending ? t('upd_loading') : '';
   for (const component of Object.keys(updateComponents)) {
     const savedStatus = session?.data[component] || {};
@@ -8701,10 +8718,12 @@ function renderUpdatesPanel() {
 }
 
 async function managementRequest(endpoint, session, request) {
-  const response = await fetchWithTimeout(`${session.url}/api/${endpoint}`, {
-    method: request ? 'POST' : 'GET', headers: session.headers,
-    body: request ? JSON.stringify(request) : undefined,
-  }, 6000);
+  const response = request
+    ? await fetchWithTimeout(`${session.url}/api/${endpoint}`, {
+      method: 'POST', headers: session.headers, body: JSON.stringify(request),
+    }, 6000)
+    : await fetchPollingStatus(session.url, endpoint, session.headers);
+  if (!response) return null;
   if (response.status === 401) throw new Error('unauthorized');
   if (response.status === 404) throw new Error('api_unsupported');
   if (!response.ok) throw await apiError(response);
@@ -8726,6 +8745,14 @@ async function refreshUpdates(session, preserveError = false) {
   try {
     const data = await managementRequest('updates', session);
     if (updateSession !== session || session.refresh !== refresh) return;
+    session.pollPaused = data === null;
+    if (session.pollPaused) {
+      if (!preserveError) session.pending = false;
+      renderUpdatesPanel();
+      session.timer = setTimeout(() => refreshUpdates(session, preserveError),
+        pollingDelay(session.url, session.headers));
+      return;
+    }
     if (data.busy) {
       for (const component of Object.keys(updateComponents)) {
         const status = data[component];
@@ -8743,6 +8770,7 @@ async function refreshUpdates(session, preserveError = false) {
     if (!preserveError) session.error = '';
   } catch (error) {
     if (updateSession !== session || session.refresh !== refresh) return;
+    session.pollPaused = false;
     session.ready = false;
     session.error = updateError(error);
   }
@@ -8896,6 +8924,7 @@ function renderBackupsPanel() {
   const message = $('backupsMessage');
   message.textContent = !session ? t('alertNeedSetup') :
     session.error ? backupMessage(session.error, 'connection') :
+    session.pollPaused ? t('pollingRateLimited') :
     phase ? backupMessage(phase, 'busy') :
     data?.busy ? t('backup_busy') :
     session.result ? backupMessage(session.result, 'failed') :
@@ -8961,6 +8990,8 @@ async function refreshBackups(session) {
   try {
     const data = await managementRequest('backups', session);
     if (backupSession !== session) return;
+    session.pollPaused = data === null;
+    if (session.pollPaused) return;
     session.data = data;
     session.error = '';
     if (!session.job && data.job && data.job.phase !== 'done' && data.busy) session.job = data.job.id;
@@ -8988,6 +9019,7 @@ async function refreshBackups(session) {
       session.error = 'interrupted';
     }
   } catch (error) {
+    session.pollPaused = false;
     session.error = error.message;
     if (['key_required', 'unauthorized', 'api_unsupported', 'skeen_unsupported'].includes(session.error)) {
       session.job = null;
@@ -8997,7 +9029,9 @@ async function refreshBackups(session) {
     session.pending = false;
     if (backupSession === session) {
       renderBackupsPanel();
-      if (session.job || (session.visible && !session.error && session.data?.busy)) {
+      if (session.pollPaused && (session.visible || session.job)) {
+        session.timer = setTimeout(() => refreshBackups(session), pollingDelay(session.url, session.headers));
+      } else if (session.job || (session.visible && !session.error && session.data?.busy)) {
         session.timer = setTimeout(() => refreshBackups(session), session.error ? 5000 : 2000);
       }
     }

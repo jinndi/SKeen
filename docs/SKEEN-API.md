@@ -151,7 +151,15 @@ The server incorporates strict system-level limits to protect router memory and 
 
 3. **Header Slowloris Protection**: A limit of **50 header lines** per connection is enforced. Exceeding a header limit returns `431 Request Header Fields Too Large`; an oversized body is rejected with `413 Payload Too Large`.
 
-4. **Request rate limiting**: The limit depends on authorization. Authorized clients (valid `X-API-Key`) get **100 requests in any rolling minute** (a 60-second sliding window, counter updated per request); unauthorized clients get **3 requests in any rolling minute**. Applies to all `/api/*` paths. Exceeding the limit returns `429 Too Many Requests` with a `Retry-After` header. CORS `OPTIONS` preflight requests are excluded.
+4. **Request rate limiting**: Each API instance has three independent limits. Each limit is shared across clients and uses a rolling 60-second window. CORS `OPTIONS` preflight requests do not count toward any limit.
+
+| Requests | Limit per rolling 60 seconds |
+| --- | ---: |
+| Authorized polling: `GET /api/ping`, `GET /api/status`, `GET /api/system/status`, `GET /api/updates`, and `GET /api/backups` | 100 total |
+| All other authorized requests to `/api/*`, including management commands | 100 total |
+| Requests to `/api/*` with a missing or invalid `X-API-Key` when a `secret` is configured | 3 total |
+
+Exceeding one limit does not affect the others. The server returns `429 Too Many Requests` with a `Retry-After` header specifying how many whole seconds to wait before retrying. Rejected `429` requests do not extend the wait.
 
 Note: SKeen commands execute synchronously and are not limited by these socket timeouts. While a long-running command is executing, the single-threaded server cannot process other connections.
 
