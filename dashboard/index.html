@@ -8483,6 +8483,13 @@ async function executeCommandParam(param) {
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
 
+  const extraParam = $('extraParam');
+  if (['start', 'stop', 'restart'].includes(param) && ['update', 'backup'].includes(extraParam.value)) {
+    extraParam.value = 'reload';
+    handleExtraParamChange();
+    refreshCustomSelects(extraParam);
+  }
+
   if (serviceState.pollingTimer) {
     clearInterval(serviceState.pollingTimer);
     serviceState.pollingTimer = null;
