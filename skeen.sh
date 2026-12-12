@@ -1611,9 +1611,8 @@ is_valid_ipv6() {
   fi
 
   case "$ip" in
-    *[!0-9a-fA-F:]* | *:::* | :[!:]*) return 1 ;;
+    *[!0-9a-fA-F:]* | *:::* | :[!:]* | *[!:]: | :) return 1 ;;
     *::*) compressed=1; case "${ip#*::}" in *::*) return 1 ;; esac ;;
-    *: | :*) return 1 ;;
   esac
 
   local IFS=:
@@ -1621,9 +1620,7 @@ is_valid_ipv6() {
   set -- $ip
   for seg; do [ "${#seg}" -le 4 ] || return 1; [ -n "$seg" ] && count=$((count + 1)); done
 
-  [ "$count" -le 8 ] && {
-    [ "$compressed" = 1 ] && [ "$count" -lt 8 ] || [ "$compressed" = 0 ] && [ "$count" -eq 8 ]
-  }
+  if [ "$compressed" = 1 ]; then [ "$count" -le 7 ]; else [ "$count" -eq 8 ]; fi
 }
 
 get_validate_ports() {
