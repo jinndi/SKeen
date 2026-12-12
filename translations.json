@@ -603,6 +603,10 @@
     "en": "Incorrect option",
     "ru": "Некорректный вариант"
   },
+  "INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP": {
+    "en": "Invalid IPv{family} range specified for FakeIP: {range}, will use {default_range}",
+    "ru": "Неверный диапазон IPv{family} для FakeIP: {range}, будет использоваться {default_range}"
+  },
   "INITIAL_RULESET_DOWNLOADED_SUCCESSFULLY": {
     "en": "Initial ruleset downloaded successfully",
     "ru": "Начальный набор правил загружен успешно"

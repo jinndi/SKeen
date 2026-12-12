@@ -109,13 +109,14 @@ My recommendations are as follows: the main rule is to use 100% working servers 
   <summary>5. FakeIP?</summary>
 <br>
 
-The following are intentionally **excluded** from the bypass list (local network exceptions):
+Subnets defined in the `sing-box` configuration via `dns.servers[type="fakeip"].inet4_range` and `dns.servers[type="fakeip"].inet6_range` are not added to the exclusion list (local network bypass). This means traffic to `sing-box` FakeIP addresses will be intercepted and handled by the kernel as usual.
 
-1.  **Subnet `198.18.0.0/15`**
-    In the script, the `198.18.0.0/15` line is commented out. This means traffic to Sing-Box FakeIP addresses will be intercepted and processed by the kernel as intended. This is a deliberate design choice for proper routing.
+If the parameters are unset or invalid, the following default values are used:
 
-2.  **Subnet `fc00::/18`**
-    The IPv6 segment `fc00::/18` (Sing-Box Fake-IP range for IPv6) is also excluded from the bypass list for the same reason.
+1. **IPv4 subnet:** `198.18.0.0/15`
+2. **IPv6 subnet:** `2001:2::/64`
+
+> **Note:** In modern `sing-box` configurations, FakeIP ranges are set inside the `dns.servers` array on an object with `"type": "fakeip"` using the `inet4_range` and `inet6_range` fields (the legacy `dns.fakeip` format was removed in later versions).
 
 </details>
 

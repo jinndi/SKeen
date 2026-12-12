@@ -65,6 +65,8 @@ readonly FIREWALL_HOOK_FILE="${NETFILTER_DIR}/${SKEEN_PROC}_firewall.sh"
 readonly WAIT_ROUTE_FILE="/tmp/${SKEEN_PROC}_wait_route"
 readonly NET_EXCLUDE_SET="skeen_exclude_net"
 readonly PORT_EXCLUDE_SET="skeen_exclude_port"
+readonly FAKEIP_DEFAULT_RANGE4="198.18.0.0/15"
+readonly FAKEIP_DEFAULT_RANGE6="2001:2::/64"
 readonly FAKEIP_INTERCEPT_SET="skeen_fakeip_net"
 readonly FAKEIP_INTERCEPT_FILE="${WORK_DIR}/pure_cidr.list"
 readonly FAKEIP_CLIENTS_SRC_SET="skeen_fakeip_src"
@@ -95,7 +97,7 @@ readonly RESERVED_IPV4="
 192.52.193.0/24    # AMT (RFC7450)
 192.88.99.0/24     # 6to4 Relay Anycast (RFC 3068, deprecated)
 192.168.0.0/16     # Private-Use (RFC 1918)
-# 198.18.0.0/15      # Benchmarking (RFC 2544) + sing-box fakeip
+198.18.0.0/15      # Benchmarking (RFC 2544) + sing-box fakeip
 198.51.100.0/24    # Documentation (TEST-NET-2) (RFC 5737)
 203.0.113.0/24     # Documentation (TEST-NET-3) (RFC 5737)
 224.0.0.0/4        # Multicast (RFC 5771)
@@ -122,7 +124,7 @@ readonly RESERVED_IPV6="
 2001:db8::/32      # Documentation (RFC 3849)
 2002::/16          # 6to4 (RFC 3056, deprecated)
 3fff::/20          # Documentation (RFC 9637)
-# fc00::/7           # Unique Local Addresses (RFC 4193) – include fd00::/8 + sing-box fakeip
+fc00::/7           # Unique Local Addresses (RFC 4193)
 fe80::/10          # Link-Local Unicast (RFC 4291)
 ff00::/8           # Multicast (RFC 4291)
 "
@@ -1380,6 +1382,17 @@ has_dns_servers() {
   return 1
 }
 
+get_fakeip_ranges() {
+  local v4="" v6=""
+
+  eval "$(jsonfilter -i "$SINGBOX_CONFIG" -e v4='@.dns.servers[@.type="fakeip"].inet4_range' \
+      -e v6='@.dns.servers[@.type="fakeip"].inet6_range' 2>/dev/null)"
+
+  FAKEIP_RANGE4="${v4%% *}"; FAKEIP_RANGE6="${v6%% *}"
+
+  [ -n "$FAKEIP_RANGE4" ] || [ -n "$FAKEIP_RANGE6" ]
+}
+
 check_port() {
   local port="${1:-}"
   local msg_err
@@ -1587,20 +1600,29 @@ EOF
 }
 
 is_valid_ipv6() {
-  local addr="${1:-}"
-  local ip_only cidr
+  local ip="${1%%/*}" cidr seg count=0 compressed=0
+  [ -n "$1" ] || return 1
 
-  ip_only="${addr%%/*}"
-  cidr="${addr#*/}"
-
-  ip -6 route get "$ip_only" >/dev/null 2>&1 || return 1
-
-  if [ "$ip_only" != "$addr" ]; then
-    case "$cidr" in
-    '' | [0-9] | [1-9][0-9] | 1[0-2][0-8]) ;;
-    *) return 1 ;;
-    esac
+  if [ "$ip" != "$1" ]; then
+    cidr="${1#*/}"
+    case "$cidr" in 0 | [1-9] | [1-9][0-9] | 1[01][0-9] | 12[0-8]) ;; *) return 1 ;; esac
+    [ "${#cidr}" -le 3 ] && [ "$((cidr))" -le 128 ] || return 1
   fi
+
+  case "$ip" in
+    *[!0-9a-fA-F:]* | *:::* | :[!:]*) return 1 ;;
+    *::*) compressed=1; case "${ip#*::}" in *::*) return 1 ;; esac ;;
+    *: | :*) return 1 ;;
+  esac
+
+  local IFS=:
+  # shellcheck disable=SC2086
+  set -- $ip
+  for seg; do [ "${#seg}" -le 4 ] || return 1; [ -n "$seg" ] && count=$((count + 1)); done
+
+  [ "$count" -le 8 ] && {
+    [ "$compressed" = 1 ] && [ "$count" -lt 8 ] || [ "$compressed" = 0 ] && [ "$count" -eq 8 ]
+  }
 }
 
 get_validate_ports() {
@@ -1647,24 +1669,23 @@ get_validate_ports() {
 }
 
 get_all_wan_ips() {
-  local version="${1:-}"
-  local prefix_length="32"
-  [ "$version" = "6" ] && prefix_length="128"
+  local version="${1:-4}" prefix_length=32 interfaces
 
-  local interfaces
-  interfaces=$(ip -"$version" route show table all 2>/dev/null | \
-    awk '/default/ {for(i=1;i<=NF;i++) if($i=="dev") print $(i+1)}' | sort -u)
+  case "$version" in 4) ;; 6) prefix_length=128 ;; *) return 1 ;; esac
 
-  [ -z "$interfaces" ] && return 0
+  interfaces=$(ip -"$version" route show table all 2>/dev/null |
+    awk '$1 == "default" { for (i=1; i<=NF; i++) if ($i == "dev") print $(i+1) }' | sort -u)
 
-  local result
-  result=$(echo "$interfaces" | while read -r dev; do
-    [ -z "$dev" ] && continue
-    ip -"$version" addr show "$dev" scope global 2>/dev/null | \
-      awk -v pref="$prefix_length" '/inet/ {split($2,a,"/"); print a[1] "/" pref}'
-  done | sort -u | tr '\n' ' ')
+  [ -n "$interfaces" ] || return 0
 
-  echo "$result" | xargs
+  printf '%s\n' "$interfaces" | while read -r dev; do
+    [ -n "$dev" ] || continue
+    ip -"$version" addr show dev "$dev" scope global 2>/dev/null |
+      awk -v pref="$prefix_length" '$1 == "inet" || $1 == "inet6" {
+        split($2, a, "/")
+        print a[1] "/" pref
+      }'
+  done | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
 
 get_exclude_addresses() {
@@ -1738,10 +1759,7 @@ get_protocols() {
 }
 
 chain_exists() {
-  local iptables="${1:-}"
-  local table="${2:-}"
-  local chain="${3:-}"
-
+  local iptables="${1:-}" table="${2:-}" chain="${3:-}"
   $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
 }
 
@@ -1818,8 +1836,16 @@ add_skeen_rules() {
       done
     fi
 
+    # shellcheck disable=SC2153
+    local fakeip_opt=""
+    case "$IP_VERSION" in
+      4) fakeip_opt="! -d $SKEEN_FAKEIP_RANGE4" ;;
+      6) fakeip_opt="! -d $SKEEN_FAKEIP_RANGE6" ;;
+    esac
+
+    # shellcheck disable=SC2086
     add_rule "$iptables" "$table" "$chain" \
-      -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst -j ACCEPT
+      $fakeip_opt -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst -j ACCEPT
     ;;
 
   "intercept_fakeip")
@@ -2113,7 +2139,25 @@ refresh_skeen_run_script() {
   return 1
 }
 
-get_skeen_run_script_cmd() {
+write_firewall_hook_header() {
+  local iptables_list="${1:-}" tables="${2:-}" skip="${3:-0}"
+
+  echo "#!/bin/sh"; echo "# $SKEEN_NAME v${SKEEN_VERSION} firewall hook"
+  printf '%s\n' "printf '%s\\n' \"$iptables_list\" | grep -q \"\$type\" || exit 0"
+  if [ "$skip" = "1" ]; then echo "exit 0"; else
+    printf '%s\n' "printf '%s\\n' \"$tables\" | grep -q \"\$table\" || exit 0"
+  fi
+}
+
+write_firewall_dns_exports() {
+  echo "export SKEEN_REDIRECT_DNS_ENABLED=\"$SKEEN_REDIRECT_DNS_ENABLED\""
+  echo "export SKEEN_REDIRECT_DNS_PORT=\"$SKEEN_REDIRECT_DNS_PORT\""
+  echo "export SKEEN_REDIRECT_DNS_USE_POLICY=\"$SKEEN_REDIRECT_DNS_USE_POLICY\""
+  echo "export SKEEN_FAKEIP_RANGE4=\"$SKEEN_FAKEIP_RANGE4\""
+  echo "export SKEEN_FAKEIP_RANGE6=\"$SKEEN_FAKEIP_RANGE6\""
+}
+
+write_firewall_skeen_run_script() {
   local use_ram=1
   if [ ! -f "$SKEEN_RUN_SCRIPT" ] || [ ! -r "$SKEEN_RUN_SCRIPT" ] || [ ! -x "$SKEEN_RUN_SCRIPT" ] ||
     files_differ "$SKEEN_SCRIPT" "$SKEEN_RUN_SCRIPT"; then
@@ -2129,16 +2173,6 @@ get_skeen_run_script_cmd() {
       "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT"
   fi
   printf '"%s" apply_firewall netfilter "%s"\n' "\$skeen_script" "\$table"
-}
-
-write_firewall_hook_header() {
-  local iptables_list="${1:-}" tables="${2:-}" skip="${3:-0}"
-
-  echo "#!/bin/sh"; echo "# $SKEEN_NAME v${SKEEN_VERSION} firewall hook"
-  printf '%s\n' "printf '%s\\n' \"$iptables_list\" | grep -q \"\$type\" || exit 0"
-  if [ "$skip" = "1" ]; then echo "exit 0"; else
-    printf '%s\n' "printf '%s\\n' \"$tables\" | grep -q \"\$table\" || exit 0"
-  fi
 }
 
 prepare_firewall() {
@@ -2188,9 +2222,8 @@ prepare_firewall() {
 
   get_firewall_config
 
-  SKEEN_INTERCEPT_DNS_ENABLED="0"
-  SKEEN_REDIRECT_DNS_ENABLED="0"
-  SKEEN_REDIRECT_DNS_PORT=""
+  SKEEN_INTERCEPT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
+  SKEEN_FAKEIP_RANGE4=""; SKEEN_FAKEIP_RANGE6=""
 
   if has_dns_servers; then
     local msg_dns_detect="--DETECTED_DNS_CONFIGURATION--"
@@ -2219,6 +2252,25 @@ prepare_firewall() {
       *) echowarn "--DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR--" ;;
       esac
     fi
+
+    if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
+      if get_fakeip_ranges; then
+        pick_fakeip_range() {
+          local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
+          local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
+          if ! "is_valid_ipv$family" "$range"; then
+            echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
+            printf '%s' "$default_range"
+            return 0
+          fi
+          printf '%s' "$range"
+        }
+        SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$FAKEIP_RANGE4" "$FAKEIP_DEFAULT_RANGE4")"
+        if [ "$NETWORK_IPV6" = "1" ]; then
+          SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$FAKEIP_RANGE6" "$FAKEIP_DEFAULT_RANGE6")"
+        fi
+      fi
+    fi
   elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
     echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
   fi
@@ -2232,26 +2284,17 @@ prepare_firewall() {
       elif [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
         tables="filter|nat"
       fi
-
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$tables"
-
       echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
-
-      [ "$SKEEN_FIREWALL_MODE" = "tun" ] &&
-        echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
-
+      [ "$SKEEN_FIREWALL_MODE" = "tun" ] && echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
       echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
-
       if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
         loading_modules xt_comment.ko
         [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && SKEEN_MARK_POLICY="$(get_mark_policy)"
-        echo "export SKEEN_REDIRECT_DNS_ENABLED=\"$SKEEN_REDIRECT_DNS_ENABLED\""
-        echo "export SKEEN_REDIRECT_DNS_PORT=\"$SKEEN_REDIRECT_DNS_PORT\""
-        echo "export SKEEN_REDIRECT_DNS_USE_POLICY=\"$SKEEN_REDIRECT_DNS_USE_POLICY\""
         echo "export SKEEN_MARK_POLICY=\"${SKEEN_MARK_POLICY:-}\""
+        write_firewall_dns_exports
       fi
-
-      get_skeen_run_script_cmd
+      write_firewall_skeen_run_script
     } >"$FIREWALL_HOOK_FILE"
 
     chmod +x "$FIREWALL_HOOK_FILE"
@@ -2361,10 +2404,10 @@ prepare_firewall() {
 
     {
       echo "create ${FAKEIP_INTERCEPT_SET}4 hash:net family inet maxelem 65536 -exist"
-      echo "add ${FAKEIP_INTERCEPT_SET}4 198.18.0.0/15 -exist"
+      echo "add ${FAKEIP_INTERCEPT_SET}4 $SKEEN_FAKEIP_RANGE4 -exist"
       if [ "$NETWORK_IPV6" = "1" ]; then
         echo "create ${FAKEIP_INTERCEPT_SET}6 hash:net family inet6 maxelem 65536 -exist"
-        echo "add ${FAKEIP_INTERCEPT_SET}6 fd00::/8 -exist"
+        echo "add ${FAKEIP_INTERCEPT_SET}6 $SKEEN_FAKEIP_RANGE6 -exist"
       fi
 
       if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
@@ -2427,18 +2470,15 @@ prepare_firewall() {
     local postfix_tables=""
     [ "$SKEEN_TUN_ENABLED" = "1" ] && postfix_tables="|filter"
     [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && postfix_tables="${postfix_tables}|nat"
-
     local redirect="${TABLE_REDIRECT}${postfix_tables}"
     local hybrid="${TABLE_REDIRECT}|${TABLE_TPROXY}${postfix_tables}"
     local tproxy="${TABLE_TPROXY}${postfix_tables}"
-
     local hook_tables="" skip_hook=0
     case "$SKEEN_FIREWALL_MODE" in
       hybrid) hook_tables="$hybrid" ;; tproxy) hook_tables="$tproxy" ;; redirect) hook_tables="$redirect" ;;
       *) skip_hook=1 ;;
     esac
     write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables" "$skip_hook"
-
     echo "export SKEEN_REDIRECT_PORT=\"$SKEEN_REDIRECT_PORT\""
     echo "export SKEEN_TPROXY_PORT=\"$SKEEN_TPROXY_PORT\""
     echo "export SKEEN_TPROXY_NETWORK=\"$SKEEN_TPROXY_NETWORK\""
@@ -2450,12 +2490,10 @@ prepare_firewall() {
     echo "export SKEEN_EXCLUDE_PORT=\"$SKEEN_EXCLUDE_PORT\""
     echo "export SKEEN_INTERCEPT_FAKEIP=\"$SKEEN_INTERCEPT_FAKEIP\""
     echo "export SKEEN_INTERCEPT_DNS_ENABLED=\"$SKEEN_INTERCEPT_DNS_ENABLED\""
-    echo "export SKEEN_REDIRECT_DNS_ENABLED=\"$SKEEN_REDIRECT_DNS_ENABLED\""
-    echo "export SKEEN_REDIRECT_DNS_PORT=\"$SKEEN_REDIRECT_DNS_PORT\""
-    echo "export SKEEN_REDIRECT_DNS_USE_POLICY=\"$SKEEN_REDIRECT_DNS_USE_POLICY\""
+    write_firewall_dns_exports
     echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
     echo "export SKEEN_PROXY_ROUTER=\"$SKEEN_PROXY_ROUTER\""
-    get_skeen_run_script_cmd
+    write_firewall_skeen_run_script
   } >"$FIREWALL_HOOK_FILE"
 
   chmod +x "$FIREWALL_HOOK_FILE"
