@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.11.0](https://github.com/jinndi/SKeen/compare/8dedc86b7ebbbfde551a862ff680d267fba8ea79...2d8162da1d42ba5309ecfcaef7d753b70f622abe) (2026-12-12)
+
+* **api:** Bump API version to v1.11.0 ([2d8162d](https://github.com/jinndi/SKeen/commit/2d8162da1d42ba5309ecfcaef7d753b70f622abe))
+* **dashboard:** extend shine sweep to select options via timing vars ([77aab3d](https://github.com/jinndi/SKeen/commit/77aab3db1f056092ab592f58aa591959bf977035))
+* **dashboard:** memoize action bar rendering and tokenize button sheen ([c8a5f90](https://github.com/jinndi/SKeen/commit/c8a5f9084db6c41dfebb0bd5443de6238f3b9273))
+* **dashboard:** surface opacity setting ([9d93c4d](https://github.com/jinndi/SKeen/commit/9d93c4de870cf0ba18249fefb43e9ff2b4051add))
+* **api, dashboard:** isolate polling from command rate limits ([33fb0b8](https://github.com/jinndi/SKeen/commit/33fb0b821f2cddf6acc6b802c1b82a1b8c8227ad))
 
 ## [1.10.4](https://github.com/jinndi/SKeen/compare/f71e5a8254f8013fdc352bcc453aad728daf4742...8dedc86b7ebbbfde551a862ff680d267fba8ea79) (2026-12-12)
 
