@@ -41,7 +41,7 @@
   --pre-bg: color-mix(in srgb, color-mix(in srgb, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --editor-surface-bg: var(--surface-inset);
   --control-bg: var(--code-bg);
-  --tone-opacity-control: #1c1f2d;
+  --tone-opacity-control: #12141d;
   --control-bg-soft: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-glass: var(--control-card-bg);
   --blur-glass: 5px;
@@ -110,6 +110,7 @@
   --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
   --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 24%, var(--border-color));
   --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 5%, var(--control-bg-soft));
+  --btn-shine: rgb(255 255 255 / 0.12);
 }
 
 [data-theme="light"] {
@@ -162,6 +163,7 @@
   --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 4%, var(--control-bg-soft));
   --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 20%, var(--border-color));
   --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 8%, var(--control-bg-soft));
+  --btn-shine: rgb(255 255 255 / 0.24);
 }
 
 /* ==========================================================================
@@ -362,7 +364,7 @@ button:not(:where(
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.12), transparent);
+      background: linear-gradient(90deg, transparent, var(--btn-shine), transparent);
       transform: translateX(-100%);
       pointer-events: none;
     }
@@ -378,6 +380,11 @@ button.secondary {
   background-color: var(--control-bg-soft);
   color: var(--text-color);
   border: 1px solid var(--border-color);
+}
+
+[data-theme="light"] button.secondary:not(:where(.icon-btn, .icon-btn-sm)) {
+  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 10%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
 }
 
 button.secondary:hover:not(:disabled) {
@@ -8373,6 +8380,13 @@ function updateStatusBadge(data, isOffline = false) {
 
 function renderDynamicActions() {
   const container = $('dynamicActions');
+  const signature = serviceState.statusLoaded
+    ? `${languageState.currentLang}:${serviceState.isServiceRunning}` : 'loading';
+  if (container.dataset.renderedActions === signature) {
+    if (serviceState.statusLoaded && !$('backupsPanel').hidden) renderBackupsPanel();
+    return;
+  }
+  container.dataset.renderedActions = signature;
   if (!serviceState.statusLoaded) {
     container.innerHTML = `
       <div class="skeleton-btn" aria-hidden="true"></div>
