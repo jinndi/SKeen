@@ -4663,8 +4663,8 @@ const helpTexts = {
     en: "Include FakeIP address pool in Redirect/TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
   },
   "firewall.intercept.fakeip.clients": {
-    ru: "Клиенты (IP-адреса или CIDR), которым необходимо применить FakeIP перехват. Для стабильной работы необходимо назначить указанным постоянный IP-адрес в интерфейсе Keenetic/Netcraze — вкладка \"Списки клиентов\".",
-    en: "Clients (IP addresses or CIDR) to apply FakeIP interception to. For stable operation, you must assign a static IP address in the Keenetic/Netcraze interface — 'Client Lists' tab."
+    ru: "MAC адреса клиентов, которым необходимо применить FakeIP перехват. Для стабильной работы необходимо назначить указанным постоянный MAC-адрес.",
+    en: "MAC addresses of clients that require FakeIP interception. For stable operation, assign a static MAC address to the listed devices."
   },
   "firewall.exclude.port": {
     ru: "Порты, исключенные из Redirect/TProxy (80 и 443 порты не добавятся, исключайте только необходимые служебные).",
@@ -5053,6 +5053,7 @@ const VALIDATORS = {
   ipv6: /^([0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}$|^::1$|^([0-9a-fA-F]{1,4}:){1,7}:$/,
   ipv4Cidr: /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\/(?:[0-2]?[0-9]|3[0-2])$/,
   ipv6Cidr: /^([0-9a-fA-F]{1,4}:){1,7}:?\/(?:[0-9]|[1-9][0-9]|1[0-1][0-9]|12[0-8])$/,
+  mac: /^([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}$/,
   url: /^(https?:\/\/)?([\w\-]+(\.[\w\-]+)+)(:[0-9]{1,5})?(\/.*)?$/i,
   port: /^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/,
   portRange: /^([1-9][0-9]{0,4}):([1-9][0-9]{0,4})$/,
@@ -5079,6 +5080,7 @@ function validateField(inputElement, type) {
   else if (type === 'portRange') isValid = VALIDATORS.port.test(val) || isValidPortRange(val);
   else if (type === 'url') isValid = VALIDATORS.url.test(val);
   else if (type === 'segment') isValid = VALIDATORS.segment.test(val);
+  else if (type === 'mac') isValid = VALIDATORS.mac.test(val);
   else if (type === 'ip') isValid = VALIDATORS.ipv4.test(val) || VALIDATORS.ipv6.test(val);
 
   inputElement.classList.toggle('invalid-input', !isValid);
@@ -7125,7 +7127,7 @@ function renderFirewallAccordion(data) {
     renderSection(t('secIntercept'), [
       renderCheckboxRow(t('secInterceptDns'), 'firewall.intercept.dns', 'f_firewall_intercept_dns', intercept?.dns),
       renderCheckboxRow(t('secFakeip'), 'firewall.intercept.fakeip.enabled', 'f_firewall_fakeip_enabled', fakeip?.enabled),
-      renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'ip')
+      renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'mac')
     ].join('')),
     renderSection(t('secExclude'), [
       renderArrayRow(t('secExcludePorts'), 'firewall.exclude.port', 'f_firewall_exclude_port_display', formState.arrays.excludePorts, 'excludePorts', 'portRange'),
@@ -7233,6 +7235,7 @@ function validateArrayItemValue(val, type) {
   if (type === 'v4cidr') return VALIDATORS.ipv4Cidr.test(val) || VALIDATORS.ipv4.test(val);
   if (type === 'v6cidr') return VALIDATORS.ipv6Cidr.test(val) || VALIDATORS.ipv6.test(val);
   if (type === 'ip') return VALIDATORS.ipv4.test(val) || VALIDATORS.ipv4Cidr.test(val) || VALIDATORS.ipv6.test(val) || VALIDATORS.ipv6Cidr.test(val);
+  if (type === 'mac') return VALIDATORS.mac.test(val);
   return true;
 }
 
