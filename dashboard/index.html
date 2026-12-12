@@ -353,8 +353,11 @@ button:not(:where(
   .help-btn, .password-toggle-btn, .terminal-clear-btn, .fullscreen-icon-btn,
   .fold-toggle, .theme-color-option, .theme-picker-trigger, .sk-select-trigger,
   #serviceDrawerToggleBtn
-)):not(:disabled) {
-  background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.03));
+)):not(:disabled),
+.sk-select-option:not(.disabled) {
+  &:is(button) {
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.03));
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     position: relative;
@@ -371,9 +374,19 @@ button:not(:where(
 
     &:is(:hover, :focus-visible)::before {
       transform: translateX(100%);
-      transition: transform 0.5s ease;
+      transition: transform var(--shine-duration, 1s) ease var(--shine-delay, 2s);
+    }
+
+    &.sk-select-option:hover::before {
+      animation: select-option-shine 2s ease var(--shine-delay) infinite;
+      transition: none;
     }
   }
+}
+
+@keyframes select-option-shine {
+  from { transform: translateX(-100%); }
+  66.67%, to { transform: translateX(100%); }
 }
 
 button.secondary {
@@ -3226,7 +3239,13 @@ select.sk-select-source {
   display: none !important;
 }
 
+[data-theme="light"] .sk-select-option {
+  --btn-shine: color-mix(in srgb, var(--accent-color) 20%, transparent);
+}
+
 .sk-select-option {
+  --shine-duration: 1s;
+  --shine-delay: 2s;
   display: flex;
   align-items: center;
   gap: 8px;
