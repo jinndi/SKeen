@@ -1,6 +1,7 @@
 #!/opt/bin/lua
 
 local socket = require("socket")
+local ltn12 = require("ltn12")
 
 -------------------------------------------------------------------------------
 -- 0. VERSION AND COMMAND LINE ARGUMENT (CLI) HANDLING
@@ -1946,11 +1947,16 @@ local function receive_body(request, length, file)
   local now = get_sys_uptime()
   if not now then return nil, "timeout" end
   local deadline = now + (file and BACKUP_TRANSFER_TIMEOUT or 10)
-  local chunks = {}
-  local received = 0
-  local chunk = request.receive_buffer
+  local remaining = length
+  local buffered = request.receive_buffer
   request.receive_buffer = ""
-  while received < length do
+  local function source()
+    if remaining == 0 then
+      request.receive_buffer = buffered
+      return nil
+    end
+    local chunk = buffered
+    buffered = ""
     if #chunk == 0 then
       local read_deadline = deadline
       if file then
@@ -1958,25 +1964,31 @@ local function receive_body(request, length, file)
         if not now then return nil, "timeout" end
         read_deadline = math.min(deadline, now + BACKUP_IDLE_TIMEOUT)
       end
-      local next_chunk, err = receive_chunk(request, read_deadline)
-      if not next_chunk then return nil, err end
-      chunk = next_chunk
+      local err
+      chunk, err = receive_chunk(request, read_deadline)
+      if not chunk then return nil, err end
     end
-    local needed = length - received
-    if #chunk > needed then
-      request.receive_buffer = chunk:sub(needed + 1)
-      chunk = chunk:sub(1, needed)
+    if #chunk > remaining then
+      buffered = chunk:sub(remaining + 1)
+      chunk = chunk:sub(1, remaining)
     end
-    if file then
-      if not file:write(chunk) then return nil, "storage_failed" end
-    else
-      chunks[#chunks + 1] = chunk
-    end
-    received = received + #chunk
-    chunk = ""
+    remaining = remaining - #chunk
+    return chunk
   end
 
-  return file and "" or table.concat(chunks)
+  if file then
+    -- The caller checks close errors before importing the archive.
+    local ok, err = ltn12.pump.all(source, function(chunk)
+      if not chunk or file:write(chunk) then return 1 end
+      return nil, "storage_failed"
+    end)
+    return ok and "" or nil, err
+  end
+
+  local sink, chunks = ltn12.sink.table()
+  local ok, err = ltn12.pump.all(source, sink)
+  if not ok then return nil, err end
+  return table.concat(chunks)
 end
 
 local function receive_backup_archive(request, length)
@@ -2031,15 +2043,17 @@ local function send_backup_archive(client, id, cors)
   if send_http_response(client, "", "200 OK", "application/x-tar", cors, nil, {
     ["Content-Disposition"] = 'attachment; filename="' .. id .. '"'
   }, length) then
-    while length > 0 do
+    local remaining = length
+    ltn12.pump.all(function()
+      if remaining == 0 then return nil end
       now = get_sys_uptime()
-      if not now or now >= deadline then break end
-      local remaining = deadline - now
-      client:settimeout(remaining, "t")
-      local chunk = file:read(math.min(65536, length))
-      if not chunk or #chunk == 0 or not client:send(chunk) then break end
-      length = length - #chunk
-    end
+      if not now or now >= deadline then return nil, "timeout" end
+      client:settimeout(deadline - now, "t")
+      local chunk, err = file:read(math.min(65536, remaining))
+      if not chunk or #chunk == 0 then return nil, err or "incomplete" end
+      remaining = remaining - #chunk
+      return chunk
+    end, socket.sink("keep-open", client))
   end
   file:close()
 end
