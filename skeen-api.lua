@@ -59,6 +59,16 @@ local function run_command(command)
   return false, code or ok
 end
 
+local function log_api(priority, message)
+  run_command("logger -p " .. priority .. " -t SKeen-API " .. shell_quote(message))
+end
+
+local function daemon_error(message)
+  log_api("daemon.err", message)
+  io.stderr:write("[ERROR] " .. message .. "\n")
+  os.exit(1)
+end
+
 -- Start the daemon (background process of the API server)
 local function daemon_start()
   local pid = tonumber((read_file(PID_FILE) or ""):match("^%s*(%d+)"))
@@ -73,13 +83,12 @@ local function daemon_start()
     "start-stop-daemon -S -b -m",
     "-p", shell_quote(PID_FILE),
     "-x", shell_quote(LUA_BIN),
-    "--", shell_quote(SCRIPT), "run",
+    "--", shell_quote(SCRIPT), "run --daemon",
     ">/dev/null 2>&1"
   }, " ")
 
   if not run_command(command) then
-    io.stderr:write("[ERROR] Failed to start the service\n")
-    os.exit(1)
+    daemon_error("Failed to start the service")
   end
 
   print("[OK] Started")
@@ -98,11 +107,11 @@ local function daemon_stop()
       shell_quote(PID_FILE) .. " >/dev/null 2>&1"
 
   if not run_command(command) then
-    io.stderr:write("[ERROR] Failed to stop the service\n")
-    os.exit(1)
+    daemon_error("Failed to stop the service")
   end
 
   os.remove(PID_FILE)
+  log_api("daemon.notice", "API daemon stop signal sent")
   print("[OK] Stopped")
 end
 
@@ -114,9 +123,9 @@ local function daemon_restart()
         shell_quote(PID_FILE) .. " >/dev/null 2>&1"
 
     if not run_command(command) then
-      io.stderr:write("[ERROR] Failed to stop the service; restart aborted\n")
-      os.exit(1)
+      daemon_error("Failed to stop the service; restart aborted")
     end
+    log_api("daemon.notice", "API daemon stop signal sent for restart")
   end
 
   os.remove(PID_FILE)
@@ -125,13 +134,12 @@ local function daemon_restart()
     "start-stop-daemon -S -b -m",
     "-p", shell_quote(PID_FILE),
     "-x", shell_quote(LUA_BIN),
-    "--", shell_quote(SCRIPT), "run",
+    "--", shell_quote(SCRIPT), "run --daemon",
     ">/dev/null 2>&1"
   }, " ")
 
   if not run_command(start_command) then
-    io.stderr:write("[ERROR] Failed to start the service\n")
-    os.exit(1)
+    daemon_error("Failed to start the service")
   end
 
   print("[OK] Restarted")
@@ -1484,10 +1492,14 @@ local rate_limit_unauth = new_limiter(RATE_LIMIT_UNAUTH)
 -- Let the socket report whether the address and port can be bound.
 local server, bind_error = socket.bind("0.0.0.0", PORT)
 if not server then
-  io.stderr:write(string.format("[ERROR] Cannot listen on port %d: %s\n", PORT, bind_error or "unknown error"))
+  local message = string.format("Cannot listen on port %d: %s", PORT, bind_error or "unknown error")
+  if arg[2] == "--daemon" then daemon_error(message) end
+  io.stderr:write("[ERROR] " .. message .. "\n")
   os.exit(1)
 end
-print("API server started on port " .. PORT)
+local startup_message = "API server started on port " .. PORT
+if arg[2] == "--daemon" then log_api("daemon.notice", startup_message) end
+print(startup_message)
 
 -- Encode data as JSON and return body, status and content type
 local function json_response(data, status)
@@ -2245,7 +2257,16 @@ while true do
   local client = server:accept()
   if client then
     -- Protected client processing execution via pcall with guaranteed socket closure
-    pcall(handle_client, client)
+    local ok = pcall(handle_client, client)
     client:close()
+    if not ok then
+      -- Exception text may contain request data; log only a fixed description.
+      local message = "Unexpected error in handle_client"
+      if arg[2] == "--daemon" then
+        log_api("daemon.err", message)
+      else
+        io.stderr:write("[ERROR] " .. message .. "\n")
+      end
+    end
   end
 end
