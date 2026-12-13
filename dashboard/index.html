@@ -34,7 +34,7 @@
   --card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
   --control-card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --navbar-bg: color-mix(in srgb, color-mix(in srgb, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-navbar-opacity)) calc(var(--navbar-surface-opacity) * 100%), transparent);
-  --surface-2: color-mix(in srgb, color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --surface-2: color-mix(in srgb, color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%)) calc(var(--control-surface-opacity) * 100%), transparent);
   --card-hover: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --surface-inset: color-mix(in srgb, color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --code-bg: color-mix(in srgb, color-mix(in srgb, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
@@ -43,7 +43,7 @@
   --control-bg: var(--code-bg);
   --tone-opacity-control: #12141d;
   --control-bg-soft: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-glass: var(--control-card-bg);
+  --surface-glass: var(--navbar-bg);
   --blur-glass: 5px;
 
   /* Text & accents */
@@ -880,8 +880,7 @@ h2::before {
   padding: 3px 8px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background-color: var(--surface-2);
 }
 
 .service-detail-label {
