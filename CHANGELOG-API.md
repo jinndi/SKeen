@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+
+## [1.11.1](https://github.com/jinndi/SKeen/compare/2d8162da1d42ba5309ecfcaef7d753b70f622abe...f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92) (2026-12-13)
+
+* **api:** Bump API version to v1.11.1 ([f46f9ca](https://github.com/jinndi/SKeen/commit/f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92))
+* **dashboard:** unbind surface-2 tone tint and retire badge blur ([ed6c5ff](https://github.com/jinndi/SKeen/commit/ed6c5ff9bd8298f233545d20e36b9ef2725e14f9))
+* **dashboard:** correct overlay and surface opacity, speed up shine ([751560e](https://github.com/jinndi/SKeen/commit/751560e7fb70f0c7db34576343bfece96936f10c))
+
 ## [1.11.0](https://github.com/jinndi/SKeen/compare/8dedc86b7ebbbfde551a862ff680d267fba8ea79...2d8162da1d42ba5309ecfcaef7d753b70f622abe) (2026-12-12)
 
 * **api:** Bump API version to v1.11.0 ([2d8162d](https://github.com/jinndi/SKeen/commit/2d8162da1d42ba5309ecfcaef7d753b70f622abe))
