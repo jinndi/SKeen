@@ -1037,9 +1037,8 @@ end
 -- Resolve default network interface
 local default_interface_cache = { value = nil, expire = 0 }
 
-local function get_default_interface()
-  local now = os.time()
-  if default_interface_cache.value and now < default_interface_cache.expire then
+local function get_default_interface(now)
+  if now and default_interface_cache.value and now < default_interface_cache.expire then
     return default_interface_cache.value
   end
 
@@ -1055,15 +1054,15 @@ local function get_default_interface()
 
   iface = (iface and iface ~= "") and iface or "br0"
   default_interface_cache.value = iface
-  default_interface_cache.expire = now + 5
+  default_interface_cache.expire = now and now + 5 or 0
   return iface
 end
 
 -- Cache for network RX/TX speed calculation
-local net_cache = { time = 0, rx = 0, tx = 0 }
+local net_cache = { rx = 0, tx = 0 }
 
 -- Read RX/TX byte counters for a network interface
-local function get_rtx_speed(iface)
+local function get_rtx_speed(iface, now)
   iface = iface or "br0"
 
   local function read_num(path)
@@ -1076,21 +1075,17 @@ local function get_rtx_speed(iface)
 
   local rx = read_num("/sys/class/net/" .. iface .. "/statistics/rx_bytes")
   local tx = read_num("/sys/class/net/" .. iface .. "/statistics/tx_bytes")
-  local time_now = os.time()
-
   local rx_speed, tx_speed = 0, 0
 
-  if net_cache.time > 0 then
-    local dt = time_now - net_cache.time
-    if dt <= 0 then dt = 1 end
-
+  if now and net_cache.time and now > net_cache.time then
+    local dt = now - net_cache.time
     if rx >= net_cache.rx and tx >= net_cache.tx then
       rx_speed = math.floor((rx - net_cache.rx) / dt)
       tx_speed = math.floor((tx - net_cache.tx) / dt)
     end
   end
 
-  net_cache.time = time_now
+  net_cache.time = now
   net_cache.rx = rx
   net_cache.tx = tx
 
@@ -1203,9 +1198,8 @@ end
 -- Retrieve /opt disk usage information in kilobytes (KB)
 local opt_disk_cache = { used = 0, total = 0, expire = 0 }
 
-local function get_opt_disk_info()
-  local now = os.time()
-  if now < opt_disk_cache.expire then
+local function get_opt_disk_info(now)
+  if now and now < opt_disk_cache.expire then
     return opt_disk_cache.used, opt_disk_cache.total
   end
 
@@ -1234,7 +1228,7 @@ local function get_opt_disk_info()
 
   opt_disk_cache.used = used_kb
   opt_disk_cache.total = total_kb
-  opt_disk_cache.expire = now + 30
+  opt_disk_cache.expire = now and now + 30 or 0
   return used_kb, total_kb
 end
 
@@ -1328,8 +1322,8 @@ local skeen_status_cache = { body = nil, expire = 0 }
 
 -- Return the cached, serialized SKeen service status, refreshing when stale
 local function get_cached_skeen_status()
-  local now = os.time()
-  if skeen_status_cache.body and now < skeen_status_cache.expire then
+  local now = get_sys_uptime()
+  if now and skeen_status_cache.body and now < skeen_status_cache.expire then
     return skeen_status_cache.body
   end
 
@@ -1339,7 +1333,7 @@ local function get_cached_skeen_status()
   st.success = true
 
   skeen_status_cache.body = json.encode(st)
-  skeen_status_cache.expire = now + 3 -- Cache the result for 3 seconds
+  skeen_status_cache.expire = now and now + 3 or 0
   return skeen_status_cache.body
 end
 
@@ -1348,17 +1342,17 @@ local system_status_cache = { body = nil, expire = 0 }
 
 -- Return the cached, serialized system status, refreshing when stale
 local function get_cached_system_status()
-  local now = os.time()
-  if system_status_cache.body and now < system_status_cache.expire then
+  local now = get_sys_uptime()
+  if now and system_status_cache.body and now < system_status_cache.expire then
     return system_status_cache.body
   end
 
   -- Collect system metrics with safety fallbacks
-  local def_iface = get_default_interface() or "br0"
-  local rx_sp, tx_sp = get_rtx_speed(def_iface)
+  local def_iface = get_default_interface(now) or "br0"
+  local rx_sp, tx_sp = get_rtx_speed(def_iface, now)
   local mem_used, mem_total = get_memory_info()
   local swap_used, swap_total = get_swap_info()
-  local opt_used, opt_total = get_opt_disk_info()
+  local opt_used, opt_total = get_opt_disk_info(now)
 
   local sys_st = {
     device     = get_device_model() or "Unknown",
@@ -1370,7 +1364,7 @@ local function get_cached_system_status()
     swap_total = swap_total or 0,
     opt_used   = opt_used or 0,
     opt_total  = opt_total or 0,
-    uptime     = math.floor(get_sys_uptime() or 0),
+    uptime     = math.floor(now or 0),
     loadavg    = { get_loadavg_pct() },
     def_iface  = def_iface,
     rx_speed   = rx_sp or 0,
@@ -1381,7 +1375,7 @@ local function get_cached_system_status()
   sys_st.success = true
   -- Cache the enriched result for 1 second to reduce CPU overhead
   system_status_cache.body = json.encode(sys_st)
-  system_status_cache.expire = now + 1
+  system_status_cache.expire = now and now + 1 or 0
   return system_status_cache.body
 end
 
