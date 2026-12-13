@@ -155,15 +155,19 @@ For the full list of commands, see [docs/COMMANDS.md](./docs/COMMANDS.md).
 - [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) - on a VPS or locally via Docker.
 - [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) - desktop version based on Electron.
 - [Sub-Store Android](https://github.com/sionnx/SubCase) - for mobile management.
+- [Sub-Lite](https://sub-lite.web.app) - a browser-based parody of Sub-Store with no Node.js backend.
 - [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) - plugin (may still be working).
 
 **Rulesets**
-- [jinndi](https://github.com/jinndi/singbox_ruleset) - SKeen rulesets.
-- [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - KaringX rulesets.
+- SagerNet [geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set) and [geoip](https://github.com/SagerNet/sing-geoip/tree/rule-set) rule-sets.
+- [jinndi](https://github.com/jinndi/singbox_ruleset) - SKeen rule-sets.
+- [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - KaringX rule-sets.
 - [senshinya](https://github.com/senshinya/singbox_ruleset/tree/main/rule) - another set.
 
 **Other**
+- [sing-box.sagernet.org](https://sing-box.sagernet.org) - official sing-box documentation.
 - [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) - sing-box reference.
 - [singbox-internals](https://singbox-internals.hidandelion.com/ru/) - sing-box from the inside.
 - [Review of modern sing-box 1.14](https://www.qichiyu.com/1111.html) - in Chinese.
 - [Full Sub-Store review](https://www.qichiyu.com/1119.html) - in Chinese.
+- [edgetunnel.ru](https://github.com/jinndi/edgetunnel.ru) - serverless VLESS/Trojan/SS with no VPS or custom domain required.

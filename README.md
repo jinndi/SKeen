@@ -154,15 +154,19 @@ curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 - [Sub-Store Docker](https://github.com/jinndi/Sub-Store-Docker) - на VPS или локально через Docker.
 - [Sub-Store Desktop](https://github.com/jinndi/sub-store-gui) - десктопная версия на Electron.
 - [Sub-Store Android](https://github.com/sionnx/SubCase) - для мобильного управления.
+- [Sub-Lite](https://sub-lite.web.app) - пародия на Sub-Store в браузере и без nodejs бекенда.
 - [GUI.for.SingBox sync plugin](https://github.com/jinndi/sync-profile-to-skeen) - плагин (возможно, ещё работает).
 
 **Наборы правил**
+- SagerNet [geosite](https://github.com/SagerNet/sing-geosite/tree/rule-set) и [geoip](https://github.com/SagerNet/sing-geoip/tree/rule-set) наборы.
 - [jinndi](https://github.com/jinndi/singbox_ruleset) - наборы правил SKeen.
 - [karing](https://github.com/KaringX/karing-ruleset/tree/sing) - наборы правил KaringX.
 - [senshinya](https://github.com/senshinya/singbox_ruleset/tree/main/rule) - еще один набор.
 
 **Прочее**
+- [sing-box.sagernet.org](https://sing-box.sagernet.org) - официальная документация sing-box.
 - [core-tutorial.argsment.com](https://core-tutorial.argsment.com/singbox) - справочник sing-box.
 - [singbox-internals](https://singbox-internals.hidandelion.com/ru/) - sing-box изнутри.
 - [Разбор современного sing-box 1.14](https://www.qichiyu.com/1111.html) - китайский язык.
 - [Полный разбор Sub-Store](https://www.qichiyu.com/1119.html) - китайский язык.
+- [edgetunnel.ru](https://github.com/jinndi/edgetunnel.ru) - VLESS/Trojan/SS без VPS в т.ч. и без домена.
