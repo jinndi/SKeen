@@ -81,7 +81,7 @@ skeen deps
   - Safe request execution wrapped in `pcall` to ensure socket cleanup and prevent file descriptor leaks during connection drops.
 
 - **Performance Optimization & Compression**:
-  - The SKeen status cache refreshes every 3 seconds, and the aggregate system telemetry cache every 2 seconds. The default interface name has a separate 5-second cache, while `/opt` disk usage is cached for 30 seconds.
+  - The SKeen status cache has a 3-second TTL, and the aggregate system telemetry cache has a 1-second TTL. The default interface name has a separate 5-second cache, while `/opt` disk usage is cached for 30 seconds.
   - **Gzip Compression Support**: The server checks the client's `Accept-Encoding` header. If `gzip` is supported, text responses, JSON, and HTML pages are compressed "on the fly" with a `Content-Encoding: gzip` header to minimize network bandwidth consumption.
 
 - **Data Format**: JSON. JSON files read through `GET /api/file` are parsed and normalized with `jsonfilter`.
@@ -113,6 +113,10 @@ skeen-api {start|stop|restart|run|status|update|version}
 - `update` — Checks for updates and downloads the latest script version from GitHub.
 
 - `version` (or `-v`) — Prints current script version (e.g., `v1.0.0`).
+
+### Daemon Logs
+
+Look for the `SKeen-API` tag in the router's system log. `daemon.notice` records when the server starts listening or when `stop` or `restart` sends a stop signal. The latter confirms that the signal was sent, not that the process has exited. `daemon.err` records launch, stop, and port binding failures, as well as unexpected request handler errors. With `skeen-api run`, port binding and unexpected request handler errors are written to `stderr`.
 
 ## 4. API Configuration
 
@@ -774,5 +778,5 @@ Before a new upload, SKeen removes abandoned upload directories older than 24 ho
 | `429` | **Too Many Requests** | Rate limit exceeded. See the `Retry-After` header. |
 | `431` | **Request Header Fields Too Large** | Number of header lines exceeds the **50 line** limit (Slowloris mitigation). |
 | `500` | **Internal Server Error** | File write error, or `jsonfilter` could not be started / could not parse a JSON file for `GET /api/file`. |
-| `503` | **Service Unavailable** | An update or backup operation is unavailable or could not start. |
+| `503` | **Service Unavailable** | An update or backup operation is unavailable or could not start, or the server could not read `/proc/uptime` (`System uptime unavailable` or `Rate limiter unavailable`). |
 | `507` | **Insufficient Storage** | Not enough disk space to stage the archive upload via `POST /api/backups/archive`. |
