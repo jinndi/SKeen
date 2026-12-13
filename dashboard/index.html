@@ -66,7 +66,7 @@
   --border-strong: rgba(255, 255, 255, 0.14);
   --border-focus: rgba(52, 69, 97, 0.4);
   --ring: 0 0 0 3px color-mix(in srgb, var(--accent-color) 34%, transparent);
-  --overlay-bg: rgba(9, 9, 14, 0.66);
+  --overlay-bg: rgba(0, 0, 17, 0.3);
   --scrollbar-thumb: rgba(255, 255, 255, 0.16);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 
@@ -251,7 +251,7 @@ body {
   flex-shrink: 0;
   gap: 3px;
   padding: 0;
-  background-color: color-mix(in srgb, var(--surface-glass) calc(var(--dashboard-surface-opacity) * 100%), transparent);
+  background-color: var(--surface-glass);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
 }
@@ -374,7 +374,7 @@ button:not(:where(
 
     &:is(:hover, :focus-visible)::before {
       transform: translateX(100%);
-      transition: transform var(--shine-duration, 1s) ease var(--shine-delay, 2s);
+      transition: transform var(--shine-duration, 1s) ease var(--shine-delay, 0.12s);
     }
 
     &.sk-select-option:hover::before {
@@ -3245,7 +3245,7 @@ select.sk-select-source {
 
 .sk-select-option {
   --shine-duration: 1s;
-  --shine-delay: 2s;
+  --shine-delay: 0.8s;
   display: flex;
   align-items: center;
   gap: 8px;
