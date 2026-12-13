@@ -1085,6 +1085,28 @@ label {
   word-break: normal;
 }
 
+.terminal-executing::before {
+  content: "";
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.6em;
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent-color);
+  border-radius: 50%;
+  vertical-align: -0.12em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-executing::before {
+    animation: terminal-spin 0.8s linear infinite;
+  }
+}
+
+@keyframes terminal-spin {
+  to { transform: rotate(360deg); }
+}
+
 /* Scrollbar styling */
 .output-wrapper,
 .updates-panel,
@@ -8571,7 +8593,10 @@ async function executeCommandParam(param) {
   }
 
   const outputEl = $('cmdOutput');
-  outputEl.textContent = t('executing');
+  const pendingOutput = document.createElement('span');
+  pendingOutput.className = 'terminal-executing';
+  pendingOutput.textContent = t('executing');
+  outputEl.replaceChildren(pendingOutput);
 
   serviceState.commandInProgress = true;
   const disabledElements = document.querySelectorAll('button, select, input');
