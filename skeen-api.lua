@@ -1107,7 +1107,7 @@ local function get_connections_count()
   return count
 end
 
--- Get system uptime in seconds
+-- Get monotonic time in seconds since boot, independent of wall-clock changes.
 local function get_sys_uptime()
   local f = io.open("/proc/uptime", "r")
   if not f then return nil end
@@ -1480,15 +1480,12 @@ local rate_limit_auth = new_limiter(RATE_LIMIT_AUTH)
 local rate_limit_poll = new_limiter(RATE_LIMIT_POLL)
 local rate_limit_unauth = new_limiter(RATE_LIMIT_UNAUTH)
 
--- Preliminary check: whether the port is already occupied by another process
-local check_cmd = string.format("netstat -tuln 2>/dev/null | grep -q ':%d'", PORT)
-if os.execute(check_cmd) == 0 then
-  io.stderr:write(string.format("[ERROR] Port %d is already in use by another process!\n", PORT))
+-- Let the socket report whether the address and port can be bound.
+local server, bind_error = socket.bind("0.0.0.0", PORT)
+if not server then
+  io.stderr:write(string.format("[ERROR] Cannot listen on port %d: %s\n", PORT, bind_error or "unknown error"))
   os.exit(1)
 end
-
--- Bind the socket to the interface and port
-local server = assert(socket.bind("0.0.0.0", PORT))
 print("API server started on port " .. PORT)
 
 -- Encode data as JSON and return body, status and content type
@@ -1902,8 +1899,9 @@ local function receive_chunk(request, deadline)
   local client = request.client
 
   while true do
-    local remaining = deadline - socket.gettime()
-    if remaining <= 0 then return nil, "timeout" end
+    local now = get_sys_uptime()
+    if not now or now >= deadline then return nil, "timeout" end
+    local remaining = deadline - now
 
     local readable, _, select_error = socket.select({ client }, nil, remaining)
     if not readable or #readable == 0 then
@@ -1945,14 +1943,21 @@ end
 -- When streaming to a file, an empty string signals success without buffering the body.
 ---@return string? body, string? error
 local function receive_body(request, length, file)
-  local deadline = socket.gettime() + (file and BACKUP_TRANSFER_TIMEOUT or 10)
+  local now = get_sys_uptime()
+  if not now then return nil, "timeout" end
+  local deadline = now + (file and BACKUP_TRANSFER_TIMEOUT or 10)
   local chunks = {}
   local received = 0
   local chunk = request.receive_buffer
   request.receive_buffer = ""
   while received < length do
     if #chunk == 0 then
-      local read_deadline = file and math.min(deadline, socket.gettime() + BACKUP_IDLE_TIMEOUT) or deadline
+      local read_deadline = deadline
+      if file then
+        now = get_sys_uptime()
+        if not now then return nil, "timeout" end
+        read_deadline = math.min(deadline, now + BACKUP_IDLE_TIMEOUT)
+      end
       local next_chunk, err = receive_chunk(request, read_deadline)
       if not next_chunk then return nil, err end
       chunk = next_chunk
@@ -2014,15 +2019,22 @@ local function send_backup_archive(client, id, cors)
     local body, status, content_type = json_response({ error = "not_found" }, "404 Not Found")
     return send_http_response(client, body, status, content_type, cors)
   end
-  local deadline = socket.gettime() + BACKUP_TRANSFER_TIMEOUT
+  local now = get_sys_uptime()
+  if not now then
+    file:close()
+    local body, status, content_type = json_response({ error = "System uptime unavailable" }, "503 Service Unavailable")
+    return send_http_response(client, body, status, content_type, cors)
+  end
+  local deadline = now + BACKUP_TRANSFER_TIMEOUT
   client:settimeout(BACKUP_IDLE_TIMEOUT, "b")
   client:settimeout(BACKUP_TRANSFER_TIMEOUT, "t")
   if send_http_response(client, "", "200 OK", "application/x-tar", cors, nil, {
     ["Content-Disposition"] = 'attachment; filename="' .. id .. '"'
   }, length) then
     while length > 0 do
-      local remaining = deadline - socket.gettime()
-      if remaining <= 0 then break end
+      now = get_sys_uptime()
+      if not now or now >= deadline then break end
+      local remaining = deadline - now
       client:settimeout(remaining, "t")
       local chunk = file:read(math.min(65536, length))
       if not chunk or #chunk == 0 or not client:send(chunk) then break end
@@ -2035,9 +2047,14 @@ end
 -- Function for safely processing an individual client connection
 local function handle_client(client)
   -- Keep a slow client from blocking the single-threaded server indefinitely.
+  local now = get_sys_uptime()
+  if not now then
+    local body, status, content_type = json_response({ error = "System uptime unavailable" }, "503 Service Unavailable")
+    return send_http_response(client, body, status, content_type, "")
+  end
   local request = {
     client = client,
-    header_deadline = socket.gettime() + 10,
+    header_deadline = now + 10,
     receive_buffer = ""
   }
   client:settimeout(10)
