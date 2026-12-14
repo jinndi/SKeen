@@ -1,5 +1,35 @@
 # Changelog
 
+## [5.22.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.1...SKeen-v5.22.0) (2026-12-12)
+
+### 🚀 Feat
+
+* **fakeip:** [#267](https://github.com/jinndi/SKeen/issues/267) validate configured ranges and fall back to defaults ([0d6cfcc](https://github.com/jinndi/SKeen/commit/0d6cfcc0fc9aae4849024d7c901c5b9deec22de8))
+  * SKeen now validates the IPv4 and IPv6 FakeIP ranges configured in sing-box and keeps them out of the firewall bypass list so FakeIP traffic can be intercepted. If a range is missing or invalid, SKeen uses the default for that address family: 198.18.0.0/15 for IPv4 or 2001:2::/64 for IPv6.
+* **fakeip:** select FakeIP clients by MAC address ([85eb1ca](https://github.com/jinndi/SKeen/commit/85eb1cafdfc02ddf56556057989cee385c1e943f))
+  * `firewall.intercept.fakeip.clients` now accepts MAC addresses instead of IP addresses or CIDR ranges. This keeps the selection stable when a device’s IP address changes, provided its MAC address stays the same. Upgrade note: replace existing IP or CIDR entries with MAC addresses. If no valid MAC addresses remain, FakeIP interception applies to all clients when enabled.
+* **ipv6:** warn only when no ISP route backs the enabled stack ([2d4ed13](https://github.com/jinndi/SKeen/commit/2d4ed130b7e3fd0aaeec6d23b3487d868596a9a2))
+  *  When IPv6 is enabled, SKeen warns only if a route lookup to a public IPv6 destination fails to find a usable route with a global source address. The missing route no longer prevents IPv6 firewall rules from being applied, and the netfilter hook does not repeat the warning.
+
+
+### 🐛 Fix
+
+* **test:** probe mangle INPUT only on the IPv4 side ([0510188](https://github.com/jinndi/SKeen/commit/051018880fcba6d472dedbd69767044e4e562975))
+* **validation:** accept IPv6 addresses beginning with :: ([80ae7bd](https://github.com/jinndi/SKeen/commit/80ae7bd98bee2efb907c77d5993e3237cdbe029a))
+
+
+### 🛠 Refactor
+
+* **cli:** fold maintenance dispatch into one caller-prefixed case ([95d67fd](https://github.com/jinndi/SKeen/commit/95d67fd5d2c44b25bf58701e3348c2e4ef92505c))
+* hoist stack detection and warning out of table listing ([75efd2e](https://github.com/jinndi/SKeen/commit/75efd2e815daf37d0722b873c68ddb90e2c88b4c))
+* **install:** read the MIPS ABI straight from opkg's arch list ([0f6becc](https://github.com/jinndi/SKeen/commit/0f6becc7fe1c0e8c5d08fd99abb88fea85b0282a))
+
+
+### ⚡ Perf
+
+* replace protocol and hook checks with case ([1754c67](https://github.com/jinndi/SKeen/commit/1754c675cc608405522a596976a10e95d74a4a98))
+* validate the configured list without spawning sed ([3a76d3d](https://github.com/jinndi/SKeen/commit/3a76d3d3b6cbce31d702ead1009039aa4578b744))
+
 ## [5.21.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.0...SKeen-v5.21.1) (2026-12-10)
 
 
