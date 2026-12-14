@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.22.2](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.1...SKeen-v5.22.2) (2026-12-14)
+
+
+### 🛠 Refactor
+
+* reformat server_name awk and drop error stream ([f59259f](https://github.com/jinndi/SKeen/commit/f59259f0370d2ce3dd0a037a9f0608124589738f))
+
+
+### ⚡ Perf
+
+* **config:** cache singbox config validation by sha256 fingerprint ([4de22fc](https://github.com/jinndi/SKeen/commit/4de22fc01d8d82b61c7914601d031e73702329e5))
+* **firewall:** batch chain teardown through one awk pass ([49a17a4](https://github.com/jinndi/SKeen/commit/49a17a4a44b8537794f4b0a13cfae6387aa71ab8))
+
 ## [5.22.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.0...SKeen-v5.22.1) (2026-12-14)
 
 
