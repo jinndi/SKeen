@@ -28,22 +28,22 @@
   --card-hover-base: #232338;
   --surface-inset-base: #191926;
   --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.7);
-  --navbar-surface-opacity: max(var(--dashboard-surface-opacity), 0.5);
-  --tone-opacity: #0e0e16;
-  --tone-navbar-opacity: #070707;
-  --card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
-  --control-card-bg: color-mix(in srgb, color-mix(in srgb, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --navbar-bg: color-mix(in srgb, color-mix(in srgb, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-navbar-opacity)) calc(var(--navbar-surface-opacity) * 100%), transparent);
-  --surface-2: color-mix(in srgb, color-mix(in srgb, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --card-hover: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-inset: color-mix(in srgb, color-mix(in srgb, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --code-bg: color-mix(in srgb, color-mix(in srgb, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --pre-bg: color-mix(in srgb, color-mix(in srgb, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --tone-opacity-base: #050508;
+  --tone-opacity-strength: 100%;
+  --tone-opacity: color-mix(in oklab, var(--tone-opacity-base) var(--tone-opacity-strength), transparent);
+  --card-bg: color-mix(in oklab, color-mix(in oklab, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
+  --control-card-bg: color-mix(in oklab, color-mix(in oklab, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --navbar-bg: color-mix(in oklab, color-mix(in oklab, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 120%), transparent);
+  --surface-2: color-mix(in oklab, color-mix(in oklab, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --card-hover: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --surface-inset: color-mix(in oklab, color-mix(in oklab, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --code-bg: color-mix(in oklab, color-mix(in oklab, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --pre-bg: color-mix(in oklab, color-mix(in oklab, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
   --editor-surface-bg: var(--surface-inset);
   --control-bg: var(--code-bg);
   --tone-opacity-control: #12141d;
-  --control-bg-soft: color-mix(in srgb, color-mix(in srgb, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-glass: var(--navbar-bg);
+  --control-bg-soft: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
+  --surface-glass: var(--surface-inset);
   --blur-glass: 5px;
 
   /* Text & accents */
@@ -51,23 +51,23 @@
   --text-muted: #969ecd;
   --accent-default: #5d8edc;
   --accent-color: var(--accent-default);
-  --accent-fill-base: color-mix(in srgb, var(--accent-color) 70%, #05070c);
+  --accent-fill-base: color-mix(in oklab, var(--accent-color) 70%, #05070c);
   --accent-fill: var(--accent-fill-base);
   --accent-contrast: #fff;
   --success-color: oklch(68% .07 165);
   --danger-color: #f38ba8;
   --warning-color: #f9e2af;
   --info-color: #89dceb;
-  --danger-ink: color-mix(in srgb, var(--danger-color) 55%, var(--text-color));
-  --success-ink: color-mix(in srgb, var(--success-color) 55%, var(--text-color));
+  --danger-ink: color-mix(in oklab, var(--danger-color) 55%, var(--text-color));
+  --success-ink: color-mix(in oklab, var(--success-color) 55%, var(--text-color));
 
   /* Borders, focus ring & overlays */
   --border-color: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.14);
   --border-focus: rgba(52, 69, 97, 0.4);
-  --ring: 0 0 0 3px color-mix(in srgb, var(--accent-color) 34%, transparent);
-  --overlay-bg: rgba(0, 0, 17, 0.3);
-  --scrollbar-thumb: rgba(255, 255, 255, 0.16);
+  --ring: 0 0 0 3px color-mix(in oklab, var(--accent-color) 34%, transparent);
+  --overlay-bg: rgba(0, 0, 17, 0.32);
+  --scrollbar-thumb: rgba(3, 2, 2, 0.16);
   --scrollbar-thumb-hover: rgba(255, 255, 255, 0.3);
 
   /* Code surfaces */
@@ -81,7 +81,7 @@
   --code-color: var(--text-color);
   --syntax-number: #e3a15a;
   --syntax-boolean: #c4a5f7;
-  --syntax-string: color-mix(in srgb, var(--success-color) 85%, var(--text-color));
+  --syntax-string: color-mix(in oklab, var(--success-color) 85%, var(--text-color));
 
   /* Radii */
   --radius-xs: 6px;
@@ -105,11 +105,11 @@
   /* Btn */
   --btn-shadow: none;
   --btn-shadow-hover: none;
-  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #fff);
-  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 88%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 7%, var(--control-bg-soft));
-  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 24%, var(--border-color));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 5%, var(--control-bg-soft));
+  --btn-bg-hover: color-mix(in oklab, var(--accent-fill) 92%, #fff);
+  --btn-bg-active: color-mix(in oklab, var(--accent-fill) 88%, #000);
+  --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 7%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in oklab, var(--accent-color) 24%, var(--border-color));
+  --btn-bg-soft-active: color-mix(in oklab, var(--accent-color) 5%, var(--control-bg-soft));
   --btn-shine: rgb(255 255 255 / 0.12);
 }
 
@@ -121,26 +121,24 @@
   --surface-2-base: #f7f8fa;
   --card-hover-base: #eff1f4;
   --surface-inset-base: #f5f6f8;
-  --surface-glass: color-mix(in srgb, var(--card-bg) 90%, transparent);
-  --tone-opacity: #ffffffc9;
+  --tone-opacity-base: #ffffffec;
   --tone-opacity-control: #fff;
-  --tone-navbar-opacity: #fff;
   --text-color: #1a1d21;
   --text-muted: #3e3f44;
   --accent-default: #1971c2;
   --accent-color: var(--accent-default);
-  --accent-fill-base: color-mix(in srgb, var(--accent-color) 80%, #0b1220);
+  --accent-fill-base: color-mix(in oklab, var(--accent-color) 80%, #0b1220);
   --accent-contrast: #fff;
   --success-color: #2b8a3e;
   --danger-color: #c92a2a;
   --warning-color: #e67700;
   --info-color: #0b7285;
-  --danger-ink: color-mix(in srgb, var(--danger-color) 55%, var(--text-color));
-  --success-ink: color-mix(in srgb, var(--success-color) 55%, var(--text-color));
+  --danger-ink: color-mix(in oklab, var(--danger-color) 55%, var(--text-color));
+  --success-ink: color-mix(in oklab, var(--success-color) 55%, var(--text-color));
   --border-color: rgba(0, 0, 0, 0.12);
   --border-strong: rgba(0, 0, 0, 0.2);
   --border-focus: rgba(183, 189, 199, 0.6);
-  --overlay-bg: rgba(15, 23, 42, 0.32);
+  --overlay-bg: rgba(15, 23, 42, 0.2);
   --scrollbar-thumb: rgba(0, 0, 0, 0.18);
   --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
   --code-bg-base: #fff;
@@ -152,17 +150,17 @@
   --code-color: var(--text-color);
   --syntax-number: #b45309;
   --syntax-boolean: #7c3aed;
-  --syntax-string: color-mix(in srgb, var(--success-color) 85%, var(--text-color));
+  --syntax-string: color-mix(in oklab, var(--success-color) 85%, var(--text-color));
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px -18px rgba(16, 24, 40, 0.28);
   --shadow-raised: 0 2px 6px rgba(16, 24, 40, 0.08), 0 14px 36px -20px rgba(16, 24, 40, 0.3);
   --shadow-overlay: 0 2px 8px rgba(16, 24, 40, 0.1), 0 28px 72px -32px rgba(16, 24, 40, 0.35);
   --btn-shadow: none;
   --btn-shadow-hover: none;
-  --btn-bg-hover: color-mix(in srgb, var(--accent-fill) 92%, #000);
-  --btn-bg-active: color-mix(in srgb, var(--accent-fill) 84%, #000);
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 4%, var(--control-bg-soft));
-  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 20%, var(--border-color));
-  --btn-bg-soft-active: color-mix(in srgb, var(--accent-color) 8%, var(--control-bg-soft));
+  --btn-bg-hover: color-mix(in oklab, var(--accent-fill) 92%, #000);
+  --btn-bg-active: color-mix(in oklab, var(--accent-fill) 84%, #000);
+  --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 4%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in oklab, var(--accent-color) 20%, var(--border-color));
+  --btn-bg-soft-active: color-mix(in oklab, var(--accent-color) 8%, var(--control-bg-soft));
   --btn-shine: rgb(255 255 255 / 0.24);
 }
 
@@ -266,7 +264,7 @@ body {
   width: var(--tab-indicator-width, 0px);
   transform: translateX(var(--tab-indicator-x, 0px));
   border-radius: var(--radius-md);
-  background-color: color-mix(in srgb, var(--accent-fill) calc(80% + var(--dashboard-surface-opacity) * 20%), transparent);
+  background-color: color-mix(in oklab, var(--accent-fill) calc(80% + var(--dashboard-surface-opacity) * 20%), transparent);
   box-shadow: var(--btn-shadow);
   pointer-events: none;
 }
@@ -396,8 +394,8 @@ button.secondary {
 }
 
 [data-theme="light"] button.secondary:not(:where(.icon-btn, .icon-btn-sm)) {
-  --btn-bg-soft-hover: color-mix(in srgb, var(--accent-color) 10%, var(--control-bg-soft));
-  --btn-border-soft-hover: color-mix(in srgb, var(--accent-color) 35%, var(--border-color));
+  --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 10%, var(--control-bg-soft));
+  --btn-border-soft-hover: color-mix(in oklab, var(--accent-color) 35%, var(--border-color));
 }
 
 button.secondary:hover:not(:disabled) {
@@ -410,33 +408,33 @@ button.secondary:active:not(:disabled) {
 }
 
 button.danger {
-  background-color: color-mix(in srgb, var(--danger-color) 8%, var(--control-bg-soft));
+  background-color: color-mix(in oklab, var(--danger-color) 8%, var(--control-bg-soft));
   color: var(--danger-ink);
-  border: 1px solid color-mix(in srgb, var(--danger-color) 16%, var(--border-color));
+  border: 1px solid color-mix(in oklab, var(--danger-color) 16%, var(--border-color));
 }
 
 button.danger:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--danger-color) 12%, var(--control-bg-soft));
-  border-color: color-mix(in srgb, var(--danger-color) 42%, var(--border-color));
+  background-color: color-mix(in oklab, var(--danger-color) 12%, var(--control-bg-soft));
+  border-color: color-mix(in oklab, var(--danger-color) 42%, var(--border-color));
 }
 
 button.danger:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--danger-color) 32%, transparent);
+  background-color: color-mix(in oklab, var(--danger-color) 32%, transparent);
 }
 
 button.success-btn {
-  background-color: color-mix(in srgb, var(--success-color) 8%, var(--control-bg-soft));
+  background-color: color-mix(in oklab, var(--success-color) 8%, var(--control-bg-soft));
   color: var(--success-ink);
-  border: 1px solid color-mix(in srgb, var(--success-color) 16%, var(--border-color));
+  border: 1px solid color-mix(in oklab, var(--success-color) 16%, var(--border-color));
 }
 
 button.success-btn:hover:not(:disabled) {
-  background-color: color-mix(in srgb, var(--success-color) 12%, var(--control-bg-soft));
-  border-color: color-mix(in srgb, var(--success-color) 42%, var(--border-color));
+  background-color: color-mix(in oklab, var(--success-color) 12%, var(--control-bg-soft));
+  border-color: color-mix(in oklab, var(--success-color) 42%, var(--border-color));
 }
 
 button.success-btn:active:not(:disabled) {
-  background-color: color-mix(in srgb, var(--success-color) 32%, transparent);
+  background-color: color-mix(in oklab, var(--success-color) 32%, transparent);
 }
 
 .icon-btn,
@@ -514,7 +512,7 @@ button.success-btn:active:not(:disabled) {
 }
 
 .icon-btn-sm.danger {
-  background-color: color-mix(in srgb, var(--danger-color) 10%, transparent);
+  background-color: color-mix(in oklab, var(--danger-color) 10%, transparent);
   color: var(--danger-ink);
 }
 
@@ -523,7 +521,7 @@ button.success-btn:active:not(:disabled) {
 }
 
 .icon-btn-sm.danger:hover {
-  background-color: color-mix(in srgb, var(--danger-color) 20%, transparent);
+  background-color: color-mix(in oklab, var(--danger-color) 20%, transparent);
 }
 
 .fullscreen-icon-btn {
@@ -674,8 +672,8 @@ input[type="password"]:focus {
 input.invalid-input,
 select.invalid-input {
   border-color: var(--danger-color) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger-color) 30%, transparent) !important;
-  background-color: color-mix(in srgb, var(--danger-color) 6%, transparent) !important;
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--danger-color) 30%, transparent) !important;
+  background-color: color-mix(in oklab, var(--danger-color) 6%, transparent) !important;
 }
 
 select.conn-select {
@@ -930,7 +928,7 @@ h2::before {
 
 .status-dot.active {
   background-color: var(--success-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--success-color) 22%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--success-color) 22%, transparent);
 }
 
 .status-dot.inactive {
@@ -1023,8 +1021,8 @@ label {
   visibility: hidden;
   z-index: 25;
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
   border: 1px solid var(--border-color);
   pointer-events: none;
   width: max-content;
@@ -1043,15 +1041,15 @@ label {
 }
 
 .status.success {
-  background-color: color-mix(in srgb, var(--surface-glass) 90%, var(--card-bg));
+  background-color: color-mix(in oklab, var(--surface-glass) 90%, var(--card-bg));
   color: var(--success-ink);
-  border-color: color-mix(in srgb, var(--success-color) 45%, var(--border-color));
+  border-color: color-mix(in oklab, var(--success-color) 45%, var(--border-color));
 }
 
 .status.error {
-  background-color: color-mix(in srgb, var(--surface-glass) 90%, var(--card-bg));
+  background-color: color-mix(in oklab, var(--surface-glass) 90%, var(--card-bg));
   color: var(--danger-ink);
-  border-color: color-mix(in srgb, var(--danger-color) 45%, var(--border-color));
+  border-color: color-mix(in oklab, var(--danger-color) 45%, var(--border-color));
 }
 
 .status-icon {
@@ -1476,10 +1474,10 @@ label {
   width: 100%;
   height: 100%;
   background-color: var(--overlay-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: background-color 350ms ease, backdrop-filter 350ms ease;
-  -webkit-transition: background-color 350ms ease, -webkit-backdrop-filter 350ms ease;
+  backdrop-filter: blur(var(--blur-glass));
+  -webkit-backdrop-filter: blur(var(--blur-glass));
+  transition: background-color 150ms ease, backdrop-filter 150ms ease;
+  -webkit-transition: background-color 150ms ease, -webkit-backdrop-filter 150ms ease;
   justify-content: center;
   align-items: center;
   z-index: 1000;
@@ -1505,8 +1503,9 @@ label {
   gap: 10px;
   max-height: 90vh;
   overflow: hidden;
-  backdrop-filter: blur(max(8px, var(--dashboard-background-blur, 0px)));
-  -webkit-backdrop-filter: blur(max(8px, var(--dashboard-background-blur, 0px)));
+  background: var(--control-card-bg);
+  backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
+  -webkit-backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
   box-shadow: var(--shadow-overlay);
 }
 
@@ -2185,7 +2184,7 @@ label {
 .code-editor-wrapper *::selection,
 .output-wrapper::selection,
 .output-wrapper *::selection {
-  background-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
+  background-color: color-mix(in oklab, var(--accent-color) 30%, transparent);
   color: var(--text-color);
   -webkit-text-fill-color: var(--text-color);
 }
@@ -2195,7 +2194,7 @@ label {
 .code-editor-wrapper *::-moz-selection,
 .output-wrapper::-moz-selection,
 .output-wrapper *::-moz-selection {
-  background-color: color-mix(in srgb, var(--accent-color) 30%, transparent);
+  background-color: color-mix(in oklab, var(--accent-color) 30%, transparent);
   color: var(--text-color);
 }
 
@@ -3182,7 +3181,7 @@ select.sk-select-source {
 
 .sk-select-trigger:hover {
   border-color: var(--border-focus);
-  background: color-mix(in srgb, var(--accent-color) 6%, var(--control-bg));
+  background: color-mix(in oklab, var(--accent-color) 6%, var(--control-bg));
   opacity: 1;
   transform: none;
 }
@@ -3261,7 +3260,7 @@ select.sk-select-source {
 }
 
 [data-theme="light"] .sk-select-option {
-  --btn-shine: color-mix(in srgb, var(--accent-color) 20%, transparent);
+  --btn-shine: color-mix(in oklab, var(--accent-color) 20%, transparent);
 }
 
 .sk-select-option {
@@ -3423,7 +3422,7 @@ input[type="checkbox"].sk-checkbox::after {
   left: 2px;
   width: 16px;
   height: 16px;
-  background-color: color-mix(in srgb, var(--text-color) 42%, transparent);
+  background-color: color-mix(in oklab, var(--text-color) 42%, transparent);
   border-radius: var(--radius-full);
   transition: transform var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
 }
@@ -3492,7 +3491,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
 .theme-picker-trigger:hover {
   border-color: var(--border-focus);
-  background-color: color-mix(in srgb, var(--accent-color) 6%, var(--control-bg));
+  background-color: color-mix(in oklab, var(--accent-color) 6%, var(--control-bg));
   opacity: 1;
   transform: initial;
 }
@@ -3512,7 +3511,7 @@ input[type="checkbox"].sk-checkbox:disabled {
   border-radius: var(--radius-full);
   flex-shrink: 0;
   display: inline-block;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-color) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--text-color) 22%, transparent);
 }
 
 .theme-color-dot.dot-default {
@@ -7554,7 +7553,9 @@ const MAX_LOCAL_BACKGROUND_BYTES = 6 * 1024 * 1024;
 
 function setBackgroundOpacity(value, persist = true) {
   const transparency = Math.max(0, Math.min(90, Number(value) || 0));
-  document.documentElement.style.setProperty('--dashboard-surface-opacity', String(1 - transparency / 100));
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--dashboard-surface-opacity', String(1 - transparency / 100));
+  rootStyle.setProperty('--tone-opacity-strength', `${100 - Math.floor(transparency / 4)}%`);
   const input = $('backgroundOpacityInput');
   if (input) {
     if (input.value !== String(transparency)) input.value = String(transparency);
@@ -7856,8 +7857,8 @@ function tokenChannels(token) {
   const painted = getComputedStyle(probe).backgroundColor;
   probe.remove();
 
-  const srgb = painted.match(/^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
-  if (srgb) return [+srgb[1] * 255, +srgb[2] * 255, +srgb[3] * 255];
+  const oklab = painted.match(/^color\(oklab\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)/);
+  if (oklab) return [+oklab[1] * 255, +oklab[2] * 255, +oklab[3] * 255];
 
   const nums = painted.match(/[\d.]+/g);
   if (!nums || nums.length < 3) return null;
@@ -7895,9 +7896,9 @@ function applyAccentInk() {
   const ink = wantsDarkInk ? ACCENT_INK_DARK : ACCENT_INK_LIGHT;
   const away = wantsDarkInk ? '#ffffff' : '#000000';
 
-  const state = share => `color-mix(in srgb, var(--accent-fill) ${share}%, ${away})`;
+  const state = share => `color-mix(in oklab, var(--accent-fill) ${share}%, ${away})`;
   if (weight < 100) {
-    root.style.setProperty('--accent-fill', `color-mix(in srgb, var(--accent-fill-base) ${weight}%, #000000)`);
+    root.style.setProperty('--accent-fill', `color-mix(in oklab, var(--accent-fill-base) ${weight}%, #000000)`);
   } else {
     root.style.removeProperty('--accent-fill');
   }
