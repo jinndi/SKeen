@@ -4433,7 +4433,9 @@ run_api() {
 }
 
 get_domain_by_port() {
-  awk -v p="$1" '/server_name/ {d=$2; sub(/;$/, "", d)} /127\.0\.0\.1:/ && index($0, ":" p "\"") {print d; exit}' /tmp/nginx/nginx.conf
+  awk -v p="$1" '/server_name/ { d=$2; sub(/;$/, "", d) }
+    /127\.0\.0\.1:/ && index($0, ":" p "\"") { print d; exit }
+  ' /tmp/nginx/nginx.conf 2>/dev/null
 }
 
 get_api_links() {
