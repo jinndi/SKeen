@@ -32,7 +32,7 @@ readonly CURL_RESOLVE_FIX="--resolve release-assets.githubusercontent.com:443:18
 readonly REPO_REFS_BASE_URL="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 
 readonly SKEEN_NAME="SKeen"
-readonly SKEEN_VERSION="5.22.0"
+readonly SKEEN_VERSION="5.22.1"
 readonly SKEEN_PROC="skeen"
 readonly SKEEN_SCRIPT="${ENTWARE_DIR}/bin/${SKEEN_PROC}"
 readonly SKEEN_RUN_SCRIPT="${RUN_DIR}/${SKEEN_PROC}.sh"
@@ -1835,12 +1835,13 @@ add_skeen_rules() {
     fi
 
     # shellcheck disable=SC2153
-    local fakeip_opt=""
+    local fakeip_range="" fakeip_opt=""
     case "$IP_VERSION" in
-      4) fakeip_opt="! -d $SKEEN_FAKEIP_RANGE4" ;;
-      6) fakeip_opt="! -d $SKEEN_FAKEIP_RANGE6" ;;
+      4) fakeip_range="${SKEEN_FAKEIP_RANGE4:-}" ;;
+      6) fakeip_range="${SKEEN_FAKEIP_RANGE6:-}" ;;
     esac
 
+    if [ -n "$fakeip_range" ]; then fakeip_opt="! -d $fakeip_range"; fi
     # shellcheck disable=SC2086
     add_rule "$iptables" "$table" "$chain" \
       $fakeip_opt -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst -j ACCEPT
