@@ -963,6 +963,10 @@
     "en": "{SINGBOX_NAME} configuration is valid",
     "ru": "Конфигурация {SINGBOX_NAME} корректна"
   },
+  "SINGBOX_CONFIG_UNCHANGED_CHECK_SKIPPED": {
+    "en": "{SINGBOX_NAME} configuration unchanged",
+    "ru": "Конфигурация {SINGBOX_NAME} без изменений"
+  },
   "SINGBOX_NAME_CORE_HAS_BEEN_SUCCESSFULLY": {
     "en": "{SINGBOX_NAME} core has been successfully updated",
     "ru": "Ядро {SINGBOX_NAME} успешно обновлено"

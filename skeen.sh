@@ -615,23 +615,40 @@ download_release_asset() {
     "https://github.com/$repo/releases/download/$tag/$asset"
 }
 
+singbox_binary_metadata() {
+  local metadata
+  metadata=$(LC_ALL=C stat -L "$SINGBOX_BIN" 2>/dev/null) || return 1
+  printf '%s\n' "$metadata" | awk '
+    /^ *Size:/ { size = $2 }
+    /^ *Device:/ {
+      device = $2
+      for (i = 3; i < NF; i++) if ($i == "Inode:") inode = $(i + 1)
+    }
+    /^ *Modify:/ { sub(/^[^:]*:[[:space:]]*/, ""); mtime = $0 }
+    /^ *Change:/ { sub(/^[^:]*:[[:space:]]*/, ""); ctime = $0 }
+    END {
+      if (size !~ /^[0-9]+$/ || inode !~ /^[0-9]+$/ || device == "" || mtime == "" || ctime == "") exit 1
+      printf "%s|%s|%s:%s:%s\n", size, mtime, device, inode, ctime
+    }'
+}
+
 get_current_version() {
   local proc="${1:-}"
 
   case "$proc" in
   "sing")
     if [ -f "$SINGBOX_BIN" ]; then
-      local c_path="" c_size="" c_mtime="" c_inode="" c_hash="" c_ver=""
+      local c_path="" c_size="" c_mtime="" c_identity="" c_hash="" c_ver=""
       local file_metadata hash_output binary_hash ver raw_output
 
       if [ -f "$SINGBOX_RUN_VERSION" ]; then
-        IFS='|' read -r c_path c_size c_mtime c_inode c_hash c_ver < "$SINGBOX_RUN_VERSION" 2>/dev/null
+        IFS='|' read -r c_path c_size c_mtime c_identity c_hash c_ver < "$SINGBOX_RUN_VERSION" 2>/dev/null
       fi
 
-      file_metadata="$(stat -L -t "$SINGBOX_BIN" 2>/dev/null | awk 'NF >= 15 { print $(NF - 13) "|" $(NF - 2) "|" $(NF - 7) }')"
+      file_metadata="$(singbox_binary_metadata)" || file_metadata=""
 
       if [ -n "$file_metadata" ] && [ "$c_path" = "$SINGBOX_BIN" ] &&
-        [ "$c_size|$c_mtime|$c_inode" = "$file_metadata" ]; then
+        [ "$c_size|$c_mtime|$c_identity" = "$file_metadata" ]; then
         echo "$c_ver"
         return 0
       fi
@@ -2822,18 +2839,14 @@ start() {
     echoerr "$no_sb_found_msg"; press_any_key_to_menu 1
   elif is_running; then
     echook "--SINGBOX_NAME_ALREADY_STARTED--"; return 0
-  fi
-
-  if [ "$on_restart" != "1" ]; then
-    if ! check_config; then [ "$CALLER" != "init" ] && press_any_key_to_menu 1; fi
+  elif [ "${on_restart:-}" != "1" ]; then
+    ! check_config && press_any_key_to_menu 1
     echo "$DELIMETER"
   fi
 
   apply_sysctl_network_tuning
 
-  prepare_firewall
-
-  if [ "$SKEEN_FIREWALL_MODE" != "none" ] && [ "$CALLER" != "init" ]; then
+  if prepare_firewall && [ "$SKEEN_FIREWALL_MODE" != "none" ]; then
     echo "$DELIMETER" && apply_firewall
   fi
 
@@ -4321,11 +4334,43 @@ check_skeen_config() {
 
 check_singbox_config() {
   if get_singbox_config && [ -f "$SINGBOX_BIN" ]; then
+    local config_cache="${RUN_DIR}/singbox-check.sha256" config_hash cached_hash config_tmp
+
+    config_check_hash() {
+      local mode="${1:-}" path="${2:-}" file hashes binary fingerprint
+      binary=$(singbox_binary_metadata) || return 1
+      if [ "$mode" = "-C" ]; then
+        set --
+        for file in "$path"/*.json "$path"/.*.json "$path"/.json; do
+          [ -e "$file" ] || [ -L "$file" ] || continue
+          [ -f "$file" ] || return 1
+          set -- "$@" "$file"
+        done
+        [ "$#" -gt 0 ] || return 1
+      else
+        set -- "$path"
+      fi
+      hashes=$(sha256sum "$@" 2>/dev/null) || return 1
+      fingerprint=$(printf '%s\n' "$mode" "$path" "$SINGBOX_BIN" "$binary" "$hashes" | sha256sum) || return 1
+      printf '%s\n' "${fingerprint%% *}"
+    }
+
+    if [ -n "$SINGBOX_CONFIG_DIR" ]; then set -- -C "$SINGBOX_CONFIG_DIR"; else set -- -c "$SINGBOX_CONFIG"; fi
+    config_hash=$(config_check_hash "$@") || config_hash=""
+
+    if [ -n "$config_hash" ] && [ -f "$config_cache" ] &&
+      IFS= read -r cached_hash < "$config_cache" && [ "$config_hash" = "$cached_hash" ]; then
+      echook "--SINGBOX_CONFIG_UNCHANGED_CHECK_SKIPPED--"; return 0
+    fi
+
     echomsg "--CHECKING_SINGBOX_NAME_CONFIGURATION--"
-    local config="-c $SINGBOX_CONFIG"
-    [ -n "$SINGBOX_CONFIG_DIR" ] && config="-C $SINGBOX_CONFIG_DIR"
-    # shellcheck disable=SC2086
-    if $SINGBOX_BIN check $config; then
+    if "$SINGBOX_BIN" check "$@"; then
+      if [ -n "$config_hash" ] && [ "$config_hash" = "$(config_check_hash "$@")" ] && create_run_dir &&
+        config_tmp=$(mktemp "$RUN_DIR/.singbox-check.XXXXXX"); then
+        if ! { printf '%s\n' "$config_hash" > "$config_tmp" && mv -f "$config_tmp" "$config_cache"; }; then
+          rm -f "$config_tmp"
+        fi
+      fi
       echook "--SINGBOX_NAME_CONFIGURATION_IS_VALID--"
     else
       local err_msg="--SINGBOX_NAME_CONFIGURATION_IS_INVALID--"
