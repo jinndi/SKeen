@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.22.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.0...SKeen-v5.22.1) (2026-12-14)
+
+
+### 🐛 Fix
+
+* skip fakeip exclusion when range is unset, closes [#269](https://github.com/jinndi/SKeen/issues/269), [#270](https://github.com/jinndi/SKeen/issues/270) ([3fe38f2](https://github.com/jinndi/SKeen/commit/3fe38f28128bf1e1f94396d177f914babde64289))
+
 ## [5.22.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.21.1...SKeen-v5.22.0) (2026-12-12)
 
 ### 🚀 Feat
