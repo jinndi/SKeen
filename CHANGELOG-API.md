@@ -2,6 +2,15 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.12.0](https://github.com/jinndi/SKeen/compare/f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92...6009a1ff33a559bd822e7456f600fd475e3788b9) (2026-12-14)
+
+* **api:** Bump API version to v1.12.0 ([6009a1f](https://github.com/jinndi/SKeen/commit/6009a1ff33a559bd822e7456f600fd475e3788b9))
+* **dashboard:** consolidate tone opacity vars and mix surfaces in oklab ([c29d348](https://github.com/jinndi/SKeen/commit/c29d34881613b4b7c7ba6f3e1e3dc98f295a1272))
+* **dashboard:** render an inline spinner while a command executes ([ff67611](https://github.com/jinndi/SKeen/commit/ff6761149b7f800d4678cf267d82bbcc10afdfb8))
+* **api:** refactor network interface and caching functions to accept time parameter ([8073630](https://github.com/jinndi/SKeen/commit/80736306c9fd2bfd524248cfb0a626f465bca356))
+* **api:** log daemon lifecycle and unexpected request errors ([4a0caa2](https://github.com/jinndi/SKeen/commit/4a0caa27da3f76f9bd9eaa7b5634e6dee827c3b4))
+* **api:** stream backup transfers through ltn12 pumps ([306bdd8](https://github.com/jinndi/SKeen/commit/306bdd82495b7e4aec6bc29b8daa38b31c875069))
+* **api:** use monotonic clock for timeouts and bind-time port checks ([aac1b8c](https://github.com/jinndi/SKeen/commit/aac1b8cfb906c6be55cafae59c99b5d86fd1563a))
 
 ## [1.11.1](https://github.com/jinndi/SKeen/compare/2d8162da1d42ba5309ecfcaef7d753b70f622abe...f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92) (2026-12-13)
 
