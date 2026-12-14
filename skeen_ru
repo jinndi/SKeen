@@ -15,7 +15,7 @@ readonly dk="$ao/lib/modules"
 readonly ef="--resolve release-assets.githubusercontent.com:443:185.199.108.133"
 readonly dr="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 readonly aa="SKeen"
-readonly cn="5.22.0"
+readonly cn="5.22.1"
 readonly at="skeen"
 readonly ae="$ao/bin/$at"
 readonly ah="$ck/$at.sh"
@@ -1580,11 +1580,12 @@ AE "$iptables" "$table" "$ag" \
 -p "$proto" -m set --match-set "$ba" dst -j ACCEPT
 done
 fi
-local fakeip_opt=""
+local fakeip_range="" fakeip_opt=""
 case "$IP_VERSION" in
-4)fakeip_opt="! -d $SKEEN_FAKEIP_RANGE4";;
-6)fakeip_opt="! -d $SKEEN_FAKEIP_RANGE6"
+4)fakeip_range="${SKEEN_FAKEIP_RANGE4:-}";;
+6)fakeip_range="${SKEEN_FAKEIP_RANGE6:-}"
 esac
+if [ -n "$fakeip_range" ];then fakeip_opt="! -d $fakeip_range";fi
 AE "$iptables" "$table" "$ag" \
 $fakeip_opt -m set --match-set "$bl$IP_VERSION" dst -j ACCEPT
 ;;
