@@ -1959,9 +1959,6 @@ goto_chain_rules() {
   local base="-m conntrack ! --ctstate INVALID -g $target_chain"
   local r1="$base" r2=""
 
-  # shellcheck disable=SC2086
-  $iptables -w -t "$table" -S "$target_chain" >/dev/null 2>&1 || return 0
-
   case "$chain" in
     PREROUTING)
       if [ -n "$SKEEN_MARK_POLICY" ]; then
@@ -2573,9 +2570,15 @@ apply_firewall() {
     if set_tun_rules; then log_firewall_update iptables "$hook_table"; fi
   fi
 
-  # Exclude modes && tables
-  case "$SKEEN_FIREWALL_MODE" in tun|dns|none) return 0 ;; esac
-  check_hook_table "nat|mangle" "$hook_table" || return 0
+  case "$SKEEN_FIREWALL_MODE" in
+    hybrid) tables="$TABLE_TPROXY $TABLE_REDIRECT" ;;
+    tproxy) tables="$TABLE_TPROXY" ;;
+    redirect) tables="$TABLE_REDIRECT" ;;
+    *) return 0 ;;
+  esac
+  if [ -n "$hook_table" ]; then
+    case " $tables " in *" $hook_table "*) tables="$hook_table" ;; *) return 0 ;; esac
+  fi
 
   # Redirect, Tproxy and Hybrid modes
   for iptables in $SKEEN_IPTABLES_LIST; do
@@ -2598,15 +2601,7 @@ apply_firewall() {
       done
     fi
 
-    case "$SKEEN_FIREWALL_MODE" in
-      hybrid) tables="$TABLE_TPROXY $TABLE_REDIRECT" ;;
-      tproxy) tables="$TABLE_TPROXY" ;;
-      redirect) tables="$TABLE_REDIRECT" ;;
-      *) tables="" ;;
-    esac
-
     for table in $tables; do
-      check_hook_table "$table" "$hook_table" || continue
       check_and_create_chain "$iptables" "$table" "$CHAIN_PREROUTING" || continue
       protocols="$(get_protocols "$table")"
       set_chain_rules "$iptables" "$table" "$CHAIN_PREROUTING" "$protocols"
@@ -2634,49 +2629,52 @@ clean_firewall() {
   echo "$DELIMETER"
   echomsg "--CLEANING_FIREWALL_RULES--"
 
-  clean_chain() {
-    local iptables="${1:-}"
-    local table="${2:-}"
-    local chain="${3:-}"
-    local parent="${4:-}"
-
-    if ! chain_exists "$iptables" "$table" "$chain"; then
-      return 0
-    fi
-
-    $iptables -w -t "$table" -S "$parent" 2>/dev/null |
-      grep -w "$chain" | sed "s/^-A/$iptables -w -t $table -D/" | sh 2>/dev/null
-
-    $iptables -w -t "$table" -F "$chain" 2>/dev/null
-    $iptables -w -t "$table" -X "$chain" 2>/dev/null
+  clean_table() {
+    local ipt="$1" table="$2"
+    "$ipt" -w -t "$table" -S 2>/dev/null | awk \
+      -v t="$table" -v pre="$CHAIN_PREROUTING" -v div="$CHAIN_DIVERT" \
+      -v out="$CHAIN_OUTPUT" -v dnsout="$CHAIN_DNS_OUT" -v tun="$CHAIN_TUN" \
+      -v dns="$CHAIN_DNS" '
+      BEGIN {
+        if (t == "filter") {
+          parent[tun, "INPUT"] = parent[tun, "OUTPUT"] = managed[tun] = 1
+        } else {
+          parent[pre, "PREROUTING"] = parent[div, "PREROUTING"] = managed[pre] = managed[div] = 1
+          parent[out, "OUTPUT"] = parent[dnsout, "OUTPUT"] = managed[out] = managed[dnsout] = 1
+          if (t == "nat") tags[dns] = "skeen_dns"
+          if (t == "mangle") tags["INPUT"] = "skeen_keendns"
+        }
+      }
+      $1 == "-N" && ($2 in managed) { chains[++n] = $2 }
+      $1 == "-A" && NF >= 4 {
+        if (($(NF-1) == "-j" || $(NF-1) == "-g") && (($NF, $2) in parent)) {
+          $1 = "-D"; print; next
+        }
+        if (!($2 in tags)) next
+        tag = tags[$2]
+        for (i = 3; i < NF; i++) {
+          if ($i == "--comment" && ($(i+1) == tag || $(i+1) == "\"" tag "\"")) {
+            $1 = "-D"; $(i+1) = tag; print; break
+          }
+        }
+      }
+      END {
+        for (i = 1; i <= n; i++) print "-F", chains[i]
+        for (i = 1; i <= n; i++) print "-X", chains[i]
+      }' | (
+      # Only split the generated arguments; never evaluate rules as shell code.
+      set -f
+      while read -r action chain args; do
+        # shellcheck disable=SC2086
+        "$ipt" -w -t "$table" "$action" "$chain" $args 2>/dev/null
+      done
+    )
   }
 
-  # 1. tun rules
-  for ch in INPUT OUTPUT; do
-    clean_chain "iptables" "filter" "$CHAIN_TUN" "$ch"
-  done
-
+  clean_table iptables filter
   for ipt_cmd in iptables ip6tables; do
-    # 2. DNS redirect
-    $ipt_cmd -w -t nat -S $CHAIN_DNS 2>/dev/null | \
-    sed -n "s/^-A /${ipt_cmd} -w -t nat -D /p" | grep "skeen_dns" | sh 2>/dev/null
-
-    # 3. KeenDNS accept
-    $ipt_cmd -w -t mangle -S INPUT 2>/dev/null | \
-    sed -n "s/^-A /${ipt_cmd} -w -t mangle -D /p" | grep "skeen_keendns" | sh 2>/dev/null
-
-    # 4. skeen PREROUTING & skeen_mask OUTPUT
-    for table in nat mangle; do
-      # PREROUTING chains
-      for ch in "$CHAIN_PREROUTING" "$CHAIN_DIVERT"; do
-        clean_chain "$ipt_cmd" "$table" "$ch" PREROUTING
-      done
-
-      # OUTPUT chains
-      for ch in "$CHAIN_OUTPUT" "$CHAIN_DNS_OUT"; do
-        clean_chain "$ipt_cmd" "$table" "$ch" OUTPUT
-      done
-    done
+    clean_table "$ipt_cmd" nat
+    clean_table "$ipt_cmd" mangle
   done
 
   # 5. routing cleanup
