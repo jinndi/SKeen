@@ -112,6 +112,9 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
     "proxy_router": 1, // If set to 1, all router services will be proxied.
                        // Available in redirect, tproxy, and hybrid modes;
                        // subnet exclusions, as well as port bypass and interception rules, are respected.
+    "trace": 0,        // When set to 1, enables verbose output of executed commands
+                       // and step timings for diagnostics and bottleneck analysis.
+                       // Recommended to keep disabled during normal operation. (SKeen v5.23.0+)
   },
   "update": {          /// Update settings (skeen update)
     "singbox": {       // Sing-box updates (does not work with singbox.external.enabled=1)
