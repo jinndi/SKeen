@@ -2,66 +2,67 @@
 PATH="/opt/sbin:/opt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 ACTION="${1:-}"
 CALLER="${2:-}"
+TRACE_MODE=""
 [ -z "$CALLER" ]&&CALLER="cli"
 [ -z "$ACTION" ]&&CALLER="menu"
-readonly gx="lua luasocket skeen-api iptables ip-full ipset net-tools conntrack curl tar jsonfilter logger flock"
+readonly gw="lua luasocket skeen-api iptables ip-full ipset conntrack curl tar jsonfilter logger flock"
 readonly an="/opt"
 readonly WORK_DIR="$an/etc/skeen"
-readonly hh="$an/tmp"
-readonly bw="/tmp/.skeen"
-readonly gk="$an/etc/ndm/netfilter.d"
-readonly gg="/lib/modules"
-readonly dg="$an/lib/modules"
+readonly hg="$an/tmp"
+readonly bl="/tmp/.skeen"
+readonly gl="$an/etc/ndm/netfilter.d"
+readonly gi="/lib/modules"
+readonly de="$an/lib/modules"
 readonly ec="--resolve release-assets.githubusercontent.com:443:185.199.108.133"
-readonly dn="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
+readonly dl="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 readonly aa="SKeen"
-readonly ck="5.22.2"
-readonly as="skeen"
-readonly ae="$an/bin/$as"
-readonly ag="$bw/$as.sh"
-readonly dy="https://github.com/jinndi/SKeen/releases/latest"
-readonly am="$WORK_DIR/$as.json"
-readonly ao="$bw/$as.json"
+readonly ci="5.23.0"
+readonly aq="skeen"
+readonly ad="$an/bin/$aq"
+readonly af="$bl/$aq.sh"
+readonly dx="https://github.com/jinndi/SKeen/releases/latest"
+readonly am="$WORK_DIR/$aq.json"
+readonly ao="$bl/$aq.json"
 readonly ak="$an/etc/init.d/S99SKeen"
-readonly cj="$dy/download/skeen_ru"
-readonly ey="https://github.com/jinndi/SKeen/blob/main/docs/CONFIGURATION-RU.md"
-readonly ci="skeen-api"
-readonly ab="$an/bin/$ci"
+readonly ch="$dx/download/skeen_ru"
+readonly ev="https://github.com/jinndi/SKeen/blob/main/docs/CONFIGURATION-RU.md"
+readonly cg="skeen-api"
+readonly ab="$an/bin/$cg"
 readonly h="Sing-box"
 readonly ac="/tmp/run/skeen.pid"
-readonly ai="$bw/version"
+readonly ah="$bl/version"
 readonly aj="$an/bin/skeen-box"
-readonly di="$WORK_DIR/config.json"
-readonly eh="$WORK_DIR/config"
-readonly dq="$WORK_DIR/.config_merged.json"
-readonly ca="$WORK_DIR/config_ext.json"
-readonly dj="$WORK_DIR/config_ext"
-readonly ct="$WORK_DIR/.config_merged_ext.json"
-readonly gy="SagerNet/sing-box"
-readonly ez="jinndi/skeen-box"
-readonly ch="podkop-net/podkop-engine"
-readonly fm="Leadaxe/sing-box-lx"
-readonly ah="$gk/${as}_firewall.sh"
-readonly bk="/tmp/${as}_wait_route"
-readonly bj="skeen_exclude_net"
-readonly az="skeen_exclude_port"
-readonly ep="198.18.0.0/15"
-readonly er="2001:2::/64"
-readonly af="skeen_fakeip_net"
+readonly dg="$WORK_DIR/config.json"
+readonly eg="$WORK_DIR/config"
+readonly dp="$WORK_DIR/.config_merged.json"
+readonly by="$WORK_DIR/config_ext.json"
+readonly di="$WORK_DIR/config_ext"
+readonly cr="$WORK_DIR/.config_merged_ext.json"
+readonly gx="SagerNet/sing-box"
+readonly ew="jinndi/skeen-box"
+readonly ce="podkop-net/podkop-engine"
+readonly fh="Leadaxe/sing-box-lx"
+readonly ag="$gl/${aq}_firewall.sh"
+readonly bm="/tmp/${aq}_wait_route"
+readonly bk="skeen_exclude_net"
+readonly ay="skeen_exclude_port"
+readonly eo="198.18.0.0/15"
+readonly ep="2001:2::/64"
+readonly ae="skeen_fakeip_net"
 readonly au="$WORK_DIR/pure_cidr.list"
 readonly ap="skeen_fakeip_mac"
-readonly aq="skeen"
+readonly ai="skeen"
 readonly ar="skeen_mask"
-readonly bt="skeen_divert"
-readonly bc="skeen_tun"
-readonly dx="_NDM_HOTSPOT_DNSREDIR"
-readonly bv="skeen_dns_out"
-readonly bp="nat"
-readonly cz="mangle"
+readonly bg="skeen_divert"
+readonly bb="skeen_tun"
+readonly dw="_NDM_HOTSPOT_DNSREDIR"
+readonly bi="skeen_dns_out"
+readonly bq="nat"
+readonly cy="mangle"
 readonly av="0x12"
-readonly cu="12"
-readonly ds=53
-readonly gl="0.0.0.0/8
+readonly ct="12"
+readonly dr=53
+readonly gm="0.0.0.0/8
 10.0.0.0/8
 100.64.0.0/10
 127.0.0.0/8
@@ -81,7 +82,7 @@ readonly gl="0.0.0.0/8
 255.255.255.255/32
 78.47.125.180/32
 "
-readonly gm="::/128
+readonly gn="::/128
 ::1/128
 ::/96
 ::ffff:0:0/96
@@ -100,53 +101,75 @@ fc00::/7
 fe80::/10
 ff00::/8
 "
-readonly ft="$an/var/lib/skeen"
-readonly bi="$ft/updates"
-readonly BACKUP_DIR="$ft/backups"
-readonly eg=5
+readonly fq="$an/var/lib/skeen"
+readonly bj="$fq/updates"
+readonly BACKUP_DIR="$fq/backups"
+readonly ef=5
 readonly at="------------------------------------------------"
-CN(){
+CS(){
 [ "${FORCE_COLOR:-0}" = "1" ]||[ -t 1 ]||[ -t 2 ]
 ret=$?
-CN(){ return "$ret";}
+CS(){ return "$ret";}
 return "$ret"
 }
-Cj(){
-local ih="${1:-}" ie="${2:-}"
-if CN;then printf '\033[%sm%s\033[0m\n' "$ih" "$ie";else printf '%s\n' "$ie";fi
+Cc(){
+local io="${1:-}" il="${2:-}"
+if CS;then printf '\033[%sm%s\033[0m\n' "$io" "$il";else printf '%s\n' "$il";fi
 }
-AE(){ Cj 36 "$1";}
-BT(){ Cj '1;38;5;30' "$1";}
-Cm(){ Cj 31 "$1";}
-AW(){ Cj 32 "$1";}
-DD(){ Cj 33 "$1";}
-P(){ AE "[INFO] $1";}
-X(){ AW "[OK] $1";}
-U(){ DD "[WARN] $1";}
-O(){ Cm "[ERROR] $1";}
+AF(){ Cc 36 "$1";}
+Bq(){ Cc '1;38;5;30' "$1";}
+Cf(){ Cc 31 "$1";}
+AW(){ Cc 32 "$1";}
+Cu(){ Cc 33 "$1";}
+P(){ AF "[INFO] $1";}
+h(){ AW "[OK] $1";}
+AB(){ Cu "[WARN] $1";}
+J(){ Cf "[ERROR] $1";}
 AH(){
-Cm "[FATAL] $1"
+Cf "[FATAL] $1"
 exit 1
 }
-AV(){ CN||{
-O "Команда только для терминала"
+Q(){
+local fn="${1:-}" t0 t1 cs rc=0
+[ -n "$fn" ]||return 0
+if [ -z "${TRACE_MODE:-}" ];then
+TRACE_MODE=0
+if [ "$(jsonfilter -i "$(U)" -e '@.firewall.trace' 2>/dev/null)" = "1" ];then
+TRACE_MODE=1
+fi
+fi
+[ "$TRACE_MODE" = "1" ]||{
+"$@"
+return $?
+}
+read -r t0 _ </proc/uptime 2>/dev/null||t0=""
+"$@"||rc=$?
+read -r t1 _ </proc/uptime 2>/dev/null||t1=""
+case "$t0:$t1" in
+*.[0-9][0-9]:*.[0-9][0-9])cs=$(((${t1%.*} - ${t0%.*})*100+1${t1#*.}-1${t0#*.}))
+printf '[TRACE] %s: %d ms (rc=%d)\n' "$fn" "$((cs*10))" "$rc" >&2
+esac
+return "$rc"
+}
+AV(){ CS||{
+J "Команда только для терминала"
 exit 1
 };}
-Bz(){ logger -p "$1" -t "$aa" "$2";}
-Af(){ Bz notice "$1";}
-BM(){ Bz warning "$1";}
-AB(){ Bz error "$1";}
+Bt(){ logger -p "$1" -t "$aa" "$2";}
+Af(){ Bt notice "$1";}
+BJ(){ Bt warning "$1";}
+X(){ Bt error "$1";}
 Ae(){
 local type="${1:-unknown}" table="${2:-unknown}"
-[ "$CALLER" = "netfilter" ]&&Af "Обновление $type правил $table таблицы"||true
+[ "$CALLER" = "netfilter" ]&&Af "Обновлены $type правила $table таблицы"||true
 }
-if CN;then
+if CS;then
 cleanup(){ { stty sane </dev/tty;} 2>/dev/null||true;}
 trap cleanup EXIT
 trap 'exit 143' TERM
 trap 'printf "\n"; exit 130' INT
 fi
-AL(){ if [ ! -d "$bw" ];then mkdir -p "$bw"&&chmod 700 "$bw";fi;}
+AJ(){ if [ ! -d "$bl" ];then mkdir -p "$bl"&&chmod 700 "$bl";fi;}
 Ad(){
 if [ "$1" = "force" ];then
 rm -f "$am" "$ao"
@@ -157,7 +180,7 @@ fi
 P "Создаем конфигурационный файл $aa..."
 mkdir -p "$(dirname "$am")"
 cat <<EOF >"$am"
-// $ey
+// $ev
 {
   "auto_start": {
     "enabled": 1
@@ -227,7 +250,8 @@ cat <<EOF >"$am"
       "to_port": "",
       "use_policy": 1
     },
-    "proxy_router": 1
+    "proxy_router": 1,
+    "trace": 0
   },
   "update": {
     "singbox": {
@@ -244,9 +268,9 @@ cat <<EOF >"$am"
 EOF
 cp -fp "$am" "$ao" >/dev/null 2>&1
 [ ! -f "$ak" ]&&Al >/dev/null 2>&1
-X "Конфигурационный файл $aa создан успешно"
+h "Конфигурационный файл $aa создан успешно"
 }
-AA(){
+U(){
 if [ "${update_disk_config:-0}" != 1 ]&&[ -f "${ao:-}" ];then
 echo "$ao"
 elif [ -f "${am:-}" ];then
@@ -255,24 +279,24 @@ fi
 }
 Aq(){
 local path="${1:-}"
-local hy config_path
-config_path="$(AA)"
-hy="$(jsonfilter -i "$config_path" -e "$path[*]")"
-if [ -n "$hy" ];then
-printf '%s\n' "$hy"
+local hz config_path
+config_path="$(U)"
+hz="$(jsonfilter -i "$config_path" -e "$path[*]")"
+if [ -n "$hz" ];then
+printf '%s\n' "$hz"
 return 0
 fi
-hy="$(jsonfilter -i "$config_path" -e "$path")"||return 0
-case "$hy" in
+hz="$(jsonfilter -i "$config_path" -e "$path")"||return 0
+case "$hz" in
 '[ ]'|'[]'|'')return 0;;
-*)printf '%s\n' "$hy"
+*)printf '%s\n' "$hz"
 esac
 }
-CT(){ [ "$(sha256sum "$1"|cut -d ' ' -f 1)" != "$(sha256sum "$2"|cut -d ' ' -f 1)" ];}
+CK(){ [ "$(sha256sum "$1"|cut -d ' ' -f 1)" != "$(sha256sum "$2"|cut -d ' ' -f 1)" ];}
 Ac(){
 [ ! -f "$am" ]&&Ad
-if [ ! -f "$ao" ]||CT "$am" "$ao";then
-if AL&&cp -fp "$am" "$ao";then
+if [ ! -f "$ao" ]||CK "$am" "$ao";then
+if AJ&&cp -fp "$am" "$ao";then
 chmod 700 "$ao"
 else
 AH "Не удалось синхронизировать $am в память"
@@ -280,18 +304,18 @@ fi
 fi
 }
 Ax(){
-local sing_pid gw fl=0
+local sing_pid gv fg=0
 if [ -f "$ac" ];then
 read -r sing_pid <"$ac"
 if [ -n "$sing_pid" ]&&[ -d "/proc/$sing_pid" ];then
-gw="$(readlink -f "/proc/$sing_pid/exe" 2>/dev/null)"
+gv="$(readlink -f "/proc/$sing_pid/exe" 2>/dev/null)"
 fi
 fi
-case "$gw" in ""|"$SINGBOX_BIN");;*)fl=1;esac
-if [ "$fl" = "0" ]&&[ -n "$sing_pid" ]&&[ -d "/proc/$sing_pid" ];then
-[ ! -f "$SINGBOX_BIN" ]&&fl=1
+case "$gv" in ""|"$SINGBOX_BIN");;*)fg=1;esac
+if [ "$fg" = "0" ]&&[ -n "$sing_pid" ]&&[ -d "/proc/$sing_pid" ];then
+[ ! -f "$SINGBOX_BIN" ]&&fg=1
 fi
-if [ "$fl" = "1" ]&&kill -0 "$sing_pid" 2>/dev/null;then
+if [ "$fg" = "1" ]&&kill -0 "$sing_pid" 2>/dev/null;then
 P "Завершаем $h (pid: $sing_pid)..."
 kill -9 "$sing_pid"
 clean_firewall
@@ -303,13 +327,13 @@ fi
 }
 BA(){
 local config_path
-config_path="$(AA)"
+config_path="$(U)"
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" -e AUTO_START_ENABLED='@.auto_start.enabled')"
 : "${AUTO_START_ENABLED:=1}"
 }
-BP(){
+BN(){
 local config_path
-config_path="$(AA)"
+config_path="$(U)"
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" \
 -e NETWORK_IPV6='@.network.ipv6' \
 -e NETWORK_TUNING='@.network.tuning')"
@@ -318,7 +342,7 @@ config_path="$(AA)"
 }
 get_singbox_config(){
 local mode="${1:-}" config_path
-config_path="$(AA)"
+config_path="$(U)"
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" \
 -e sing_config_use_dir='@.singbox.config.use_dir' \
 -e sing_config_url='@.singbox.config.url' \
@@ -344,40 +368,40 @@ config_path="$(AA)"
 : "${sing_external_config_split:=$sing_config_split}"
 : "${sing_external_api_url:=$sing_api_url}"
 : "${sing_external_api_secret:=$sing_api_secret}"
-BX(){
-local use_dir="${1:-0}" bz="${2:-}" by="${3:-}" src
+BV(){
+local use_dir="${1:-0}" bx="${2:-}" bw="${3:-}" src
 if [ "$use_dir" = "1" ];then
-mkdir -p "$bz"
-if [ -z "$(ls -A "$bz")" ];then
-if [ -f "$by" ]&&[ "$SINGBOX_CONFIG_SPLIT" = "1" ];then
-BH "$by" "$bz"||echo '{}' >"$bz/config.json"
+mkdir -p "$bx"
+if [ -z "$(ls -A "$bx")" ];then
+if [ -f "$bw" ]&&[ "$SINGBOX_CONFIG_SPLIT" = "1" ];then
+BG "$bw" "$bx"||echo '{}' >"$bx/config.json"
 else
-echo '{}' >"$bz/config.json"
+echo '{}' >"$bx/config.json"
 fi
 fi
 if [ "$SINGBOX_EXTERNAL_ENABLED" = "1" ];then
-SINGBOX_CONFIG="$ct"
+SINGBOX_CONFIG="$cr"
 else
-SINGBOX_CONFIG="$dq"
+SINGBOX_CONFIG="$dp"
 fi
-SINGBOX_CONFIG_DIR="$bz"
+SINGBOX_CONFIG_DIR="$bx"
 else
-if [ ! -f "$by" ];then
-if [ -d "$bz" ]&&[ -n "$(ls -A "$bz")" ];then
-"$SINGBOX_BIN" merge "$by" -C "$bz" >/dev/null 2>&1||echo '{}' >"$by"
+if [ ! -f "$bw" ];then
+if [ -d "$bx" ]&&[ -n "$(ls -A "$bx")" ];then
+"$SINGBOX_BIN" merge "$bw" -C "$bx" >/dev/null 2>&1||echo '{}' >"$bw"
 elif
-src="$di"
+src="$dg"
 [ -f "$src" ]||{
-src="$ca"
+src="$by"
 [ -f "$src" ]
 }
 then
-cp -f "$src" "$by"
+cp -f "$src" "$bw"
 else
-echo '{}' >"$by"
+echo '{}' >"$bw"
 fi
 fi
-SINGBOX_CONFIG="$by"
+SINGBOX_CONFIG="$bw"
 fi
 }
 SINGBOX_CONFIG_DIR=""
@@ -386,14 +410,14 @@ if [ "$SINGBOX_EXTERNAL_ENABLED" = "1" ];then
 SINGBOX_BIN="$sing_external_path"
 SINGBOX_CONFIG_URL="$sing_external_config_url"
 SINGBOX_CONFIG_SPLIT="$sing_external_config_split"
-BX "$sing_external_config_use_dir" "$dj" "$ca"
+BV "$sing_external_config_use_dir" "$di" "$by"
 export BOX_API_URL="$sing_external_api_url"
 export BOX_API_SECRET="$sing_external_api_secret"
 else
 SINGBOX_BIN="$aj"
 SINGBOX_CONFIG_URL="$sing_config_url"
 SINGBOX_CONFIG_SPLIT="$sing_config_split"
-BX "$sing_config_use_dir" "$eh" "$di"
+BV "$sing_config_use_dir" "$eg" "$dg"
 export BOX_API_URL="$sing_api_url"
 export BOX_API_SECRET="$sing_api_secret"
 fi
@@ -408,7 +432,7 @@ return 0
 fi
 if [ ! -f "$SINGBOX_CONFIG" ]||[ -n "$(find "$SINGBOX_CONFIG_DIR" -mindepth 1 -newer "$SINGBOX_CONFIG" -print -quit)" ];then
 if ! "$SINGBOX_BIN" merge "$SINGBOX_CONFIG" -C "$SINGBOX_CONFIG_DIR" >/dev/null 2>&1;then
-O "Ошибка слияния конфига $h из $SINGBOX_CONFIG_DIR"
+J "Ошибка слияния конфига $h из $SINGBOX_CONFIG_DIR"
 fi
 fi
 fi
@@ -416,7 +440,7 @@ Ax
 }
 AT(){
 local mode="${1:-}" config_path
-config_path="$(AA)"
+config_path="$(U)"
 if [ -n "$config_path" ];then
 eval "$(jsonfilter -i "$config_path" \
 -e SERVICE_API_AUTO_START='@.services.api.auto_start' \
@@ -435,10 +459,10 @@ printf '{"port":%s,"secret":"%s","cors_origin":%s,"dashboard":%s}\n' \
 "$SERVICE_API_PORT" "$SERVICE_API_SECRET" "$SERVICE_API_CORS_ORIGIN" "$SERVICE_API_DASHBOARD"
 fi
 }
-Ah(){
+Ai(){
 local config_path
 if command -v jsonfilter >/dev/null 2>&1;then
-config_path="$(AA)"
+config_path="$(U)"
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" \
 -e SERVICE_PROXY_ENABLED='@.services.proxy.enabled' \
 -e SERVICE_PROXY_PORT='@.services.proxy.port' \
@@ -451,10 +475,10 @@ fi
 : "${SERVICE_PROXY_USER:=}"
 : "${SERVICE_PROXY_PASS:=}"
 }
-BI(){
+get_firewall_config(){
 local config_path
-config_path="$(AA)"
-BP
+config_path="$(U)"
+BN
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" \
 -e POLICY_ENABLED='@.policy.enabled' \
 -e POLICY_SEGMENT='@.policy.segment' \
@@ -475,7 +499,7 @@ BP
 }
 Ar(){
 local config_path
-config_path="$(AA)"
+config_path="$(U)"
 [ -n "$config_path" ]&&eval "$(jsonfilter -i "$config_path" \
 -e UPDATE_SINGBOX_ENABLED='@.update.singbox.enabled' \
 -e UPDATE_SINGBOX_BETA='@.update.singbox.beta' \
@@ -488,25 +512,43 @@ config_path="$(AA)"
 : "${UPDATE_SKEEN_ENABLED:=1}"
 : "${UPDATE_SKEEN_API:=0}"
 }
+BK(){
+local port="${1:-}" ih="${2:-0}" ga msg_err
+BO(){
+[ -r "$1" ]||return 1
+awk -v t="$2" '$4 == "0A" { n = split($2, a, ":"); if (a[n] == t) f = 1 } END { exit !f }' "$1"
+}
+[ -n "$port" ]||return 0
+ga=$(printf '%04X' "$port" 2>/dev/null)||return 0
+if BO /proc/net/tcp "$ga"||BO /proc/net/tcp6 "$ga";then
+msg_err="Порт $port занят. Освободите его и попробуйте снова"
+[ "$ih" = "0" ]||{
+J "$msg_err"
+X "$msg_err"
+}
+return 1
+fi
+return 0
+}
 Av(){
-local ef=""
-local ei="Прокси-сервис включен, но"
-Ah
+local ee=""
+local eh="Прокси-сервис включен, но"
+Ai
 if [ -n "$SERVICE_PROXY_ENABLED" ]&&[ "$SERVICE_PROXY_ENABLED" = "1" ];then
 if [ -z "$SERVICE_PROXY_PORT" ];then
-O "$ei 'service_proxy.port' не задан"&&return 1
-elif ! h;then
-O "$ei $h не запущен"&&return 1
-elif ! netstat -tuln 2>/dev/null|grep -q ":$SERVICE_PROXY_PORT";then
-O "$ei процесс не слушает на порту $SERVICE_PROXY_PORT"&&return 1
+J "$eh 'service_proxy.port' не задан"&&return 1
+elif ! AA;then
+J "$eh $h не запущен"&&return 1
+elif BK "$SERVICE_PROXY_PORT" 1;then
+J "$eh процесс не слушает на порту $SERVICE_PROXY_PORT"&&return 1
 else
-ef="--socks5-hostname 127.0.0.1:$SERVICE_PROXY_PORT"
+ee="--socks5-hostname 127.0.0.1:$SERVICE_PROXY_PORT"
 if [ -n "$SERVICE_PROXY_USER" ]&&[ -n "$SERVICE_PROXY_PASS" ];then
-ef="$ef --proxy-user $SERVICE_PROXY_USER:$SERVICE_PROXY_PASS"
+ee="$ee --proxy-user $SERVICE_PROXY_USER:$SERVICE_PROXY_PASS"
 fi
 fi
 fi
-curl -fL --connect-timeout 5 --speed-limit 1000 --speed-time 15 $ef "$@"
+curl -fL --connect-timeout 5 --speed-limit 1000 --speed-time 15 $ee "$@"
 }
 AR(){
 local repo="${1:-}" tag="${2:-}" asset="${3:-}"
@@ -538,8 +580,8 @@ case "$proc" in
 then
 local c_path="" c_size="" c_mtime="" c_identity="" c_hash="" c_ver=""
 local file_metadata hash_output binary_hash ver raw_output
-if [ -f "$ai" ];then
-IFS='|' read -r c_path c_size c_mtime c_identity c_hash c_ver <"$ai" 2>/dev/null
+if [ -f "$ah" ];then
+IFS='|' read -r c_path c_size c_mtime c_identity c_hash c_ver <"$ah" 2>/dev/null
 fi
 file_metadata="$(Ao)"||file_metadata=""
 if [ -n "$file_metadata" ]&&[ "$c_path" = "$SINGBOX_BIN" ]&&[ "$c_size|$c_mtime|$c_identity" = "$file_metadata" ];then
@@ -549,8 +591,8 @@ fi
 hash_output="$(sha256sum "$SINGBOX_BIN" 2>/dev/null)"
 binary_hash="${hash_output%% *}"
 if [ -n "$binary_hash" ]&&[ "$c_hash" = "$binary_hash" ];then
-if [ -n "$file_metadata" ]&&AL;then
-echo "$SINGBOX_BIN|$file_metadata|$binary_hash|$c_ver" >"$ai"
+if [ -n "$file_metadata" ]&&AJ;then
+echo "$SINGBOX_BIN|$file_metadata|$binary_hash|$c_ver" >"$ah"
 fi
 echo "$c_ver"
 return 0
@@ -558,30 +600,30 @@ fi
 raw_output="$("$SINGBOX_BIN" version 2>/dev/null)"
 set -- $raw_output
 ver="${3:-unknown}"
-if [ -n "$file_metadata" ]&&[ -n "$binary_hash" ]&&AL;then
-echo "$SINGBOX_BIN|$file_metadata|$binary_hash|$ver" >"$ai"
+if [ -n "$file_metadata" ]&&[ -n "$binary_hash" ]&&AJ;then
+echo "$SINGBOX_BIN|$file_metadata|$binary_hash|$ver" >"$ah"
 fi
 echo "$ver"
 fi
 ;;
-"skeen")echo "$ck";;
+"skeen")echo "$ci";;
 "skeen-api")[ -f "$ab" ]&&"$ab" -v
 esac
 }
-Aj(){
-local api_url="${1:-}" ht="${2:-}" ce tag
+Ak(){
+local api_url="${1:-}" ht="${2:-}" ca tag
 if [ "$ht" = "1" ];then
-ce="$(Av -s --max-time 10 "$api_url")"
-tag="$(echo "$ce"|grep -oE '<title>[^<]+'|grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?'|head -n 1|sed 's/^v//')"
+ca="$(Av -s --max-time 10 "$api_url")"
+tag="$(echo "$ca"|grep -oE '<title>[^<]+'|grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?'|head -n 1|sed 's/^v//')"
 else
-ce="$(Av -sI --max-time 10 -H "Cache-Control: no-cache" "$api_url?$(date +%s)")"
-tag="$(echo "$ce"|grep -i "^location:"|sed -E 's/.*tag\/(.*)/\1/'|tr -d '\r'|grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?')"
+ca="$(Av -sI --max-time 10 -H "Cache-Control: no-cache" "$api_url?$(date +%s)")"
+tag="$(echo "$ca"|grep -i "^location:"|sed -E 's/.*tag\/(.*)/\1/'|tr -d '\r'|grep -oE '[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?')"
 fi
 [ -z "$tag" ]&&return 1
 echo "$tag"
 }
-Ca(){
-AE "
+CT(){
+AF "
 ░█▀▀▀█ ░█ ▄▀ █▀▀ █▀▀ █▀▀▄
 ─▀▀▀▄▄ ░█▀▄  █▀▀ █▀▀ █  █
 ░█▄▄▄█ ░█ ░█ ▀▀▀ ▀▀▀ ▀  ▀"
@@ -589,18 +631,18 @@ AE "
 check_free_space(){
 local required_mb="${1:-120}"
 local path="${2:-$an}"
-local bq en
-bq="$(df -Pm "$path" 2>/dev/null|awk 'NR == 2 {print $4}')"
-en="${bq:-0}"
-case "$bq" in ''|*[!0-9]*)U "Не удалось определить свободное место на $path ($en)"
+local bt em
+bt="$(df -Pm "$path" 2>/dev/null|awk 'NR == 2 {print $4}')"
+em="${bt:-0}"
+case "$bt" in ''|*[!0-9]*)AB "Не удалось определить свободное место на $path ($em)"
 return 0
 esac
-if [ "$bq" -lt "$required_mb" ];then
-AH "Недостаточно свободного места на $path: требуется ${required_mb}MB, доступно ${bq}MB"
+if [ "$bt" -lt "$required_mb" ];then
+AH "Недостаточно свободного места на $path: требуется ${required_mb}MB, доступно ${bt}MB"
 fi
 return 0
 }
-BL(){
+BI(){
 if [ "$(command -v opkg 2>/dev/null||true)" != "/opt/bin/opkg" ];then
 AH "Неподдерживаемая система!"
 else
@@ -608,23 +650,23 @@ PKG_OS="openwrt"
 PKG_SUFFIX=".ipk"
 fi
 }
-CD(){
-local opt channel cv="${AUTO:-}" es=""
-case "$cv" in
-""):;;[1-4]):;;4-[1-9]|4-10)es=${cv#4-}
-cv=4
+Bx(){
+local opt channel cu="${AUTO:-}" er=""
+case "$cu" in
+""):;;[1-4]):;;4-[1-9]|4-10)er=${cu#4-}
+cu=4
 ;;
-*)AH "Значение AUTO: '$cv' вне допустимых значений: 1-3, 4-[1-10]"
+*)AH "Значение AUTO: '$cu' вне допустимых значений: 1-3, 4-[1-10]"
 esac
 while :;do
-if [ -n "$cv" ];then
-opt="$cv"
-cv=""
+if [ -n "$cu" ];then
+opt="$cu"
+cu=""
 else
 AV
-Ca
+CT
 printf "\n"
-AE "Варианты установки $h:"
+AF "Варианты установки $h:"
 printf ' 1) Официальная стабильная\n 2) Официальная alpha/beta/rc\n 3) Буду использовать свой бинарник\n 4) Выбрать из форков\n\n'
 while :;do
 printf "Выберите пункт [1-4]: " >/dev/tty
@@ -632,26 +674,26 @@ read -r opt </dev/tty
 opt=${opt:-1}
 case "$opt" in
 1|2|3|4)break;;
-*)O "Введите 1, 2, 3 или 4"
+*)J "Введите 1, 2, 3 или 4"
 printf '\n'
 esac
 done
 fi
 if [ "$opt" = "4" ];then
-if [ -n "$es" ];then
-opt="$es"
-es=""
+if [ -n "$er" ];then
+opt="$er"
+er=""
 else
 printf '\n'
-AE "Релизы форков:"
+AF "Релизы форков:"
 echo
 local gh="https://github.com/"
 local experimental_fork="экспериментальная сборка на базе стабильного sing-box"
-printf " skeen-box: на базе официального sing-box для роутеров, без лишних тегов\\n $gh$ez\\n  1) skb     - стабильный\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - стабильный, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n podkop-engine: $experimental_fork\\n $gh$ch\\n  5) pdk      - базовый пакет\\n  6) pdk-full - полный пакет\\n\\n sing-box-lx: $experimental_fork (UPX кроме mips)\\n $gh$fm\\n  7)  lx     - стабильный\\n  8)  lx     - предрелиз\\n  9)  lx-upx - стабильный, UPX\\n  10) lx-upx - предрелиз, UPX\\n\\n 0) Назад\\n\\n"
+printf " skeen-box: на базе официального sing-box для роутеров, без лишних тегов\\n $gh$ew\\n  1) skb     - стабильный\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - стабильный, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n podkop-engine: $experimental_fork\\n $gh$ce\\n  5) pdk      - базовый пакет\\n  6) pdk-full - полный пакет\\n\\n sing-box-lx: $experimental_fork (UPX кроме mips)\\n $gh$fh\\n  7)  lx     - стабильный\\n  8)  lx     - предрелиз\\n  9)  lx-upx - стабильный, UPX\\n  10) lx-upx - предрелиз, UPX\\n\\n 0) Назад\\n\\n"
 while :;do
 printf "Выберите форк [0-10]: " >/dev/tty
 read -r opt </dev/tty
-case "${opt:-}" in [0-9]|10)break;;*)O "Введите число от 0 до 10";esac
+case "${opt:-}" in [0-9]|10)break;;*)J "Введите число от 0 до 10";esac
 done
 fi
 if [ "$opt" = "0" ];then continue;fi
@@ -671,163 +713,163 @@ done
 P "Выбран $channel вариант установки $h"
 }
 Az(){
-local gs de fk
-gs=$(opkg print-architecture 2>/dev/null|tr '[:upper:]' '[:lower:]')
-case "$gs" in
-*aarch64*|*arm64*)de="aarch64";;
-*mipsel*|*mipsle*)de="mipsel";;
-*mips*)de="mips";;
-*)de=""
+local gr dc ff
+gr=$(opkg print-architecture 2>/dev/null|tr '[:upper:]' '[:lower:]')
+case "$gr" in
+*aarch64*|*arm64*)dc="aarch64";;
+*mipsel*|*mipsle*)dc="mipsel";;
+*mips*)dc="mips";;
+*)dc=""
 esac
-[ -z "$de" ]&&AH "Неподдерживаемая архитектура CPU"
-fk=$(tr '[:upper:]' '[:lower:]' </proc/cpuinfo|tr -d '[:space:]')
-case "$de" in
-aarch64)case "$fk" in
-*0xd03*)PKG_ARCH="${de}_cortex-a53";;
-*0xd08*)PKG_ARCH="${de}_cortex-a72";;
-*0xd0b*)PKG_ARCH="${de}_cortex-a76";;
-*)PKG_ARCH="${de}_generic"
-esac
-;;
-mipsel)case "$fk" in
-*74k*)PKG_ARCH="${de}_74kc";;
-*24kf*|*fpu:yes*|*fpuexception:yes*)PKG_ARCH="${de}_24kc_24kf";;
-*24k*|*34k*|*1004k*|*interaptiv*)PKG_ARCH="${de}_24kc";;
-*)PKG_ARCH="${de}_mips32"
+[ -z "$dc" ]&&AH "Неподдерживаемая архитектура CPU"
+ff=$(tr '[:upper:]' '[:lower:]' </proc/cpuinfo|tr -d '[:space:]')
+case "$dc" in
+aarch64)case "$ff" in
+*0xd03*)PKG_ARCH="${dc}_cortex-a53";;
+*0xd08*)PKG_ARCH="${dc}_cortex-a72";;
+*0xd0b*)PKG_ARCH="${dc}_cortex-a76";;
+*)PKG_ARCH="${dc}_generic"
 esac
 ;;
-mips)case "$fk" in
-*24k*)PKG_ARCH="${de}_24kc";;
-*4kec*)PKG_ARCH="${de}_4kec";;
-*)PKG_ARCH="${de}_mips32"
+mipsel)case "$ff" in
+*74k*)PKG_ARCH="${dc}_74kc";;
+*24kf*|*fpu:yes*|*fpuexception:yes*)PKG_ARCH="${dc}_24kc_24kf";;
+*24k*|*34k*|*1004k*|*interaptiv*)PKG_ARCH="${dc}_24kc";;
+*)PKG_ARCH="${dc}_mips32"
+esac
+;;
+mips)case "$ff" in
+*24k*)PKG_ARCH="${dc}_24kc";;
+*4kec*)PKG_ARCH="${dc}_4kec";;
+*)PKG_ARCH="${dc}_mips32"
 esac
 esac
 local arch_display
 arch_display="$(AW "$PKG_ARCH")"
 P "Обнаружена архитектура CPU: $arch_display"
 }
-DG(){
-local hj
-hj=$(stty -g </dev/tty)
+Cx(){
+local hi
+hi=$(stty -g </dev/tty)
 stty -icanon -echo min 1 time 0 </dev/tty
 dd bs=1 count=1 </dev/tty 2>/dev/null
-stty "$hj" </dev/tty
+stty "$hi" </dev/tty
 echo >/dev/tty
 }
-CQ(){
+CI(){
 pkg_name="${1:-lua}"
 if {
-if [ "$pkg_name" = "$ci" ];then
+if [ "$pkg_name" = "$cg" ];then
 if [ ! -f "$ab" ];then
-local url="$dn/static/$ci"
+local url="$dl/static/$cg"
 Av -s --max-time 10 -o "$ab" "$url"&&chmod +x "$ab"
 fi
 else
 opkg install "$pkg_name" >/dev/null 2>&1
 fi
 };then
-X "Установлено"
+h "Установлено"
 else
-O "Не удалось установить"
+J "Не удалось установить"
 fi
 }
-BF(){
+BE(){
 P "Проверка зависимостей"
 opkg update >/dev/null 2>&1||true
-for pkg_name in $gx;do
+for pkg_name in $gw;do
 printf "[%s] " "$pkg_name"
-CQ "$pkg_name"
+CI "$pkg_name"
 done
-X "Все зависимости проверены"
+h "Все зависимости проверены"
 }
 AU(){
 channel="${FORK_CHANNEL:-official}"
 variant="official"
-repo="$gy"
+repo="$gx"
 required_mb=120
 case "$channel" in
-skb|skb-upx)repo="$ez"
+skb|skb-upx)repo="$ew"
 variant="skb"
 required_mb=80
 ;;
-pdk|pdk-full)repo="$ch"
+pdk|pdk-full)repo="$ce"
 variant="pdk"
 required_mb=55
 ;;
-lx|lx-upx)repo="$fm"
+lx|lx-upx)repo="$fh"
 variant="lx"
 ;;
 *)channel="official"
 esac
 }
-BG(){
-local version="$1" bn
+BF(){
+local version="$1" bo
 case "$variant:$PKG_ARCH" in
 official:*)PKG_FORMAT="ipk"
 PKG_NAME="sing-box_${version}_${PKG_OS}_$PKG_ARCH$PKG_SUFFIX"
 ;;
 skb:aarch64_*)PKG_FORMAT="binary"
-bn="arm64_naive"
-PKG_NAME="sing-box_${version}_linux_$bn"
+bo="arm64_naive"
+PKG_NAME="sing-box_${version}_linux_$bo"
 ;;
 skb:mipsel_*)PKG_FORMAT="binary"
-bn="mipsle_naive"
-PKG_NAME="sing-box_${version}_linux_$bn"
+bo="mipsle_naive"
+PKG_NAME="sing-box_${version}_linux_$bo"
 ;;
 skb:mips_*)PKG_FORMAT="binary"
-bn="mips"
-PKG_NAME="sing-box_${version}_linux_$bn"
+bo="mips"
+PKG_NAME="sing-box_${version}_linux_$bo"
 ;;
 pdk:*)PKG_FORMAT="ipk"
-bn="${PKG_OS}_$PKG_ARCH"
-PKG_NAME="podkop-engine_${version}_$bn$PKG_SUFFIX"
+bo="${PKG_OS}_$PKG_ARCH"
+PKG_NAME="podkop-engine_${version}_$bo$PKG_SUFFIX"
 ;;
 lx:aarch64_*)PKG_FORMAT="tar.gz"
-bn="linux-arm64"
-PKG_NAME="sing-box-$version-$bn.tar.gz"
+bo="linux-arm64"
+PKG_NAME="sing-box-$version-$bo.tar.gz"
 ;;
 lx:mipsel_*)PKG_FORMAT="tar.gz"
-bn="linux-mipsle-softfloat"
-PKG_NAME="sing-box-$version-$bn.tar.gz"
+bo="linux-mipsle-softfloat"
+PKG_NAME="sing-box-$version-$bo.tar.gz"
 ;;
 lx:mips_*)PKG_FORMAT="tar.gz"
-bn="linux-mips-softfloat"
-PKG_NAME="sing-box-$version-$bn.tar.gz"
+bo="linux-mips-softfloat"
+PKG_NAME="sing-box-$version-$bo.tar.gz"
 ;;
-*)O "Неподдерживаемая архитектура CPU"
+*)J "Неподдерживаемая архитектура CPU"
 return 1
 esac
 case "$channel:$PKG_ARCH" in
 skb-upx:*)PKG_NAME="${PKG_NAME}_upx"
 required_mb=40
 ;;
-pdk-full:*)PKG_NAME="podkop-engine-full_${version}_$bn$PKG_SUFFIX"
+pdk-full:*)PKG_NAME="podkop-engine-full_${version}_$bo$PKG_SUFFIX"
 required_mb=70
 ;;
 lx-upx:aarch64_*|lx-upx:mipsel_*)PKG_NAME="${PKG_NAME%.tar.gz}.upx.tar.gz"
 required_mb=40
 esac
 }
-AI(){
+AK(){
 df -Pm "$1" 2>/dev/null|awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}'
 }
 An(){
-local ga
-ga="$(AI /tmp)"
-if [ "${ga:-0}" -ge "$1" ];then
+local fz
+fz="$(AK /tmp)"
+if [ "${fz:-0}" -ge "$1" ];then
 printf '%s\n' /tmp
 else
-printf '%s\n' "$hh"
+printf '%s\n' "$hg"
 fi
 }
-Bc(){
+Ba(){
 local beta="${1:-}" version="${2:-$latest_version}" mode="${3:-}"
 local channel variant repo api_url
-local required_mb gc=2 eu cn=0 ff path bq
+local required_mb gc=2 et cl=0 fb path bt
 local dl_pkg_path="" dl_active=0
-Ba(){ if [ "${dl_active:-0}" = "1" ]&&[ -n "${dl_pkg_path:-}" ];then rm -f "$dl_pkg_path";fi;}
+BY(){ if [ "${dl_active:-0}" = "1" ]&&[ -n "${dl_pkg_path:-}" ];then rm -f "$dl_pkg_path";fi;}
 on_download_interrupt(){
-Ba
+BY
 trap - INT TERM HUP
 exit 130
 }
@@ -836,24 +878,24 @@ api_url="https://github.com/$repo/releases/latest"
 [ "$beta" = "1" ]&&api_url="https://github.com/$repo/releases.atom"
 if [ -z "$version" ];then
 P "Получение последней версии..."
-version="$(Aj "$api_url" "$beta")"
-[ -z "$version" ]&&O "Не удалось получить версию"&&exit 1
+version="$(Ak "$api_url" "$beta")"
+[ -z "$version" ]&&J "Не удалось получить версию"&&exit 1
 gc=20
-X "Последняя версия: $version"
+h "Последняя версия: $version"
 fi
-BG "$version"||return 1
+BF "$version"||return 1
 PKG_TMP_DIR="$(An "$required_mb")"
-eu="$(AI "$an")"
+et="$(AK "$an")"
 if [ -f "$aj" ];then
-cn="$(du -k "$aj" 2>/dev/null|awk 'NR == 1 {print $1}')"
-case "$cn" in ''|*[!0-9]*)cn=0;esac
+cl="$(du -k "$aj" 2>/dev/null|awk 'NR == 1 {print $1}')"
+case "$cl" in ''|*[!0-9]*)cl=0;esac
 fi
-case "$eu" in
-''|*[!0-9]*);;*)ff=$(((cn + 1023)/1024))
-bq="$((eu+ff+gc))"
-if [ "$bq" -lt "$required_mb" ];then
+case "$et" in
+''|*[!0-9]*);;*)fb=$(((cl + 1023)/1024))
+bt="$((et+fb+gc))"
+if [ "$bt" -lt "$required_mb" ];then
 path="$an"
-O "Недостаточно свободного места на $path: требуется ${required_mb}MB, доступно ${bq}MB"
+J "Недостаточно свободного места на $path: требуется ${required_mb}MB, доступно ${bt}MB"
 [ -n "$latest_version" ]&&return 1
 exit 1
 fi
@@ -870,19 +912,19 @@ trap on_download_interrupt INT TERM HUP
 if AR "$repo" "v$version" "$PKG_NAME" --max-time 1800 -o "$dl_pkg_path";then
 dl_active=0
 trap - INT TERM HUP
-X "$PKG_NAME загружен успешно"
+h "$PKG_NAME загружен успешно"
 return 0
 fi
 trap - INT TERM HUP
-Ba
+BY
 dl_active=0
-O "Не удалось загрузить $PKG_NAME"
+J "Не удалось загрузить $PKG_NAME"
 [ -n "$latest_version" ]&&return 1
 exit 1
 }
 Au(){
 local pkg_path="${1:-}" format="${2:-}" work_dir="${3:-}" candidate="${4:-}"
-local cg="" bf=""
+local cb="" be=""
 case "$format" in
 binary)cp "$pkg_path" "$candidate";;
 ipk){
@@ -890,64 +932,64 @@ tar -xOzf "$pkg_path" ./data.tar.gz 2>/dev/null||tar -xOzf "$pkg_path" data.tar.
 } >"$work_dir/data.tar.gz"||return 1
 { tar -xOzf "$work_dir/data.tar.gz" ./usr/bin/sing-box 2>/dev/null||tar -xOzf "$work_dir/data.tar.gz" usr/bin/sing-box;} >"$candidate"
 ;;
-tar.gz)cg="$(mktemp -d "$work_dir/unpack.XXXXXX")"||return 1
-if ! tar -xzf "$pkg_path" -C "$cg";then
-rm -rf "$cg"
+tar.gz)cb="$(mktemp -d "$work_dir/unpack.XXXXXX")"||return 1
+if ! tar -xzf "$pkg_path" -C "$cb";then
+rm -rf "$cb"
 return 1
 fi
-bf="$(find "$cg" -type f -size +5M ! -name '*.*' -print 2>/dev/null|sed -n '1p')"
-if [ -z "$bf" ]||! mv -f "$bf" "$candidate";then
-rm -rf "$cg"
+be="$(find "$cb" -type f -size +5M ! -name '*.*' -print 2>/dev/null|sed -n '1p')"
+if [ -z "$be" ]||! mv -f "$be" "$candidate";then
+rm -rf "$cb"
 return 1
 fi
-rm -rf "$cg"
+rm -rf "$cb"
 ;;
 *)return 1
 esac
 [ -f "$candidate" ]
 }
-Bl(){
-local tmp_unpack_dir="" bf=""
-local fo="${PKG_TMP_DIR:-$hh}"
-local pkg_path="$fo/$PKG_NAME"
-Bi(){
+Bh(){
+local tmp_unpack_dir="" be=""
+local fk="${PKG_TMP_DIR:-$hg}"
+local pkg_path="$fk/$PKG_NAME"
+Bf(){
 [ -n "$tmp_unpack_dir" ]&&rm -rf "$tmp_unpack_dir"
 rm -f "$pkg_path"
 }
 on_interrupt(){
-Bi
+Bf
 trap - INT TERM HUP
 exit 130
 }
 Ap(){
-Bi
+Bf
 trap - INT TERM HUP
 }
 trap on_interrupt INT TERM HUP
-tmp_unpack_dir="$(mktemp -d "$fo/sing-box-unpack.XXXXXX")"||{
-O "Не удалось создать временную директорию для распаковки"
+tmp_unpack_dir="$(mktemp -d "$fk/sing-box-unpack.XXXXXX")"||{
+J "Не удалось создать временную директорию для распаковки"
 Ap
 return 1
 }
-bf="$tmp_unpack_dir/candidate"
+be="$tmp_unpack_dir/candidate"
 P "Распаковка $PKG_NAME"
-if ! Au "$pkg_path" "${PKG_FORMAT:-}" "$tmp_unpack_dir" "$bf";then
-O "Ошибка распаковки $PKG_NAME"
+if ! Au "$pkg_path" "${PKG_FORMAT:-}" "$tmp_unpack_dir" "$be";then
+J "Ошибка распаковки $PKG_NAME"
 Ap
 return 1
 fi
-if [ ! -f "$bf" ];then
-O "Бинарный файл sing-box не найден внутри пакета!"
+if [ ! -f "$be" ];then
+J "Бинарный файл sing-box не найден внутри пакета!"
 Ap
 return 1
 fi
-X "Распаковка завершена"
+h "Распаковка завершена"
 P "Установка $h в $aj"
 rm -f "$aj"
-mv -f "$bf" "$aj"
+mv -f "$be" "$aj"
 chmod 755 "$aj"
-rm -f "$ai"
-X "$h успешно установлен"
+rm -f "$ah"
+h "$h успешно установлен"
 Ap
 return 0
 }
@@ -969,42 +1011,42 @@ aarch64|arm*)arch="";;
 esac
 beta_part="$([ "$beta" = "1" ]&&echo "_beta"||echo "")"
 config_name="config$beta_part$arch.json"
-if ! Av --max-time 10 -o "$SINGBOX_CONFIG" "$dn/main/configs/$config_name";then
+if ! Av --max-time 10 -o "$SINGBOX_CONFIG" "$dl/main/configs/$config_name";then
 [ -f "$backup_config" ]&&mv -f "$backup_config" "$SINGBOX_CONFIG"
-O "Не удалось загрузить конфигурацию $h"
+J "Не удалось загрузить конфигурацию $h"
 return 1
 fi
 rm -f "$backup_config"
-X "Конфигурация $h загружена"
+h "Конфигурация $h загружена"
 }
-Ag(){
-local hg="https://github.com/jinndi/singbox_ruleset/raw/refs/heads/main/ruleset.tar.gz"
-local ba="$WORK_DIR/ruleset"
-local dw="$ba.tar.gz"
-local cw="${ba}_bak"
+Ah(){
+local hf="https://github.com/jinndi/singbox_ruleset/raw/refs/heads/main/ruleset.tar.gz"
+local az="$WORK_DIR/ruleset"
+local dv="$az.tar.gz"
+local cv="${az}_bak"
 mkdir -p "$WORK_DIR"
-if [ -d "$ba" ];then
-rm -rf "$cw"
-mv -f "$ba" "$cw"
+if [ -d "$az" ];then
+rm -rf "$cv"
+mv -f "$az" "$cv"
 fi
 P "Загрузка начального набора правил..."
-if ! Av --max-time 120 -o "$dw" "$hg";then
-rm -f "$dw"
-rm -rf "$ba"
-[ -d "$cw" ]&&mv -f "$cw" "$ba"
-O "Не удалось загрузить начальный набор правил"
+if ! Av --max-time 120 -o "$dv" "$hf";then
+rm -f "$dv"
+rm -rf "$az"
+[ -d "$cv" ]&&mv -f "$cv" "$az"
+J "Не удалось загрузить начальный набор правил"
 return 1
 fi
-if ! tar -tzf "$dw" >/dev/null 2>&1||! tar -xzf "$dw" -C "$WORK_DIR" >/dev/null 2>&1;then
-rm -f "$dw"
-rm -rf "$ba"
-[ -d "$cw" ]&&mv -f "$cw" "$ba"
-O "Не удалось распаковать архив правил или он поврежден"
+if ! tar -tzf "$dv" >/dev/null 2>&1||! tar -xzf "$dv" -C "$WORK_DIR" >/dev/null 2>&1;then
+rm -f "$dv"
+rm -rf "$az"
+[ -d "$cv" ]&&mv -f "$cv" "$az"
+J "Не удалось распаковать архив правил или он поврежден"
 return 1
 fi
-rm -f "$dw"
-rm -rf "$cw"
-X "Начальный набор правил загружен успешно"
+rm -f "$dv"
+rm -rf "$cv"
+h "Начальный набор правил загружен успешно"
 }
 Al(){
 P "Создание скрипта автозапуска $aa..."
@@ -1013,66 +1055,57 @@ mkdir -p "$(dirname "$ak")"
 {
 echo "#!/bin/sh"
 echo "PATH=$PATH"
-echo "$as start init"
+echo "$aq start init"
 } >"$ak"
 chmod 755 "$ak"
 chmod +x "$ak"
-X "Скрипт автозапуска создан"
+h "Скрипт автозапуска создан"
 }
-Ct(){
-local ee="${1:-}"
-local gid="${2:-1000}"
-local max=65535
-while [ "$gid" -le "$max" ];do
-if ! grep -q ":$gid:[^:]*$" "$ee" 2>/dev/null;then
-echo "$gid"
-return 0
-fi
-gid=$((gid+1))
-done
-AH "Нет свободного GID"
-}
-BO(){
-local name="$as"
-local ee="$an/etc/group"
-local gq
-if ! grep -q "^$name:" "$ee" 2>/dev/null;then
-gq=$(Ct "$ee" 1000)
-P "Создание группы $name с GID $gq..."
-addgroup -g "$gq" "$name" >/dev/null 2>&1||AH "Не удалось создать группу $name"
-X "Группа $name создана успешно"
+BM(){
+local name="$aq" gf="$an/etc/group" out
+local err_msg="Нет свободного GID"
+set --
+[ -r "$gf" ]&&set -- "$@" "$gf"
+[ -r /etc/group ]&&set -- "$@" /etc/group
+[ "$#" -gt 0 ]||AH "$err_msg"
+out=$(awk -F: -v g="$name" '
+    $1 == g { f = 1 }
+    $3 ~ /^[0-9]+$/ { u[$3 + 0] = 1 }
+    END { if (f) { print "EXISTS"; exit }; for (i = 1000; i <= 65535; i++) if (!(i in u)) { print i; exit }; exit 1 }
+  ' "$@" 2>/dev/null)||AH "$err_msg"
+[ "$out" = "EXISTS" ]&&return 0
+P "Создание группы $name с GID $gid_num..."
+addgroup -g "$out" "$name" >/dev/null 2>&1||AH "Не удалось создать группу $name"
+h "Группа $name создана успешно"
 return 2
-else
-return 0
-fi
 }
-Bx(){
-local bx="$ae.bak"
-local hk="$cj $ec"
-local cb="${0:-}"
-local bh="$ae.tmp.$$"
-if [ -f "$cb" ]&&[ -r "$cb" ]&&[ "$cb" != "$ae" ];then
-P "Установка текущего скрипта $aa в $ae"
-if cp "$cb" "$bh"&&chmod 755 "$bh"&&mv -f "$bh" "$ae";then
-X "Текущий скрипт $aa установлен успешно"
+Br(){
+local bv="$ad.bak"
+local hk="$ch $ec"
+local bz="${0:-}"
+local bh="$ad.tmp.$$"
+if [ -f "$bz" ]&&[ -r "$bz" ]&&[ "$bz" != "$ad" ];then
+P "Установка текущего скрипта $aa в $ad"
+if cp "$bz" "$bh"&&chmod 755 "$bh"&&mv -f "$bh" "$ad";then
+h "Текущий скрипт $aa установлен успешно"
 return 0
 fi
 rm -f "$bh"
 fi
 P "Загрузка скрипта $aa..."
-[ -f "$ae" ]&&mv -f "$ae" "$bx"
-if ! Av --max-time 120 -o "$ae" $hk;then
-[ -f "$bx" ]&&mv -f "$bx" "$ae"
-O "Не удалось загрузить скрипт $aa"
+[ -f "$ad" ]&&mv -f "$ad" "$bv"
+if ! Av --max-time 120 -o "$ad" $hk;then
+[ -f "$bv" ]&&mv -f "$bv" "$ad"
+J "Не удалось загрузить скрипт $aa"
 exit 1
 fi
-chmod 755 "$ae"
-chmod +x "$ae"
-[ -f "$bx" ]&&rm -f "$bx"
-X "Скрипт $aa загружен успешно"
+chmod 755 "$ad"
+chmod +x "$ad"
+[ -f "$bv" ]&&rm -f "$bv"
+h "Скрипт $aa загружен успешно"
 return 0
 }
-J(){
+O(){
 local hp="${1:-0}"
 local action="${2:-}"
 if [ "$CALLER" = "init" ]||[ "$CALLER" = "netfilter" ];then
@@ -1082,57 +1115,58 @@ exit "$hp"
 fi
 echo "$at"
 printf "Нажмите любую клавишу для открытия меню..." >/dev/tty
-DG
+Cx
 if [ "$action" = "reload" ];then
-exec sh "$ae"
+exec sh "$ad"
 else
-CV
+CN
 fi
 }
-h(){
+AA(){
+[ -s "$ac" ]||return 1
 start-stop-daemon -K -t -p "$ac" >/dev/null 2>&1
 }
 install(){
 AUTO="${AUTO:-}"
 BETA_ENABLED=0
 EXTERNAL_ENABLED=0
-BL
-CD
+BI
+Bx
 if [ "$EXTERNAL_ENABLED" != "1" ];then
 Az
-Bc "$BETA_ENABLED"
-Bl
+Ba "$BETA_ENABLED"
+Bh
 fi
-BF
+BE
 Ad
 Am "$BETA_ENABLED"
-Ag
+Ah
 Al
-BO
-Bx
+BM
+Br
 if [ "$EXTERNAL_ENABLED" != "1" ];then
 "$aj" version
 fi
 P "Запуск $aa API..."
 [ -f "$ab" ]&&"$ab" start
-CI
-X "Установка завершена"
-if [ -z "$AUTO" ];then J;fi
+CC
+h "Установка завершена"
+if [ -z "$AUTO" ];then O;fi
 }
-DI(){
+Cz(){
 P "Удаление $aa..."
-h&&stop
+AA&&stop
 P "Удаление скрипта автозапуска..."
 rm -f "$ak"
 P "Удаление скрипта фаервола..."
-rm -f "$ah"
+rm -f "$ag"
 P "Удаление скрипта $aa..."
-rm -f "$ae"
+rm -f "$ad"
 P "Удаление кешей $aa..."
-rm -rf "$bw"
-rm -rf "$bi"
-P "Удаление группы $as..."
-delgroup "$as"
+rm -rf "$bl"
+rm -rf "$bj"
+P "Удаление группы $aq..."
+delgroup "$aq"
 if [ -f "$aj" ];then
 while :;do
 printf "Удалить %s? [y/n]: " "$h" >/dev/tty
@@ -1146,7 +1180,7 @@ break
 n|N)P "Файл $aj оставлен!"
 break
 ;;
-*)O "Пожалуйста, введите y (да) или n (нет)."
+*)J "Пожалуйста, введите y (да) или n (нет)."
 esac
 done
 fi
@@ -1160,25 +1194,25 @@ printf '%s ' "Удалить резервные копии? [y/N]:" >/dev/tty
 read -r opt </dev/tty||break
 case "$opt" in
 y|Y)P "Удаляем резервные копии..."
-rm -rf "$BACKUP_DIR"&&rmdir "$ft" 2>/dev/null
+rm -rf "$BACKUP_DIR"&&rmdir "$fq" 2>/dev/null
 break
 ;;
 n|N|'')break;;
-*)O "Пожалуйста, введите y (да) или n (нет)."
+*)J "Пожалуйста, введите y (да) или n (нет)."
 esac
 done
 fi
 if [ -d "$WORK_DIR" ];then
-U "Каталог конфигурации $WORK_DIR незатронут"
-U "Для удаления вручную выполните: rm -rf $WORK_DIR"
+AB "Каталог конфигурации $WORK_DIR незатронут"
+AB "Для удаления вручную выполните: rm -rf $WORK_DIR"
 fi
-X "$aa успешно удалён"
+h "$aa успешно удалён"
 echo "$at"
-AE "Для повторной установки используйте:"
+AF "Для повторной установки используйте:"
 AW "curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh"
 exit 0
 }
-CW(){
+CO(){
 local max_attempts=3
 local attempt=0
 local option
@@ -1187,44 +1221,21 @@ printf "Удалить, %s? [y/n]: " "$aa" >/dev/tty
 read -r option </dev/tty
 [ -z "$option" ]&&option="n"
 case "$option" in
-y|Y)DI;;
+y|Y)Cz;;
 n|N)break;;
-*)O "Некорректный вариант"
+*)J "Некорректный вариант"
 attempt=$((attempt+1))
 esac
 done
-CV
+CN
 }
-BB(){
-local type="${1:-}"
-local bl port network
-if [ "$type" = "tun" ];then
-bl=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].interface_name'|grep ^opkgtun)
-[ -z "$bl" ]&&return 0
-echo "tun"
-return 0
-fi
-port=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].listen_port'|head -n1 2>/dev/null)
-[ -z "$port" ]&&return 0
-if [ "$type" = "redirect" ];then
-echo "$port|tcp"
-return 0
-fi
-network=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].network'|head -n1 2>/dev/null)
-if [ -n "$network" ];then
-echo "$port|$network"
-else
-echo "$port|tcpudp"
-fi
-return 0
-}
-Cb(){
+CU(){
 if jsonfilter -i "$SINGBOX_CONFIG" -e '@.dns.servers[0]' >/dev/null 2>&1;then
 return 0
 fi
 return 1
 }
-CU(){
+CM(){
 local v4="" v6=""
 eval "$(jsonfilter -i "$SINGBOX_CONFIG" -e v4='@.dns.servers[@.type="fakeip"].inet4_range' \
 -e v6='@.dns.servers[@.type="fakeip"].inet6_range' 2>/dev/null)"
@@ -1232,30 +1243,17 @@ FAKEIP_RANGE4="${v4%% *}"
 FAKEIP_RANGE6="${v6%% *}"
 [ -n "$FAKEIP_RANGE4" ]||[ -n "$FAKEIP_RANGE6" ]
 }
-Ce(){
-local port="${1:-}"
-local msg_err
-if [ -n "$port" ];then
-if netstat -lnt 2>/dev/null|grep -q ":$port\s";then
-msg_err="Порт $port занят. Освободите его и попробуйте снова"
-O "$msg_err"
-AB "$msg_err"
-J 1
-fi
-fi
-return 0
-}
-Cy(){
+Cp(){
 local module="${1:-}"
-local ia="${module%.ko}"
-[ -d "/sys/module/$ia" ]&&return 0
-local path_os="$gg/$KERNEL_OS_V/$module"
-local path_entware="$dg/$module"
+local ib="${module%.ko}"
+[ -d "/sys/module/$ib" ]&&return 0
+local path_os="$gi/$KERNEL_OS_V/$module"
+local path_entware="$de/$module"
 local target_path=""
 if [ -f "$path_os" ];then
 target_path="$path_os"
 if [ ! -f "$path_entware" ];then
-mkdir -p "$dg"
+mkdir -p "$de"
 cp "$path_os" "$path_entware" 2>/dev/null
 fi
 elif [ -f "$path_entware" ];then
@@ -1268,52 +1266,53 @@ fi
 elif [ "$module" = "xt_owner.ko" ];then
 return 0
 fi
-O "Модуль '$module' не найден или ошибка в загрузке"
+J "Модуль '$module' не найден или ошибка в загрузке"
 return 1
 }
-Bn(){
+loading_modules(){
 local modules="${1:-xt_TPROXY.ko xt_socket.ko xt_owner.ko xt_comment.ko ip_set_bitmap_port.ko}"
 local err_msg="Установите компонент роутера: «Модули ядра подсистемы Netfilter»"
 KERNEL_OS_V="$(uname -r)"
 for module in $modules;do
-if ! Cy "$module";then
-O "$err_msg"
-AB "$err_msg"
-J 1
+if ! Cp "$module";then
+J "$err_msg"
+X "$err_msg"
+return 1
 fi
 done
+return 0
 }
-Cz(){
-local r dev="" src="" next="" ic
+Cq(){
+local r dev="" src="" next="" ig
 r=$(ip -6 route get 2606:4700:4700::1111 2>/dev/null)||return 0
 case "$r" in unreachable*|prohibit*|blackhole*|throw*|local*|*" error "*|"")return 0;esac
-for ic in $r;do
+for ig in $r;do
 [ "$next" = "dev" ]&&{
-dev="$ic"
+dev="$ig"
 next=""
 }
 [ "$next" = "src" ]&&{
-src="$ic"
+src="$ig"
 next=""
 }
-case "$ic" in dev|src)next="$ic";esac
+case "$ig" in dev|src)next="$ig";esac
 done
 src="${src%%%*}"
 [ -n "$dev" ]&&[ "$dev" != "lo" ]&&[ -n "$src" ]||return 0
 case "$src" in [23][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:*)return 1;;*)return 0;esac
 }
-Bm(){
+Bi(){
 local v6_disabled=1
 [ -r /proc/sys/net/ipv6/conf/all/disable_ipv6 ]&&read -r v6_disabled </proc/sys/net/ipv6/conf/all/disable_ipv6 2>/dev/null
 [ "$v6_disabled" = "0" ]
 }
-BU(){
-local eo=""
-command -v iptables >/dev/null 2>&1&&eo="iptables"
-if Bm&&command -v ip6tables >/dev/null 2>&1;then
-eo="${eo:+$eo }ip6tables"
+get_iptables_list(){
+local en=""
+command -v iptables >/dev/null 2>&1&&en="iptables"
+if Bi&&command -v ip6tables >/dev/null 2>&1;then
+en="${en:+$en }ip6tables"
 fi
-echo "$eo"
+echo "$en"
 }
 AZ(){
 local chain="_NDM_HOTSPOT_PREROUTING_MANGL" attempt=1 max_attempts=30
@@ -1331,10 +1330,10 @@ sleep 1
 attempt=$((attempt+1))
 done
 local err_msg="Цепочка $chain не появилась за 30 проверок"
-AB "$err_msg"
+X "$err_msg"
 AH "$err_msg"
 }
-Bk(){
+get_mark_policy(){
 local mark="" hs=""
 if [ "$POLICY_ENABLED" = "1" ]&&[ -n "$POLICY_SEGMENT" ];then
 hs="$(echo "$POLICY_SEGMENT"|tr '[:upper:]' '[:lower:]')"
@@ -1342,14 +1341,14 @@ case "$hs" in
 br[0-9]|br[0-9][0-9])mark=$(iptables -t mangle -L -v -n|awk -v iface="$hs" '$0 ~ iface && /MARK set/ {print $NF}')
 ;;
 *)local err_msg="Название сегмента должно начинаться с br + после до 2х цифр"
-AB "$err_msg"
-U "$err_msg" >&2
+X "$err_msg"
+AB "$err_msg" >&2
 esac
 fi
 echo "$mark"
 }
 BR(){
-CG(){
+CA(){
 local target="1.1.1.1"
 [ "$IP_VERSION" = "6" ]&&target="2606:4700:4700::1111"
 if [ "$IP_VERSION" = "6" ]&&! ip -6 route show default 2>/dev/null|grep -q .;then
@@ -1359,36 +1358,36 @@ local mark_arg=""
 [ -n "$SKEEN_MARK_POLICY" ]&&mark_arg="mark $SKEEN_MARK_POLICY"
 ip -"$IP_VERSION" route get "$target" $mark_arg 2>/dev/null|grep -Eq "via|dev"
 }
-if ! CG;then
-[ -f "$bk" ]||touch "$bk"
+if ! CA;then
+[ -f "$bm" ]||touch "$bm"
 local msg="Проверьте подключение к интернету"
 local policy_segment_display="${SKEEN_POLICY_SEGMENT:-unknown}"
 [ -n "$SKEEN_MARK_POLICY" ]&&msg="$msg для сегмента $policy_segment_display"
-O "$msg"
-J 1
+J "$msg"
+return 1
 fi
 case "$SKEEN_FIREWALL_MODE" in
 redirect|tun|dns|none)return 0
 esac
-ip -"$IP_VERSION" rule del fwmark "$av" lookup "$cu" >/dev/null 2>&1||true
-ip -"$IP_VERSION" rule add fwmark "$av" lookup "$cu" pref "$cu"||{
+ip -"$IP_VERSION" rule del fwmark "$av" lookup "$ct" >/dev/null 2>&1||true
+ip -"$IP_VERSION" rule add fwmark "$av" lookup "$ct" pref "$ct"||{
 msg="Не удалось добавить правило IP для семейства $IP_VERSION"
-O "$msg"
-AB "$msg"
-J 1
+J "$msg"
+X "$msg"
+return 1
 }
-ip -"$IP_VERSION" route replace local default dev lo table "$cu"||{
-msg="Не удалось заменить локальный маршрут в таблице $cu"
-O "$msg"
-AB "$msg"
-J 1
+ip -"$IP_VERSION" route replace local default dev lo table "$ct"||{
+msg="Не удалось заменить локальный маршрут в таблице $ct"
+J "$msg"
+X "$msg"
+return 1
 }
 }
 is_valid_ipv4(){
 local addr="${1:-}"
-local ip gn o1 o2 o3 o4 o
+local ip go o1 o2 o3 o4 o
 ip="${addr%%/*}"
-gn="${addr#*/}"
+go="${addr#*/}"
 IFS=. read -r o1 o2 o3 o4 <<EOF
 $ip
 EOF
@@ -1398,16 +1397,16 @@ for o in $o1 $o2 $o3 $o4;do
 [ "$o" -le 255 ] 2>/dev/null||return 1
 done
 if [ "$ip" != "$addr" ];then
-case "$gn" in ''|[0-9]|[1-2][0-9]|3[0-2]);;*)return 1;esac
+case "$go" in ''|[0-9]|[1-2][0-9]|3[0-2]);;*)return 1;esac
 fi
 }
 is_valid_ipv6(){
-local ip="${1%%/*}" gn hs count=0 gb=0
+local ip="${1%%/*}" go hs count=0 gb=0
 [ -n "$1" ]||return 1
 if [ "$ip" != "$1" ];then
-gn="${1#*/}"
-case "$gn" in 0|[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]);;*)return 1;esac
-[ "${#gn}" -le 3 ]&&[ "$((gn))" -le 128 ]||return 1
+go="${1#*/}"
+case "$go" in 0|[1-9]|[1-9][0-9]|1[01][0-9]|12[0-8]);;*)return 1;esac
+[ "${#go}" -le 3 ]&&[ "$((go))" -le 128 ]||return 1
 fi
 case "$ip" in
 *[!0-9a-fA-F:]*|*:::*|:[!:]*|*[!:]:|:)return 1;;
@@ -1422,141 +1421,137 @@ for hs;do
 done
 if [ "$gb" = 1 ];then [ "$count" -le 7 ];else [ "$count" -eq 8 ];fi
 }
-CP(){
+CH(){
 local label="${1:-}"
 local hq="${2:-}"
-local bo ay start ha p
+local bp ax start gy p
 hq=$(printf '%s' "$hq"|tr ',\r' '  ')
 for p in $hq;do
 [ -z "$p" ]&&continue
 case "$p" in
 *-*)start="${p%-*}"
-ha="${p#*-}"
+gy="${p#*-}"
 ;;
 *:*)start="${p%:*}"
-ha="${p#*:}"
+gy="${p#*:}"
 ;;
 *)start="$p"
-ha="$p"
+gy="$p"
 esac
 start=$(printf '%s' "$start"|tr -cd '0-9')
-ha=$(printf '%s' "$ha"|tr -cd '0-9')
-if [ -z "$start" ]||[ -z "$ha" ];then
-ay="${ay:+$ay }$p"
+gy=$(printf '%s' "$gy"|tr -cd '0-9')
+if [ -z "$start" ]||[ -z "$gy" ];then
+ax="${ax:+$ax }$p"
 continue
 fi
-if [ "$start" -lt 1 ]||[ "$ha" -gt 65535 ]||[ "$start" -gt "$ha" ];then
-ay="${ay:+$ay }$p"
+if [ "$start" -lt 1 ]||[ "$gy" -gt 65535 ]||[ "$start" -gt "$gy" ];then
+ax="${ax:+$ax }$p"
 else
-if [ "$start" -eq "$ha" ];then
-bo="${bo:+$bo }$start"
+if [ "$start" -eq "$gy" ];then
+bp="${bp:+$bp }$start"
 else
-bo="${bo:+$bo }$start-$ha"
+bp="${bp:+$bp }$start-$gy"
 fi
 fi
 done
-if [ -n "$ay" ];then
-local msg="Неверные $label порт(ы): $ay"
-BM "$msg"
-CN&&U "$msg" >&2
+if [ -n "$ax" ];then
+local msg="Неверные $label порт(ы): $ax"
+BJ "$msg"
+CS&&AB "$msg" >&2
 fi
-printf '%s' "$bo"
+printf '%s' "$bp"
 }
-Bj(){
-local version="${1:-4}" fg=32 fe
-case "$version" in 4);;6)fg=128;;*)return 1;esac
-fe=$(ip -"$version" route show table all 2>/dev/null|awk '$1 == "default" { for (i=1; i<=NF; i++) if ($i == "dev") print $(i+1) }'|sort -u)
-[ -n "$fe" ]||return 0
-printf '%s\n' "$fe"|while read -r dev;do
+Bg(){
+local version="${1:-4}" fc=32 ez
+case "$version" in 4);;6)fc=128;;*)return 1;esac
+ez=$(ip -"$version" route show table all 2>/dev/null|awk '$1 == "default" { for (i=1; i<=NF; i++) if ($i == "dev") print $(i+1) }'|sort -u)
+[ -n "$ez" ]||return 0
+printf '%s\n' "$ez"|while read -r dev;do
 [ -n "$dev" ]||continue
-ip -"$version" addr show dev "$dev" scope global 2>/dev/null|awk -v pref="$fg" '$1 == "inet" || $1 == "inet6" {
+ip -"$version" addr show dev "$dev" scope global 2>/dev/null|awk -v pref="$fc" '$1 == "inet" || $1 == "inet6" {
         split($2, a, "/")
         print a[1] "/" pref
       }'
 done|sort -u|tr '\n' ' '|sed 's/ $//'
 }
-By(){
-local hc="${1:-}"
-local co em bm
-local dt line hx bu addr fv
-[ "$hc" = "4" ]&&bm="32"||bm="128"
-if [ "$hc" = "4" ];then
-co="$gl"
-em="$(Aq '@.firewall.exclude.ipv4_cidr')"
+Bs(){
+local hb="${1:-}"
+local cm el bn
+local ds line hy bu addr ft
+[ "$hb" = "4" ]&&bn="32"||bn="128"
+if [ "$hb" = "4" ];then
+cm="$gm"
+el="$(Aq '@.firewall.exclude.ipv4_cidr')"
 else
-co="$gm"
-em="$(Aq '@.firewall.exclude.ipv6_cidr')"
+cm="$gn"
+el="$(Aq '@.firewall.exclude.ipv6_cidr')"
 fi
-dt="$(Bj "$hc")"
+ds="$(Bg "$hb")"
 while IFS= read -r line;do
 [ -z "$line" ]&&continue
-case "$line" in
-\#*)continue
-esac
-hx=$(echo "$line"|cut -d ' ' -f1)
-dt="$dt $hx"
+case "$line" in \#*)continue;esac
+hy=$(echo "$line"|cut -d ' ' -f1)
+ds="$ds $hy"
 done <<EOF
-$co
+$cm
 EOF
 bu=""
-for addr in $em;do
+for addr in $el;do
 [ -z "$addr" ]&&continue
-[ "${addr#*/}" = "$addr" ]&&addr="$addr/$bm"
-case "$hc" in
-4)fv=is_valid_ipv4;;
-6)fv=is_valid_ipv6
+[ "${addr#*/}" = "$addr" ]&&addr="$addr/$bn"
+case "$hb" in
+4)ft=is_valid_ipv4;;
+6)ft=is_valid_ipv6
 esac
-if $fv "$addr";then
-dt="$dt $addr"
+if $ft "$addr";then
+ds="$ds $addr"
 else
 bu="$bu $addr"
 fi
 done
 [ -n "$bu" ]&&{
-CN&&U "Неверные IPv$hc исключения: $bu"
-BM "Неверные IPv$hc исключения: $bu"
+AB "Неверные IPv$hb исключения: $bu" >&2
+BJ "Неверные IPv$hb исключения: $bu"
 }
-echo "$dt"|sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+echo "$ds"|sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
 }
-AD(){
+AE(){
 local iptables="${1:-}"
 local table="${2:-}"
 local chain="${3:-}"
 shift 3
-$iptables -w -t "$table" -A "$chain" "$@" >/dev/null 2>&1
+$iptables -w -t "$table" -A "$chain" "$@" >/dev/null 2>&1||return 1
+if [ "$chain" = "${counted_chain:-}" ];then rule_count=$((rule_count+1));fi
 }
-Cl(){
+Ce(){
 case "${1:-}" in
 nat)printf 'tcp\n';;
 mangle)[ "$SKEEN_TPROXY_NETWORK" = "udp" ]&&printf 'udp\n'||printf 'tcp udp\n'
 esac
 }
-Cr(){
+Bc(){
 local iptables="${1:-}" table="${2:-}" chain="${3:-}"
 $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
 }
-CS(){
-local iptables="${1:-}" table="${2:-}" chain="${3:-}" flush="${4:-0}"
-if Cr "$iptables" "$table" "$chain";then
-[ "$flush" = "1" ]||return 1
+Ay(){
+local iptables="${1:-}" table="${2:-}" chain="${3:-}"
+if Bc "$iptables" "$table" "$chain";then
 $iptables -w -t "$table" -F "$chain" 2>/dev/null
 else
 $iptables -w -t "$table" -N "$chain" 2>/dev/null
 fi
 }
-As(){ CS "$1" "$2" "$3";}
-Ay(){ CS "$1" "$2" "$3" 1;}
-Q(){
+AD(){
 local iptables="${1:-}"
 local table="${2:-}"
 local chain="${3:-}"
 local type="${4:-}"
-local ad="${5:-}"
+local protocols="${5:-}"
 local connmark_match_opt=""
-BN(){
+BL(){
 local chain="${1:-}"
 connmark_match_opt="-m connmark --mark $av"
-AD "$iptables" "$table" "$chain" \
+AE "$iptables" "$table" "$chain" \
 -p tcp -m conntrack --ctstate NEW -j CONNMARK --set-mark "$av"
 }
 At(){
@@ -1566,34 +1561,32 @@ echo "$connmark_match_opt"
 fi
 }
 case "$type" in
-"ctdir_reply")AD "$iptables" "$table" "$chain" -m conntrack --ctdir REPLY -j ACCEPT
+"ctdir_reply")AE "$iptables" "$table" "$chain" -m conntrack --ctdir REPLY -j ACCEPT
 ;;
-"socket")if
-printf '%s\n' "$ad"|grep -q "tcp"
-then
-Ay "$iptables" "$table" "$bt"||return 0
-AD "$iptables" "$table" "$bt" -j MARK --set-mark "$av"
-AD "$iptables" "$table" "$bt" -j ACCEPT
-AD "$iptables" "$table" "$chain" -p tcp -m socket --transparent -g "$bt"
-fi
+"socket")case " $protocols " in
+*" tcp "*)Ay "$iptables" "$table" "$bg"||return 1
+AE "$iptables" "$table" "$bg" -j MARK --set-mark "$av"||return 1
+AE "$iptables" "$table" "$bg" -j ACCEPT||return 1
+AE "$iptables" "$table" "$chain" -p tcp -m socket --transparent -g "$bg"
+esac
 ;;
-"intercept_dns")for proto in $ad
+"intercept_dns")for proto in $protocols
 do
 if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ];then
-AD "$iptables" "$table" "$chain" \
--p "$proto" --dport "$ds" -j TPROXY --on-ip "$PROXY_IP" \
---on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$av"
+AE "$iptables" "$table" "$chain" \
+-p "$proto" --dport "$dr" -j TPROXY --on-ip "$PROXY_IP" \
+--on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$av"||return 1
 else
-AD "$iptables" "$table" "$chain" -p "$proto" --dport "$ds" -j ACCEPT
+AE "$iptables" "$table" "$chain" -p "$proto" --dport "$dr" -j ACCEPT||return 1
 fi
 done
 ;;
 "exclude_set")if
 [ "$SKEEN_EXCLUDE_PORT" = "1" ]
 then
-for proto in $ad;do
-AD "$iptables" "$table" "$chain" \
--p "$proto" -m set --match-set "$az" dst -j ACCEPT
+for proto in $protocols;do
+AE "$iptables" "$table" "$chain" \
+-p "$proto" -m set --match-set "$ay" dst -j ACCEPT||return 1
 done
 fi
 local fakeip_range="" fakeip_opt=""
@@ -1602,134 +1595,203 @@ case "$IP_VERSION" in
 6)fakeip_range="${SKEEN_FAKEIP_RANGE6:-}"
 esac
 if [ -n "$fakeip_range" ];then fakeip_opt="! -d $fakeip_range";fi
-AD "$iptables" "$table" "$chain" \
-$fakeip_opt -m set --match-set "$bj$IP_VERSION" dst -j ACCEPT
+AE "$iptables" "$table" "$chain" \
+$fakeip_opt -m set --match-set "$bk$IP_VERSION" dst -j ACCEPT
 ;;
 "intercept_fakeip")if
 [ "$SKEEN_INTERCEPT_FAKEIP" = "1" ]
 then
-AD "$iptables" "$table" "$chain" \
--m set ! --match-set "$af$IP_VERSION" dst -j ACCEPT
+AE "$iptables" "$table" "$chain" \
+-m set ! --match-set "$ae$IP_VERSION" dst -j ACCEPT
 elif [ "$SKEEN_INTERCEPT_FAKEIP" = "2" ];then
-AD "$iptables" "$table" "$chain" \
+AE "$iptables" "$table" "$chain" \
 -m set --match-set "$ap" src \
--m set ! --match-set "$af$IP_VERSION" dst -j ACCEPT
+-m set ! --match-set "$ae$IP_VERSION" dst -j ACCEPT
 fi
 ;;
-"tproxy")printf '%s\n' "$ad"|grep -q "tcp"&&BN "$chain"
-for proto in $ad;do
-AD "$iptables" "$table" "$chain" \
+"tproxy")case " $protocols " in
+*" tcp "*)BL "$chain"||return 1;esac
+for proto in $protocols;do
+AE "$iptables" "$table" "$chain" \
 -p "$proto" $(At "$proto") -j TPROXY --on-ip "$PROXY_IP" \
---on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$av"
+--on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$av"||return 1
 done
 ;;
 "keendns_accept")local k_port
 k_port=$($iptables -t mangle -L INPUT -v -n|awk '/_NDM_HTTP_INPUT_TLS_/ {split($NF, a, ":"); print a[2]}')
 [ -z "$k_port" ]&&return 0
 local rule="-m mark --mark $av -j ACCEPT -m comment --comment skeen_keendns"
-for proto in $ad;do
+for proto in $protocols;do
 if ! $iptables -w -t "$table" -C "$chain" -p "$proto" --dport "$k_port" $rule >/dev/null 2>&1;then
-$iptables -w -t "$table" -I "$chain" -p "$proto" --dport "$k_port" $rule
+$iptables -w -t "$table" -I "$chain" -p "$proto" --dport "$k_port" $rule||return 1
 fi
 done
 ;;
-"redirect")BN "$chain"
-AD "$iptables" "$table" "$chain" \
--p "$ad" $(At "$ad") -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
+"redirect")BL "$chain"||return 1
+AE "$iptables" "$table" "$chain" \
+-p "$protocols" $(At "$protocols") -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
 ;;
 "proxy_router_dns")if
 [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]
 then
-Ay "$iptables" "$table" "$bv"||return 0
-AD "$iptables" "$table" "$bv" -j MARK --set-mark "$av"
-for proto in $ad;do
-AD "$iptables" "$table" "$chain" -p "$proto" --dport "$ds" -g "$bv"
+Ay "$iptables" "$table" "$bi"||return 1
+AE "$iptables" "$table" "$bi" -j MARK --set-mark "$av"||return 1
+for proto in $protocols;do
+AE "$iptables" "$table" "$chain" -p "$proto" --dport "$dr" -g "$bi"||return 1
 done
-chain="$bv"
+chain="$bi"
 fi
-AD "$iptables" "$table" "$chain" -j ACCEPT
+AE "$iptables" "$table" "$chain" -j ACCEPT
 ;;
-"proxy_router_mark")for proto in $ad
+"proxy_router_mark")for proto in $protocols
 do
-AD "$iptables" "$table" "$chain" -p "$proto" -j MARK --set-mark "$av"
+AE "$iptables" "$table" "$chain" -p "$proto" -j MARK --set-mark "$av"||return 1
 done
-AD "$iptables" "$table" "$chain" -j ACCEPT
 esac
 }
-Bo(){
-local iptables="${1:-}"
-local table="${2:-}"
-local chain="${3:-}"
-local ad="${4:-}"
+CV(){
+local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" kind
 case "$chain" in
-"$aq")if
+"$ai")if
 [ "$table" = "mangle" ]
 then
-Q "$iptables" "$table" "$chain" "ctdir_reply" "$ad"
-Q "$iptables" "$table" "$chain" "socket" "$ad"
-Q "$iptables" "$table" "$chain" "intercept_dns" "$ad"
-Q "$iptables" "$table" "$chain" "exclude_set" "$ad"
-Q "$iptables" "$table" "$chain" "intercept_fakeip" "$ad"
-Q "$iptables" "$table" "$chain" "tproxy" "$ad"
-Q "$iptables" "$table" "INPUT" "keendns_accept" "$ad"
+for kind in ctdir_reply socket intercept_dns exclude_set intercept_fakeip tproxy;do
+AD "$iptables" "$table" "$chain" "$kind" "$protocols"||return 1
+done
+AD "$iptables" "$table" "INPUT" "keendns_accept" "$protocols"
 elif [ "$table" = "nat" ];then
-Q "$iptables" "$table" "$chain" "ctdir_reply" "$ad"
-Q "$iptables" "$table" "$chain" "exclude_set" "$ad"
-Q "$iptables" "$table" "$chain" "intercept_fakeip" "$ad"
-Q "$iptables" "$table" "$chain" "redirect" "$ad"
+for kind in ctdir_reply exclude_set intercept_fakeip redirect;do
+AD "$iptables" "$table" "$chain" "$kind" "$protocols"||return 1
+done
 fi
 ;;
-"$ar")Q "$iptables" "$table" "$chain" "ctdir_reply" "$ad"
+"$ar")AD "$iptables" "$table" "$chain" "ctdir_reply" "$protocols"||return 1
 if [ "$table" = "mangle" ];then
-Q "$iptables" "$table" "$chain" "proxy_router_dns" "$ad"
-Q "$iptables" "$table" "$chain" "exclude_set" "$ad"
-Q "$iptables" "$table" "$chain" "proxy_router_mark" "$ad"
+AD "$iptables" "$table" "$chain" "proxy_router_dns" "$protocols"||return 1
+AD "$iptables" "$table" "$chain" "exclude_set" "$protocols"||return 1
+AD "$iptables" "$table" "$chain" "proxy_router_mark" "$protocols"
 elif [ "$table" = "nat" ];then
-Q "$iptables" "$table" "$chain" "exclude_set" "$ad"
-Q "$iptables" "$table" "$chain" "redirect" "$ad"
+AD "$iptables" "$table" "$chain" "exclude_set" "$protocols"||return 1
+AD "$iptables" "$table" "$chain" "redirect" "$protocols"
 fi
 esac
 }
-Bd(){
-local iptables="${1:-}" table="${2:-}" chain="${3:-}" hb="${4:-}"
-local hv="-m conntrack ! --ctstate INVALID -g $hb"
-local r1="$hv" r2=""
+CR(){
+local iptables="${1:-}" table="${2:-}" chain="${3:-}" ha="${4:-}"
+local hv="-m conntrack ! --ctstate INVALID -g $ha"
+local r1="$hv" r2="" r
 case "$chain" in
 PREROUTING)if
 [ -n "$SKEEN_MARK_POLICY" ]
 then
 r1="-m connmark --mark $SKEEN_MARK_POLICY $hv"
-[ "$table" != "$bp" ]&&[ "$SKEEN_PROXY_ROUTER" = "1" ]&&r2="-m mark --mark $av $hv"
+[ "$table" != "$bq" ]&&[ "$SKEEN_PROXY_ROUTER" = "1" ]&&r2="-m mark --mark $av $hv"
 fi
 ;;
-OUTPUT)r1="-m owner ! --gid-owner $as $hv"
+OUTPUT)r1="-m owner ! --gid-owner $aq $hv"
 esac
 for r in "$r1" "$r2";do
 [ -z "$r" ]&&continue
-$iptables -w -t "$table" -C "$chain" $r >/dev/null 2>&1||$iptables -w -t "$table" -A "$chain" $r
+if ! $iptables -w -t "$table" -C "$chain" $r >/dev/null 2>&1;then
+$iptables -w -t "$table" -A "$chain" $r >/dev/null 2>&1||return 1
+rules_changed=1
+fi
 done
+return 0
 }
-Bp(){
-local iptables="${1:-}"
-local table="${2:-}"
-local ad="${3:-}"
-As "$iptables" "$table" "$ar"||return 0
-Bo "$iptables" "$table" "$ar" "$ad"
-Bd "$iptables" "$table" OUTPUT "$ar"
+As(){
+local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" dy="" fx line ik="" count=0
+fx=$("$ipt" -w -t "$table" -S "$chain" 2>/dev/null)||return 1
+while IFS= read -r line;do
+case "$line" in "-A $chain "*)count=$((count+1))
+ik="$line"
+esac
+done <<EOF
+$fx
+EOF
+[ "$count" -gt 1 ]||return 1
+local tag="skeen_ready:$((count-1))"
+case "$ik" in
+"-A $chain -m comment --comment $tag -j RETURN"|"-A $chain -m comment --comment \"$tag\" -j RETURN");;
+*)return 1
+esac
+if [ "$table" = "mangle" ];then
+if [ "$chain" = "$ai" ];then
+case " $protocols " in *" tcp "*)dy="$bg";esac
+elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ];then
+dy="$bi"
+fi
+fi
+[ -n "$dy" ]||return 0
+fx=$("$ipt" -w -t "$table" -S "$dy" 2>/dev/null)||return 1
+count=0
+while IFS= read -r line;do
+case "$line" in "-A $dy "*)count=$((count+1));esac
+done <<EOF
+$fx
+EOF
+[ "$count" -eq 2 ]
 }
-CJ(){
+BP(){
+local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}" hj=1
+local counted_chain="$chain" rule_count=0
+if ! "$ipt" -w -t "$table" -N "$chain" >/dev/null 2>&1;then
+if As "$ipt" "$table" "$chain" "$protocols";then
+hj=0
+else
+"$ipt" -w -t "$table" -F "$chain" >/dev/null 2>&1||return 1
+fi
+fi
+if [ "$hj" = 1 ];then
+CV "$ipt" "$table" "$chain" "$protocols"||return 1
+AE "$ipt" "$table" "$chain" -m comment --comment "skeen_ready:$rule_count" -j RETURN||return 1
+As "$ipt" "$table" "$chain" "$protocols"||return 2
+rules_changed=1
+fi
+CR "$ipt" "$table" "$parent" "$chain"
+}
+CL()(local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols failed_chain attempt rc rules_changed=0
+protocols="$(Ce "$table")"
+for attempt in 1 2;do
+failed_chain="$ai"
+rc=0
+BP "$ipt" "$table" PREROUTING "$ai" "$protocols"||rc=$?
+if [ "$rc" = 0 ]&&[ "$SKEEN_PROXY_ROUTER" = "1" ];then
+failed_chain="$ar"
+BP "$ipt" "$table" OUTPUT "$ar" "$protocols"||rc=$?
+if [ "$rc" = 0 ]&&! As "$ipt" "$table" "$ai" "$protocols";then
+failed_chain="$ai"
+rc=2
+fi
+fi
+if [ "$rc" = 0 ];then
+[ "$rules_changed" = 0 ]||Ae "$ipt" "$hook_table"
+return 0
+fi
+[ "$attempt" = 1 ]||break
+[ "$rc" = 2 ]&&continue
+if Bc "$ipt" "$table" "$failed_chain";then
+[ "$failed_chain" = "$ai" ]&&break
+Bc "$ipt" "$table" "$ai"&&break
+fi
+done
+local msg="Не удалось применить правила фаервола: $ipt/$table/$failed_chain"
+J "$msg"
+X "$msg"
+return 1)
+CD(){
 local major
 major="$(ndmc -c "show version"|awk '/release:/ {print $2}'|cut -d'.' -f1)"
 if [ "$major" -lt 5 ];then
-O "Версия KeeneticOS ниже 5-ой"&&return 1
+J "Версия KeeneticOS ниже 5-ой"&&return 1
 fi
 }
-DF(){
-local bg="${1:-}"
+Cw(){
+local bf="${1:-}"
 local opkgtun_desc="${2:-}"
 local al="OpkgTun0"
-local dr et dp
-if [ -z "$bg" ]||[ -z "$opkgtun_desc" ];then
+local dq es dn
+if [ -z "$bf" ]||[ -z "$opkgtun_desc" ];then
 P "Синтаксис создания интерфейса OpkgTun:"
 P "skeen tun create <ipv4> <имя>"
 return
@@ -1737,54 +1799,54 @@ fi
 case "$opkgtun_desc" in
 [!A-Za-z0-9_-]*)AH "Недопустимое имя, допустимые символы: A–Z, a–z, 0–9, _ и -"
 esac
-if ! is_valid_ipv4 "$bg";then
-O "Неверный IPv4 адрес: $bg"
+if ! is_valid_ipv4 "$bf";then
+J "Неверный IPv4 адрес: $bf"
 return
 fi
-bg="${bg%%/*}"
-dr="$(ndmc -c show interface)"
-if echo "$dr"|grep -q "^[[:space:]]*description:[[:space:]]*$opkgtun_desc$";then
-O "Интерфейс с именем '$opkgtun_desc' уже существует"
+bf="${bf%%/*}"
+dq="$(ndmc -c show interface)"
+if echo "$dq"|grep -q "^[[:space:]]*description:[[:space:]]*$opkgtun_desc$";then
+J "Интерфейс с именем '$opkgtun_desc' уже существует"
 return
 fi
-if echo "$dr"|awk -v ip="$bg" '/^[[:space:]]*address:/ {
+if echo "$dq"|awk -v ip="$bf" '/^[[:space:]]*address:/ {
         sub(/.*: */, "", $0)
         if ($0 == ip) found=1
     }
     END { exit !found }';then
-AH "IP адрес $bg уже используется"
+AH "IP адрес $bf уже используется"
 fi
-et="$(echo "$dr"|grep 'id:[[:space:]]*OpkgTun'|awk -F'OpkgTun' '{print $2}')"
-if [ -n "$et" ];then
+es="$(echo "$dq"|grep 'id:[[:space:]]*OpkgTun'|awk -F'OpkgTun' '{print $2}')"
+if [ -n "$es" ];then
 local i=0
-while printf '%s\n' "$et"|grep -qx "$i";do
+while printf '%s\n' "$es"|grep -qx "$i";do
 i=$((i+1))
 done
 al="OpkgTun$i"
 fi
-dp=$(echo "$al"|tr '[:upper:]' '[:lower:]')
+dn=$(echo "$al"|tr '[:upper:]' '[:lower:]')
 AX(){
-Cf "$opkgtun_desc"
+CY "$opkgtun_desc"
 AH "Не удалось установить $1 для интерфейса"
 }
-ndmc -c interface "$al"||{ O "Не удалось создать интерфейс"&&return;}
+ndmc -c interface "$al"||{ J "Не удалось создать интерфейс"&&return;}
 ndmc -c interface "$al" description "$opkgtun_desc"||AX "description"
-ndmc -c interface "$al" ip address "$bg/32"||AX "ip address"
+ndmc -c interface "$al" ip address "$bf/32"||AX "ip address"
 ndmc -c interface "$al" ip tcp adjust-mss pmtu||AX "ip tcp adjust-mss pmtu"
-ndmc -c ip route default "$bg" "$al"||AX "ip route default"
+ndmc -c ip route default "$bf" "$al"||AX "ip route default"
 ndmc -c interface "$al" ip global auto||AX "ip global auto"
 ndmc -c interface "$al" up&&ndmc -c system configuration save
-X "OpkgTun интерфейс с именем '$opkgtun_desc' был успешно создан"
+h "OpkgTun интерфейс с именем '$opkgtun_desc' был успешно создан"
 local opkgtun_name_display interface_name_display
-opkgtun_name_display="$(AW "\"$dp\"")"
-interface_name_display="$(DD '"interface_name"')"
+opkgtun_name_display="$(AW "\"$dn\"")"
+interface_name_display="$(Cu '"interface_name"')"
 echo "Используйте имя $opkgtun_name_display для поля $interface_name_display в конфигурации tun"
 }
-Cf(){
+CY(){
 local opkgtun_desc="${1:-}"
 local al
 if [ -z "$opkgtun_desc" ];then
-O "Пожалуйста, укажите имя для интерфейса OpkgTun"
+J "Пожалуйста, укажите имя для интерфейса OpkgTun"
 P "skeen tun delete <имя>"
 return
 fi
@@ -1794,50 +1856,49 @@ al=$(ndmc -c show interface|awk -v d="$opkgtun_desc" '
       /^[[:space:]]*description:/   { desc=$0; sub(/.*: */, "", desc); if(desc==d){print iface; exit} }')
 case "$al" in
 OpkgTun[0-9]*)ndmc -c no interface "$al"||{
-O "Failed to delete the interface"&&return
+J "Failed to delete the interface"&&return
 }
 ndmc -c system configuration save
-X "Интерфейс '$al' был успешно удален"
+h "Интерфейс '$al' был успешно удален"
 ;;
-*)O "Имя интерфейса: '$al' не является OpkgTun"
-O "Вы можете удалять только интерфейсы типа OpkgTun"
+*)J "Имя интерфейса: '$al' не является OpkgTun"
+J "Вы можете удалять только интерфейсы типа OpkgTun"
 esac
 else
-O "Интерфейс с именем $opkgtun_desc не существует"
+J "Интерфейс с именем $opkgtun_desc не существует"
 fi
 }
-DJ(){
-local ek
-ek="$(ndmc -c show interface|awk '/^Interface, name = "OpkgTun/ {p=1} /^Interface, name =/ && !/^Interface, name = "OpkgTun/ {p=0} p')"
-[ -z "$ek" ]&&P "Интерфейсы типа OpkgTun не найдены"||echo "$ek"
+DA(){
+local ej
+ej="$(ndmc -c show interface|awk '/^Interface, name = "OpkgTun/ {p=1} /^Interface, name =/ && !/^Interface, name = "OpkgTun/ {p=0} p')"
+[ -z "$ej" ]&&P "Интерфейсы типа OpkgTun не найдены"||echo "$ej"
 }
-Cn(){
-iptables -w -t filter -S "$bc" >/dev/null 2>&1&&return 1
-iptables -w -t filter -N "$bc" 2>/dev/null
-iptables -w -t filter -A "$bc" -i opkgtun+ -j ACCEPT
-iptables -w -t filter -A "$bc" -o opkgtun+ -j ACCEPT
-iptables -w -t filter -A INPUT -i opkgtun+ -j "$bc"
-iptables -w -t filter -A OUTPUT -o opkgtun+ -j "$bc"
-return 0
+Cg(){
+iptables -w -t filter -S "$bb" >/dev/null 2>&1&&return 2
+iptables -w -t filter -N "$bb"||return 1
+iptables -w -t filter -A "$bb" -i opkgtun+ -j ACCEPT||return 1
+iptables -w -t filter -A "$bb" -o opkgtun+ -j ACCEPT||return 1
+iptables -w -t filter -A INPUT -i opkgtun+ -j "$bb"||return 1
+iptables -w -t filter -A OUTPUT -o opkgtun+ -j "$bb"||return 1
 }
-AK(){
-local cr
-AL||return 1
-cr="$(mktemp "$bw/.skeen-script.XXXXXX")"||return 1
-if cp "$ae" "$cr"&&chmod 700 "$cr"&&mv -fT "$cr" "$ag";then
+AM(){
+local co
+AJ||return 1
+co="$(mktemp "$bl/.skeen-script.XXXXXX")"||return 1
+if cp "$ad" "$co"&&chmod 700 "$co"&&mv -fT "$co" "$af";then
 return 0
 fi
-rm -f "$cr"
+rm -f "$co"
 return 1
 }
 Ab(){
-local gr="${1:-}" tables="${2:-}" ik="${3:-0}"
-echo "#!/bin/sh"
-echo "# $aa v$ck firewall hook"
-printf '%s\n' "printf '%s\\n' \"$gr\" | grep -q \"\$type\" || exit 0"
-if [ "$ik" = "1" ];then echo "exit 0";else
-printf '%s\n' "printf '%s\\n' \"$tables\" | grep -q \"\$table\" || exit 0"
-fi
+local tp="" x
+for x in ${1:-};do tp="${tp:+$tp|}$x";done
+printf '#!/bin/sh\n# %s v%s firewall hook\n' "$aa" "$ci"
+[ -n "$tp" ]&&printf 'case "$type" in %s) ;; *) exit 0 ;; esac\n' "$tp"||printf 'exit 0\n'
+if [ "${3:-0}" = "1" ];then printf 'exit 0\n';elif [ -n "${2:-}" ];then
+printf 'case "$table" in %s) ;; *) exit 0 ;; esac\n' "$2"
+else printf 'exit 0\n';fi
 }
 Aa(){
 echo "export SKEEN_REDIRECT_DNS_ENABLED=\"$SKEEN_REDIRECT_DNS_ENABLED\""
@@ -1848,118 +1909,159 @@ echo "export SKEEN_FAKEIP_RANGE6=\"$SKEEN_FAKEIP_RANGE6\""
 }
 AO(){
 local hn=1
-if [ ! -f "$ag" ]||[ ! -r "$ag" ]||[ ! -x "$ag" ]||CT "$ae" "$ag";then
-if ! AK;then
-rm -f "$ag"
+if [ ! -f "$af" ]||[ ! -r "$af" ]||[ ! -x "$af" ]||CK "$ad" "$af";then
+if ! AM;then
+rm -f "$af"
 hn=0
 fi
 fi
-printf 'skeen_script="%s"\n' "$ae"
+printf 'skeen_script="%s"\n' "$ad"
 if [ "$hn" = 1 ];then
 printf 'if [ -f "%s" ] && [ -r "%s" ] && [ -x "%s" ]; then\n  skeen_script="%s"\nfi\n' \
-"$ag" "$ag" "$ag" "$ag"
+"$af" "$af" "$af" "$af"
 fi
-printf '"%s" apply_firewall netfilter "%s"\n' '$skeen_script' '$table'
+printf '"%s" apply_firewall netfilter "%s"\nexit 0\n' '$skeen_script' '$table'
 }
-BC(){
+BB(){
 for set_name in "$@";do
 [ -n "$set_name" ]||continue
 ipset destroy "$set_name" 2>/dev/null||ipset flush "$set_name" 2>/dev/null||true
 done
 }
-CZ(){
-local da fh ew bl fu ea
+prepare_firewall(){
+local cz ie ij has_opkgtun fr exclude_ports
 P "Подготовка фаервола:"
-da="Подготовка фаервола завершена"
-get_singbox_config
-fh="$(BB "redirect")"
-SKEEN_REDIRECT_PORT="$(echo "$fh"|cut -d'|' -f1)"
-ew="$(BB "tproxy")"
-SKEEN_TPROXY_PORT="$(echo "$ew"|cut -d'|' -f1)"
-SKEEN_TPROXY_NETWORK="$(echo "$ew"|cut -d'|' -f2)"
-for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT;do Ce "$port";done
-bl="$(BB "tun")"
-SKEEN_TUN_ENABLED="0"
-if [ -n "$bl" ];then
-SKEEN_TUN_ENABLED="1"
+cz="Подготовка фаервола завершена"
+Q get_singbox_config
+detect_firewall_mode(){
+local line fm port network hx
+SKEEN_REDIRECT_PORT=""
+SKEEN_TPROXY_PORT=""
+SKEEN_TPROXY_NETWORK=""
+tun_enabled="0"
+while IFS= read -r line;do
+[ -n "$line" ]||continue
+fm=$(jsonfilter -s "$line" -e '$.type' 2>/dev/null)
+case "$fm" in
+redirect)if
+[ -z "$SKEEN_REDIRECT_PORT" ]
+then
+port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
+[ -n "$port" ]&&SKEEN_REDIRECT_PORT="$port"
+fi
+;;
+tproxy)if
+[ -z "$SKEEN_TPROXY_PORT" ]
+then
+port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
+if [ -n "$port" ];then
+SKEEN_TPROXY_PORT="$port"
+network=$(jsonfilter -s "$line" -e '$.network' 2>/dev/null)
+SKEEN_TPROXY_NETWORK="${network:-tcp udp}"
+fi
+fi
+;;
+tun)if
+[ "$tun_enabled" = "0" ]
+then
+hx=$(jsonfilter -s "$line" -e '$.interface_name' 2>/dev/null)
+case "$hx" in *opkgtun*)has_opkgtun=" + tun";esac
+fi
+esac
+done <<EOF
+$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[*]' 2>/dev/null)
+EOF
+if [ "$tun_enabled" = "1" ];then
 for i in /sys/class/net/opkgtun*;do
 [ -e "$i" ]||continue
+if [ "$(cat "$i/tx_queue_len" 2>/dev/null)" != "2000" ];then
 ip link set dev "${i##*/}" txqueuelen 2000
+fi
 done
 fi
-if [ -n "$SKEEN_TPROXY_PORT" ]&&[ "$SKEEN_TPROXY_NETWORK" = "tcpudp" ];then
+for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT;do BK "$port"||return 1;done
+if [ -n "$SKEEN_TPROXY_PORT" ]&&[ "$SKEEN_TPROXY_NETWORK" = "tcp udp" ];then
 SKEEN_FIREWALL_MODE="tproxy"
-SKEEN_TPROXY_NETWORK="tcp udp"
 elif [ -n "$SKEEN_REDIRECT_PORT" ]&&[ -n "$SKEEN_TPROXY_PORT" ]&&[ "$SKEEN_TPROXY_NETWORK" != "tcp" ];then
 SKEEN_FIREWALL_MODE="hybrid"
 elif [ -n "$SKEEN_REDIRECT_PORT" ];then
 SKEEN_FIREWALL_MODE="redirect"
-elif [ -n "$bl" ];then
+elif [ -n "$has_opkgtun" ];then
 SKEEN_FIREWALL_MODE="tun"
 else
 SKEEN_FIREWALL_MODE="none"
 fi
-[ "$SKEEN_FIREWALL_MODE" != "none" ]&&AZ
-AE " - Обнаружен режим фаервола: $SKEEN_FIREWALL_MODE $bl"
-BI
+AF " - Обнаружен режим фаервола: $SKEEN_FIREWALL_MODE$has_opkgtun"
+return 0
+}
+Q detect_firewall_mode
+wait_hotspot_chain(){ [ "$SKEEN_FIREWALL_MODE" != "none" ]&&AZ;}
+Q wait_hotspot_chain
+Q get_firewall_config
+detect_dns_mode(){
 SKEEN_INTERCEPT_DNS_ENABLED="0"
 SKEEN_REDIRECT_DNS_ENABLED="0"
 SKEEN_REDIRECT_DNS_PORT=""
 SKEEN_FAKEIP_RANGE4=""
 SKEEN_FAKEIP_RANGE6=""
-if Cb;then
+if CU;then
 local msg_dns_detect=" - Обнаружена конфигурация DNS:"
 if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ];then
 if [ -z "$FIREWALL_REDIRECT_DNS_PORT" ];then
 local msg_err="Включен редирект DNS, но порт не указан в конфигурации $aa"
-O "$msg_err"
-AB "$msg_err"
-J 1
+J "$msg_err"
+X "$msg_err"
+return 1
 fi
-Ce "$FIREWALL_REDIRECT_DNS_PORT"
+BK "$FIREWALL_REDIRECT_DNS_PORT"||return 1
 SKEEN_REDIRECT_DNS_ENABLED="1"
 SKEEN_REDIRECT_DNS_PORT="$FIREWALL_REDIRECT_DNS_PORT"
 SKEEN_REDIRECT_DNS_USE_POLICY="$FIREWALL_REDIRECT_DNS_USE_POLICY"
 [ "$SKEEN_FIREWALL_MODE" = "none" ]&&SKEEN_FIREWALL_MODE="dns"
-AE "$msg_dns_detect redirect"
+AF "$msg_dns_detect redirect"
 fi
 if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ]&&[ "$FIREWALL_INTERCEPT_DNS" = "1" ];then
-U "Включен редирект и перехват DNS, будет работать только редирект"
+AB "Включен редирект и перехват DNS, будет работать только редирект"
 elif [ "$FIREWALL_INTERCEPT_DNS" = "1" ];then
 case "$SKEEN_FIREWALL_MODE" in
 tproxy|hybrid)SKEEN_INTERCEPT_DNS_ENABLED="1"
-AE "$msg_dns_detect intercept"
+AF "$msg_dns_detect intercept"
 ;;
-*)U "В режиме '$SKEEN_FIREWALL_MODE' перехват DNS не работает"
+*)AB "В режиме '$SKEEN_FIREWALL_MODE' перехват DNS не работает"
 esac
 fi
 if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]||[ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ];then
-if CU;then
-BV(){
-local family="${1:-}" range="${2:-not_set}" fc="${3:-}"
-local hf="Неверный диапазон IPv$family для FakeIP: $range, будет использоваться $fc"
+if CM;then
+BT(){
+local family="${1:-}" range="${2:-not_set}" ey="${3:-}"
+local he="Неверный диапазон IPv$family для FakeIP: $range, будет использоваться $ey"
 if ! "is_valid_ipv$family" "$range";then
-U "$hf" >&2
-BM "$hf"
-printf '%s' "$fc"
-return 0
+AB "$he" >&2
+BJ "$he"
+printf '%s' "$ey"
+return 1
 fi
 printf '%s' "$range"
 }
-SKEEN_FAKEIP_RANGE4="$(BV 4 "$FAKEIP_RANGE4" "$ep")"
+SKEEN_FAKEIP_RANGE4="$(BT 4 "$FAKEIP_RANGE4" "$eo")"
 if [ "$NETWORK_IPV6" = "1" ];then
-SKEEN_FAKEIP_RANGE6="$(BV 6 "$FAKEIP_RANGE6" "$er")"
+SKEEN_FAKEIP_RANGE6="$(BT 6 "$FAKEIP_RANGE6" "$ep")"
 fi
 fi
 fi
 elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ]||[ "$FIREWALL_INTERCEPT_DNS" = "1" ];then
-U "Заданы настройки DNS в $aa, но $h не нестроен"
+AB "Заданы настройки DNS в $aa, но $h не нестроен"
 fi
-[ "$CALLER" != "netfilter" ]&&Bm&&Cz&&U "IPv6 в $aa включён, но не найден IPv6-маршрут. Отключение: network.ipv6=0"
-if [ "$SKEEN_FIREWALL_MODE" = "tun" ]||[ "$SKEEN_FIREWALL_MODE" = "dns" ];then
+}
+Q detect_dns_mode
+check_ipv6_enabled(){
+[ "$CALLER" != "netfilter" ]&&Cq&&AB "IPv6 в $aa включён, но не найден IPv6-маршрут. Отключение: network.ipv6=0"
+}
+Bi&&Q check_ipv6_enabled
+write_firewall_hook_0(){
 {
 local tables="filter"
-SKEEN_IPTABLES_LIST="$(BU)"
+SKEEN_IPTABLES_LIST="$(get_iptables_list)"
 if [ "$SKEEN_FIREWALL_MODE" = "dns" ];then
 tables="nat"
 elif [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ];then
@@ -1970,18 +2072,21 @@ echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
 [ "$SKEEN_FIREWALL_MODE" = "tun" ]&&echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
 echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
 if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ];then
-Bn xt_comment.ko
-[ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ]&&SKEEN_MARK_POLICY="$(Bk)"
+loading_modules xt_comment.ko||return 1
+[ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ]&&SKEEN_MARK_POLICY="$(get_mark_policy)"
 echo "export SKEEN_MARK_POLICY=\"${SKEEN_MARK_POLICY:-}\""
 Aa
 fi
 AO
-} >"$ah"
-chmod +x "$ah"
-X "$da"
+} >"$ag"
+chmod +x "$ag"
+}
+if [ "$SKEEN_FIREWALL_MODE" = "tun" ]||[ "$SKEEN_FIREWALL_MODE" = "dns" ];then
+Q write_firewall_hook_0
+h "$cz"
 return 0
 elif [ "$SKEEN_FIREWALL_MODE" = "none" ];then
-X "$da"
+h "$cz"
 return 0
 fi
 if [ "$SKEEN_FIREWALL_MODE" = "redirect" ];then
@@ -1989,109 +2094,113 @@ SKEEN_FIREWALL_NETWORK="tcp"
 else
 SKEEN_FIREWALL_NETWORK="tcp udp"
 fi
-AE " - Проверка и загрузка модулей..."
-Bn
-SKEEN_MARK_POLICY="$(Bk)"
-fu=1
+AF " - Проверка и загрузка модулей..."
+Q loading_modules||return 1
+SKEEN_MARK_POLICY="$(Q get_mark_policy)"
+fr=1
 if [ "$POLICY_ENABLED" != "1" ];then
-AE " - Политика отключена в skeen.json"
+AF " - Политика отключена в skeen.json"
 elif [ -z "$POLICY_SEGMENT" ];then
-AE " - Имя сегмента не задано"
+AF " - Имя сегмента не задано"
 elif [ -z "$SKEEN_MARK_POLICY" ];then
-U "Политика сегмента $POLICY_SEGMENT недоступна"
+AB "Политика сегмента $POLICY_SEGMENT недоступна"
 else
-AE " - Маршрутизация политики сегмента: $POLICY_SEGMENT"
-fu=0
+AF " - Маршрутизация политики сегмента: $POLICY_SEGMENT"
+fr=0
 fi
-[ "$fu" = 1 ]&&U "Маршрутизация всего устройства. Настроить политику для сегмента можно в skeen.json (policy.segment)."
+[ "$fr" = 1 ]&&AB "Маршрутизация всего устройства. Настроить политику для сегмента можно в skeen.json (policy.segment)."
 SKEEN_PROXY_ROUTER="0"
 [ "$FIREWALL_PROXY_ROUTER" = "1" ]&&SKEEN_PROXY_ROUTER="1"
-SKEEN_IPTABLES_LIST="$(BU)"
+SKEEN_IPTABLES_LIST="$(Q get_iptables_list)"
 if [ -z "$SKEEN_IPTABLES_LIST" ];then
 local msg_err="Нет поддерживаемых iptables"
-O "$msg_err"
-AB "$msg_err"
-J 1
+J "$msg_err"
+X "$msg_err"
+return 1
 fi
-Cg(){
-local cy="${1:-}"
-local ports="${2:-}"
-ipset create "$cy" bitmap:port range 0-65535 -exist
-ipset flush "$cy" 2>/dev/null||true
-if [ -n "$ports" ];then
-{
-for p in $ports;do
-printf "add %s %s\n" "$cy" "$p"
-done
-}|ipset restore
-fi
-}
+prepare_port_set(){
 SKEEN_EXCLUDE_PORT="0"
-ea="$(CP "exclude" "$(Aq '@.firewall.exclude.port')")"
-if [ -n "$ea" ];then
-Cg "$az" "$ea"
-ipset del "$az" 443 -! 2>/dev/null
-ipset del "$az" 80 -! 2>/dev/null
-SKEEN_EXCLUDE_PORT="1"
+exclude_ports="$(CH "exclude" "$(Aq '@.firewall.exclude.port')")"
+CZ(){
+local cx="${1:-}" ports="${2:-}"
+ipset create "$cx" bitmap:port range 0-65535 -exist
+ipset flush "$cx" 2>/dev/null||true
+if [ -n "$ports" ];then
+{ for p in $ports;do printf "add %s %s\n" "$cx" "$p";done;}|ipset restore
 fi
-Bq(){
-local hz="${1:-}"
-local family="${2:-}"
-local cy="$bj$hz"
-ipset create "$cy" hash:net family "$family" -exist
-ipset flush "$cy" 2>/dev/null||true
-By "$hz"|tr ' ' '\n'|{
+}
+if [ -n "$exclude_ports" ];then
+SKEEN_EXCLUDE_PORT="1"
+CZ "$ay" "$exclude_ports"
+ipset del "$ay" 443 -! 2>/dev/null
+ipset del "$ay" 80 -! 2>/dev/null
+fi
+}
+Q prepare_port_set
+prepare_net_ipset(){
+Bj(){
+local ia="${1:-}" family="${2:-}"
+local cx="$bk$ia"
+ipset create "$cx" hash:net family "$family" -exist
+ipset flush "$cx" 2>/dev/null||true
+Bs "$ia"|tr ' ' '\n'|{
 while read -r addr;do
-[ -n "$addr" ]&&printf "add %s %s -exist\n" "$cy" "$addr"
+[ -n "$addr" ]&&printf "add %s %s -exist\n" "$cx" "$addr"
 done
 }|ipset restore
 }
-if printf '%s\n' "$SKEEN_IPTABLES_LIST"|grep -q "iptables";then
-Bq 4 inet
+for tool in $SKEEN_IPTABLES_LIST;do
+case "$tool" in *iptables*)Bj 4 inet;esac
+if [ "$NETWORK_IPV6" = "1" ];then
+case "$tool" in *ip6tables*)Bj 6 inet6;esac
 fi
-if [ "$NETWORK_IPV6" = "1" ]&&printf '%s\n' "$SKEEN_IPTABLES_LIST"|grep -q "ip6tables";then
-Bq 6 inet6
-fi
-CR(){
+done
+}
+Q prepare_net_ipset
+SKEEN_INTERCEPT_FAKEIP="0"
+prepare_fakeip_ipset(){
+CJ(){
+local err_msg="" eb
 if [ ! -f "$au" ];then
 touch "$au"||{
-O "Ошибка создания файла $au"
+err_msg="Ошибка создания файла $au"
+X "$err_msg"
+J "$err_msg"
 return 1
 }
 fi
-local temp_file
-temp_file=$(mktemp)||{
-O "Ошибка создания временного файла для ipset $af"
+eb=$(mktemp)||{
+err_msg="Ошибка создания временного файла для ipset $ae"
+X "$err_msg"
+J "$err_msg"
 return 1
 }
 {
-echo "create ${af}4 hash:net family inet maxelem 65536 -exist"
-echo "add ${af}4 $SKEEN_FAKEIP_RANGE4 -exist"
+echo "create ${ae}4 hash:net family inet maxelem 65536 -exist"
+echo "add ${ae}4 $SKEEN_FAKEIP_RANGE4 -exist"
 if [ "$NETWORK_IPV6" = "1" ];then
-echo "create ${af}6 hash:net family inet6 maxelem 65536 -exist"
-echo "add ${af}6 $SKEEN_FAKEIP_RANGE6 -exist"
+echo "create ${ae}6 hash:net family inet6 maxelem 65536 -exist"
+echo "add ${ae}6 $SKEEN_FAKEIP_RANGE6 -exist"
 fi
 if [ -s "$au" ];then
-awk -v S="$af" -v V6="$NETWORK_IPV6" '
-          { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
-          $0 == "" { next }
-          /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
-               { print "add " S "4 " $0 " -exist" }
-        ' "$au"
+awk -v S="$ae" -v V6="$NETWORK_IPV6" '
+            { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+            $0 == "" { next }
+            /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
+                { print "add " S "4 " $0 " -exist" }
+          ' "$au"
 fi
-} >"$temp_file"||{
-rm -f "$temp_file"
-O "Ошибка записи в временный файл ipset $af"
+} >"$eb"||{
+rm -f "$eb"
+J "Ошибка записи в временный файл ipset $ae"
 return 1
 }
-ipset restore <"$temp_file"
-rm -f "$temp_file"
+ipset restore <"$eb"
+rm -f "$eb"
 return 0
 }
-SKEEN_INTERCEPT_FAKEIP="0"
-if [ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ];then
 if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]||[ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ];then
-if CR;then
+if CJ;then
 SKEEN_INTERCEPT_FAKEIP="1"
 local clients_mac
 clients_mac="$(Aq '@.firewall.intercept.fakeip.clients')"
@@ -2115,26 +2224,28 @@ clients_mac_count=", клиентов: $clients_count"
 if [ "$clients_count" -gt 0 ];then
 SKEEN_INTERCEPT_FAKEIP="2"
 else
-BC "$ap"
+BB "$ap"
 fi
-if [ -n "$invalid_macs" ];then U "Заданы некорректные MAC адреса клиентов: $invalid_macs";fi
+if [ -n "$invalid_macs" ];then AB "Заданы некорректные MAC адреса клиентов: $invalid_macs";fi
 fi
-AE " - Перехват FakeIP включен$clients_mac_count"
+AF " - Перехват FakeIP включен$clients_mac_count"
 else
-O "Не удалось настроить FakeIP перехват"
+J "Не удалось настроить FakeIP перехват"
 fi
 else
-BC "${af}4" "${af}6"
-U "$h DNS не настроен, опция intercept.fakeip не будет работать!"
+BB "${ae}4" "${ae}6"
+AB "$h DNS не настроен, опция intercept.fakeip не будет работать!"
 fi
-fi
+}
+[ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ]&&Q prepare_fakeip_ipset
+write_firewall_hook(){
 {
 local postfix_tables=""
 [ "$SKEEN_TUN_ENABLED" = "1" ]&&postfix_tables="|filter"
 [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]&&postfix_tables="$postfix_tables|nat"
-local redirect="$bp$postfix_tables"
-local hybrid="$bp|$cz$postfix_tables"
-local tproxy="$cz$postfix_tables"
+local redirect="$bq$postfix_tables"
+local hybrid="$bq|$cy$postfix_tables"
+local tproxy="$cy$postfix_tables"
 local hook_tables="" skip_hook=0
 case "$SKEEN_FIREWALL_MODE" in
 hybrid)hook_tables="$hybrid";;tproxy)hook_tables="$tproxy";;redirect)hook_tables="$redirect";;
@@ -2156,103 +2267,115 @@ Aa
 echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
 echo "export SKEEN_PROXY_ROUTER=\"$SKEEN_PROXY_ROUTER\""
 AO
-} >"$ah"
-chmod +x "$ah"
-X "$da"
+} >"$ag"
+chmod +x "$ag"
 }
-BZ(){
-local match="${1:-}" ax="${2:-}"
-[ -z "$ax" ]&&return 0
+Q write_firewall_hook
+h "$cz"
+}
+BX(){
+local match="${1:-}" hook_table="${2:-}"
+[ -z "$hook_table" ]&&return 0
 [ -n "$match" ]||return 1
-case "$match" in *"$ax"*)return 0;;*)return 1;esac
+case "$match" in *"$hook_table"*)return 0;;*)return 1;esac
 }
 apply_firewall(){
-local ax="${1:-}" fy=0 w
-local iptables fw set_name tables ad dk
-for w in $SKEEN_IPTABLES_LIST;do case "$w" in iptables|ip6tables):;;*)fy=1;esac;done
-if [ "$fy" -eq 1 ];then
+local hook_table="${1:-}" fw=0 w
+local iptables fu set_name tables dj as=0
+for w in $SKEEN_IPTABLES_LIST;do case "$w" in iptables|ip6tables):;;*)fw=1;esac;done
+if [ "$fw" -eq 1 ];then
 local iptables_display="${SKEEN_IPTABLES_LIST:-unknown}"
 local msg_err="Неизвестный iptables: $iptables_display"
-AB "$msg_err"
-O "$msg_err"
-J 1
+X "$msg_err"
+J "$msg_err"
+return 1
 fi
 if [ "$SKEEN_FIREWALL_MODE" != "none" ]||[ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ];then
 P "Применение правил фаервола..."
 fi
-if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]&&BZ "nat" "$ax";then
+if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]&&BX "nat" "$hook_table";then
 local mark_option=""
 [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ]&&[ -n "$SKEEN_MARK_POLICY" ]&&mark_option="-m mark --mark $SKEEN_MARK_POLICY"
 local args="-i br+ $mark_option -m pkttype --pkt-type unicast \
-      --dport $ds -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
+      --dport $dr -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
       -m comment --comment skeen_dns"
 for iptables in $SKEEN_IPTABLES_LIST;do
-dk=0
+dj=0
 for proto in tcp udp;do
-if ! $iptables -w -t nat -C "$dx" -p "$proto" $args >/dev/null 2>&1;then
-if $iptables -w -t nat -I "$dx" -p "$proto" $args;then dk=1;fi
+if ! $iptables -w -t nat -C "$dw" -p "$proto" $args >/dev/null 2>&1;then
+if $iptables -w -t nat -I "$dw" -p "$proto" $args;then
+dj=1
+else
+as=1
+fi
 fi
 done
-[ "$dk" = "1" ]&&Ae "$iptables" "$ax"
+[ "$dj" = "1" ]&&Ae "$iptables" "$hook_table"
 done
 fi
-if [ "$SKEEN_TUN_ENABLED" = "1" ]&&BZ "filter" "$ax";then
-if Cn;then Ae iptables "$ax";fi
+if [ "$SKEEN_TUN_ENABLED" = "1" ]&&BX "filter" "$hook_table";then
+local tun_status=0
+Cg||tun_status=$?
+case "$tun_status" in
+0)Ae iptables "$hook_table";;
+2);;
+*)as=1
+esac
 fi
 case "$SKEEN_FIREWALL_MODE" in
-hybrid)tables="$cz $bp";;
-tproxy)tables="$cz";;
-redirect)tables="$bp";;
-*)return 0
+hybrid)tables="$cy $bq";;
+tproxy)tables="$cy";;
+redirect)tables="$bq";;
+*)return "$as"
 esac
-if [ -n "$ax" ];then
-case " $tables " in *" $ax "*)tables="$ax";;*)return 0;esac
+if [ -n "$hook_table" ];then
+case " $tables " in
+*" $hook_table "*)tables="$hook_table";;
+*)return "$as"
+esac
 fi
+[ -d "$bl" ]||AJ||return 1
 for iptables in $SKEEN_IPTABLES_LIST;do
-if [ "$iptables" = "iptables" ];then
-IP_VERSION="4"
+(as=0
+flock -x 8||exit 1
+case "$iptables" in
+iptables)IP_VERSION="4"
 PROXY_IP="127.0.0.1"
-elif [ "$iptables" = "ip6tables" ];then
-IP_VERSION="6"
+;;
+ip6tables)IP_VERSION="6"
 PROXY_IP="::1"
+esac
+BR||exit 1
+if [ -f "$bm" ];then
+fu="$(Bg "$IP_VERSION")"
+set_name="$bk$IP_VERSION"
+for ip in $fu;do ipset add "$set_name" "$ip" -exist||as=1;done
 fi
-BR
-if [ -f "$bk" ];then
-fw="$(Bj "$IP_VERSION")"
-set_name="$bj$IP_VERSION"
-for ip in $fw;do
-ipset add "$set_name" "$ip" -exist
+for table in $tables;do CL "$iptables" "$table" "$hook_table"||as=1;done
+exit "$as") 8>> \
+"$bl/firewall-$iptables.lock"||as=1
 done
-fi
-for table in $tables;do
-As "$iptables" "$table" "$aq"||continue
-ad="$(Cl "$table")"
-Bo "$iptables" "$table" "$aq" "$ad"
-Bd "$iptables" "$table" PREROUTING "$aq"
-[ "$SKEEN_PROXY_ROUTER" = "1" ]&&Bp "$iptables" "$table" "$ad"
-Ae "$iptables" "$ax"
-done
-done
-[ -f "$bk" ]&&rm -f "$bk"
-X "Правила фаервола применены"
+[ "$as" = 0 ]||return 1
+if [ -f "$bm" ];then rm -f "$bm";fi
+h "Правила фаервола применены"
 }
 clean_firewall(){
 if [ -n "$is_check_update" ]&&[ "$is_check_update" -eq 1 ];then
-if [ -x "$ag" ];then
-"$ag" clean_firewall update
+if [ -x "$af" ];then
+"$af" clean_firewall update
 else
-"$ae" clean_firewall update
+"$ad" clean_firewall update
 fi
 return 0
 fi
 echo "$at"
 P "Очистка правил фаервола..."
-Bw(){
+Bp(){
 local ipt="$1" table="$2"
 "$ipt" -w -t "$table" -S 2>/dev/null|awk \
--v t="$table" -v pre="$aq" -v div="$bt" \
--v out="$ar" -v dnsout="$bv" -v tun="$bc" \
--v dns="$dx" '
+-v t="$table" -v pre="$ai" -v div="$bg" \
+-v out="$ar" -v dnsout="$bi" -v tun="$bb" \
+-v dns="$dw" '
       BEGIN {
         if (t == "filter") {
           parent[tun, "INPUT"] = parent[tun, "OUTPUT"] = managed[tun] = 1
@@ -2284,29 +2407,29 @@ while read -r action chain args;do
 "$ipt" -w -t "$table" "$action" "$chain" $args 2>/dev/null
 done)
 }
-Bw iptables filter
+Bp iptables filter
 for ipt_cmd in iptables ip6tables;do
-Bw "$ipt_cmd" nat
-Bw "$ipt_cmd" mangle
+Bp "$ipt_cmd" nat
+Bp "$ipt_cmd" mangle
 done
 for ip_ver in 4 6;do
-ip -"$ip_ver" rule del fwmark "$av" lookup "$cu" >/dev/null 2>&1||true
-ip -"$ip_ver" route flush table "$cu" 2>/dev/null
+ip -"$ip_ver" rule del fwmark "$av" lookup "$ct" >/dev/null 2>&1||true
+ip -"$ip_ver" route flush table "$ct" 2>/dev/null
 done
 if command -v ipset >/dev/null 2>&1;then
 for ip_ver in 4 6;do
-for name in $bj $af;do
+for name in $bk $ae;do
 set_name="$name$ip_ver"
-BC "$set_name"
+BB "$set_name"
 done
 done
-BC "$az" "$ap"
+BB "$ay" "$ap"
 fi
-rm -f "$ah" 2>/dev/null
-X "Очистка фаервола завершена"
+rm -f "$ag" 2>/dev/null
+h "Очистка фаервола завершена"
 }
-BJ(){
-BP
+apply_sysctl_network_tuning(){
+BN
 sysctl -q -w \
 net.ipv4.ip_forward=1 \
 net.ipv4.conf.all.src_valid_mark=0 \
@@ -2349,7 +2472,7 @@ net.ipv4.tcp_max_syn_backlog=256 \
 net.ipv4.tcp_max_tw_buckets=8192 \
 net.ipv4.ip_local_port_range="10000 60001"
 }
-Cu(){
+Cl(){
 if [ -r /proc/sys/fs/file-max ];then
 file_max=$(cat /proc/sys/fs/file-max)
 ulimit_n=$((file_max/2))
@@ -2359,39 +2482,39 @@ fi
 [ "$ulimit_n" -lt 4096 ]&&ulimit_n=4096
 echo "$ulimit_n"
 }
-CK(){
+start_singbox(){
 local timeout=40
-local fr msg
+local fo msg
 P "Запуск $h..."
-ulimit -n "$(Cu)"||AH "Не удалось установить ulimit -n"
+ulimit -n "$(Cl)"||AH "Не удалось установить ulimit -n"
 start-stop-daemon -S -b -m -p "$ac" -x "$SINGBOX_BIN" \
--c "root:$as" -- run -D "$WORK_DIR" -c "$SINGBOX_CONFIG"
-fr=$?
-if [ $fr -ne 0 ];then
+-c "root:$aq" -- run -D "$WORK_DIR" -c "$SINGBOX_CONFIG"
+fo=$?
+if [ $fo -ne 0 ];then
 rm -f "$ac"
 msg="Не удалось запустить $h"
-O "$msg"
-AB "$msg"
+J "$msg"
+X "$msg"
 return 1
 fi
-while ! h&&[ $timeout -gt 0 ];do
+while ! AA&&[ $timeout -gt 0 ];do
 usleep 250000
 timeout=$((timeout-1))
 done
-if ! h;then
+if ! AA;then
 rm -f "$ac"
 msg="$h не запустился вовремя"
-O "$msg"
-AB "$msg"
+J "$msg"
+X "$msg"
 return 1
 fi
 [ -s "$ac" ]&&renice -3 -p "$(cat "$ac")" >/dev/null 2>&1
-X "$h запущен"
+h "$h запущен"
 Af "$h запущен"
 return 0
 }
 start(){
-get_singbox_config
+Q get_singbox_config
 local no_sb_found_msg="$h не найден, сначала установите его"
 if [ "$CALLER" = "init" ];then
 if AT&&[ "$SERVICE_API_AUTO_START" = "1" ];then
@@ -2402,156 +2525,163 @@ if [ "$AUTO_START_ENABLED" != "1" ];then
 return 0
 fi
 elif [ ! -f "$SINGBOX_BIN" ];then
-O "$no_sb_found_msg"
-J 1
-elif h;then
-X "$h уже запущен"
+J "$no_sb_found_msg"
+O 1
+elif AA;then
+h "$h уже запущен"
 return 0
 elif [ "${on_restart:-}" != "1" ];then
-! Ak&&J 1
+! Q check_config&&O 1
 echo "$at"
 fi
-BJ
-if CZ&&[ "$SKEEN_FIREWALL_MODE" != "none" ];then
-echo "$at"&&apply_firewall
-fi
-BO
+BM
 [ $? -eq 2 ]&&echo "$at"
+Q apply_sysctl_network_tuning
+Q prepare_firewall||{ [ "$SKEEN_FIREWALL_MODE" != "none" ]&&O 1;}
+if [ "$CALLER" != "init" ]&&[ "$SKEEN_FIREWALL_MODE" != "none" ];then
+echo "$at"
+Q apply_firewall||{
+Q clean_firewall
+O 1
+}
+fi
 if [ ! -f "$SINGBOX_BIN" ];then
-AB "$no_sb_found_msg"
+X "$no_sb_found_msg"
 else
 echo "$at"
-CK||{
+Q start_singbox||{
 if [ "$CALLER" != "init" ];then
-clean_firewall
-J 1
+Q clean_firewall
+O 1
 fi
 }
 fi
 return 0
 }
-Bg(){
+stop_singbox(){
 local timeout=40
 local msg
 P "Остановка $h..."
-if ! h;then
-X "$h уже остановлен"
+if ! AA;then
+rm -f "$ac"
+h "$h уже остановлен"
 return 0
 fi
 if ! start-stop-daemon -K -p "$ac" >/dev/null 2>&1;then
 msg="Сигнал остановки $h не отправлен: процесс не найден или завершён"
-O "$msg"
-AB "$msg"
-rm -f "$ac"
+J "$msg"
+X "$msg"
 return 1
 fi
-while h&&[ $timeout -gt 0 ];do
+while AA&&[ $timeout -gt 0 ];do
 usleep 250000
 timeout=$((timeout-1))
 done
-if h;then
+if AA;then
 msg="$h не остановился вовремя"
-O "$msg"
-AB "$msg"
+J "$msg"
+X "$msg"
 return 1
 fi
 rm -f "$ac"
 msg="$h остановлен"
-X "$msg"
+h "$msg"
 Af "$msg"
 return 0
 }
 stop(){
 if [ "$on_restart" != "1" ];then
-if ! Ak;then J 1;fi
+if ! Q check_config;then O 1;fi
 echo "$at"
 fi
-if Bg&&clean_firewall;then
+if Q stop_singbox&&Q clean_firewall;then
 [ "$on_restart" = "1" ]&&echo "$at"
 return 0
 else
 return 1
 fi
 }
-DH(){
-if ! h;then
-X "$h не запущен"
+Cy(){
+if ! AA;then
+h "$h не запущен"
+rm -f "$ac"
 return 0
 fi
-P "Принудительная остановка $as..."
+P "Принудительная остановка $aq..."
 if start-stop-daemon -K -s 9 -p "$ac" >/dev/null 2>&1;then
 rm -f "$ac"
 clean_firewall
-X "$h успешно остановлен"
+h "$h успешно остановлен"
+return 0
 else
-O "Не удалось принудительно завершить $h"
+J "Не удалось принудительно завершить $h"
 return 1
 fi
 }
 version(){
-local gf be sb_version
+local gg bd sb_version
 get_singbox_config
-gf="$(AC "skeen")"
-be="$(AC "skeen-api")"
+gg="$(AC "skeen")"
+bd="$(AC "skeen-api")"
 sb_version="$(AC "sing")"
-{ [ -z "$be" ]&&be="$(Cm "не найден")";}||be="$(AE "$be")"
-{ [ -z "$sb_version" ]&&sb_version="$(Cm "не найден")";}||sb_version="$(AE "v$sb_version")"
+{ [ -z "$bd" ]&&bd="$(Cf "не найден")";}||bd="$(AF "$bd")"
+{ [ -z "$sb_version" ]&&sb_version="$(Cf "не найден")";}||sb_version="$(AF "v$sb_version")"
 if [ "$CALLER" = "cli" ];then
-printf "$aa: %s\n" "$(AE "v$gf")"
-printf "$aa API: %s\n" "$(AE "$be")"
+printf "$aa: %s\n" "$(AF "v$gg")"
+printf "$aa API: %s\n" "$(AF "$bd")"
 printf "$h: %s\n" "$sb_version"&&[ -f "$SINGBOX_BIN" ]&&$SINGBOX_BIN version|sed -nE '/^(Environment|Tags|Revision|CGO):/p'
 fi
 }
-Cv(){
-if h;then
+Cm(){
+if AA;then
 stop
 else
 start
 fi
-J
+O
 }
 restart(){
-if ! Ak;then J 1;fi
+if ! Q check_config;then O 1;fi
 echo "$at"
 on_restart=1
-stop||J 1
-start||J 1
+Q stop||O 1
+Q start||O 1
 on_restart=0
-J
+O
 }
 reload(){
-if ! Ak;then J 1;fi
+if ! Q check_config;then O 1;fi
 echo "$at"
-get_singbox_config
-Bg&&CK||return 1
+Q get_singbox_config
+Q stop_singbox&&Q start_singbox||return 1
 }
-DA(){
+Cr(){
 local pid="${1:-}"
-local up stat fz
+local up stat fy
 [ -r "/proc/$pid/stat" ]||return 1
 read -r up _ </proc/uptime
 read -r stat <"/proc/$pid/stat"
 stat="${stat#*) }"
 set -- $stat
-fz=$((${up%.*}-${20:-0}/100))
+fy=$((${up%.*}-${20:-0}/100))
 printf "%dd %dh %dm\n" \
-$((fz/86400)) \
-$(((fz % 86400)/3600)) \
-$(((fz % 3600)/60))
+$((fy/86400)) \
+$(((fy % 86400)/3600)) \
+$(((fy % 3600)/60))
 }
 status(){
-local pid he hd hm
+local pid hd hc hm
 [ -f "$ac" ]&&pid="$(cat "$ac")"
 printf '\033[1m%s\033[0m\n' "$h"
 if [ -n "$pid" ];then
 set -- $(awk '$1=="VmRSS:"{r=$2} $1=="VmHWM:"{h=$2} $1=="Threads:"{t=$2} END{print r,h,t}' "/proc/$pid/status")
-he="${1:-0}"
-hd="${2:-0}"
+hd="${1:-0}"
+hc="${2:-0}"
 hm="${3:-0}"
 printf 'Статус: %s\n' "running"
 printf 'PID: %s\n' "$pid"
-printf 'Время работы: %s\n' "$(DA "$pid")"
-printf 'Память: %s MB (пиковая: %s MB)\n' "$((he/1024))" "$((hd/1024))"
+printf 'Время работы: %s\n' "$(Cr "$pid")"
+printf 'Память: %s MB (пиковая: %s MB)\n' "$((hd/1024))" "$((hc/1024))"
 printf 'Потоки: %s\n' "$hm"
 printf 'Дескрипторы: %s (лимит: %s)\n' "$(find "/proc/$pid/fd" -type l 2>/dev/null|wc -l)" "$(awk '/Max open files/ {print $5}' "/proc/$pid/limits" 2>/dev/null)"
 else
@@ -2562,33 +2692,33 @@ printf '\n\033[1m%s\033[0m\n' "$aa API"
 "$ab" status
 fi
 }
-DB(){
+Cs(){
 local running="false" mode="unknown" sb_version="unknown" pid line version_data
 if [ -f "$ac" ];then
 IFS= read -r pid <"$ac" 2>/dev/null
 [ -n "$pid" ]&&kill -0 "$pid" 2>/dev/null&&running="true"
 fi
-if [ -f "$ah" ];then
+if [ -f "$ag" ];then
 while IFS='=' read -r line mode;do
 [ "$line" = "export SKEEN_FIREWALL_MODE" ]||continue
 mode="${mode#\"}"
 mode="${mode%\"}"
 break
-done <"$ah"
+done <"$ag"
 [ -z "$mode" ]&&mode="unknown"
 fi
-if [ ! -f "$ai" ];then
+if [ ! -f "$ah" ];then
 get_singbox_config ""
 sb_version="$(AC "sing")"
 else
-IFS= read -r version_data <"$ai" 2>/dev/null
+IFS= read -r version_data <"$ah" 2>/dev/null
 sb_version="${version_data##*|}"
 fi
 [ -z "$sb_version" ]&&sb_version="unknown"
 printf '{"running":%s,"version":"%s","mode":"%s","sb_version":"%s"}\n' \
-"$running" "${ck:-unknown}" "$mode" "${sb_version:-unknown}"
+"$running" "${ci:-unknown}" "$mode" "${sb_version:-unknown}"
 }
-AN(){
+Ag(){
 LC_ALL=C awk -v max_width="${1:-28}" -F'|' '
     function trim(s) { sub(/^[ \t]+/,"",s); sub(/[ \t]+$/,"",s); return s }
     function width(s) { gsub(/[\200-\277]/,"",s); return length(s) }
@@ -2614,34 +2744,34 @@ LC_ALL=C awk -v max_width="${1:-28}" -F'|' '
         if(r==1) border() }
       border() }
   '|while IFS= read -r line;do
-case "$line" in +*)AE "$line";;"| Протокол "*|"| Состояние "*|"| Метка "*|"| Счётчик "*|"| Состояние TCP "*)AE "$line";;*)printf '%s\n' "$line";esac
+case "$line" in +*)AF "$line";;"| Протокол "*|"| Состояние "*|"| Метка "*|"| Счётчик "*|"| Состояние TCP "*)AF "$line";;*)printf '%s\n' "$line";esac
 done
 }
-Co(){
-local dv gi gu cm fb ej
-local cx ev
+Ch(){
+local dt gj gs ck ex ei
+local cw ii
 AV
-BT "=== Диагностика соединений ==="
+Bq "=== Диагностика соединений ==="
 printf '\n'
 if [ -r /proc/sys/net/netfilter/nf_conntrack_count ]&&[ -r /proc/sys/net/netfilter/nf_conntrack_max ];then
-if command -v conntrack >/dev/null 2>&1;then dv="$(conntrack -C 2>/dev/null)";fi
-case "$dv" in
-''|*[!0-9]*)dv="$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null)"
+if command -v conntrack >/dev/null 2>&1;then dt="$(conntrack -C 2>/dev/null)";fi
+case "$dt" in
+''|*[!0-9]*)dt="$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null)"
 esac
-gi="$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)"
-case "$dv:$gi" in
-*[!0-9:]*|:*|*:|*:0)U "Таблица conntrack: не удалось прочитать число записей/лимит";;
-*)gu="$(awk -v count="$dv" -v max="$gi" 'BEGIN { printf "%d", count * 1000 / max }')"
+gj="$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)"
+case "$dt:$gj" in
+*[!0-9:]*|:*|*:|*:0)AB "Таблица conntrack: не удалось прочитать число записей/лимит";;
+*)gs="$(awk -v count="$dt" -v max="$gj" 'BEGIN { printf "%d", count * 1000 / max }')"
 printf 'Таблица conntrack: %s / %s записей (заполнена на %s.%s%%)\n' \
-"$dv" "$gi" "$((gu/10))" "$((gu%10))"
+"$dt" "$gj" "$((gs/10))" "$((gs%10))"
 esac
 else
-U "Таблица conntrack: системные счётчики недоступны"
+AB "Таблица conntrack: системные счётчики недоступны"
 fi
 printf '\n'
-BT "--- Отслеживаемые соединения conntrack ---"
+Bq "--- Отслеживаемые соединения conntrack ---"
 if command -v conntrack >/dev/null 2>&1;then
-cm="$(conntrack -L -o extended 2>/dev/null|awk '
+ck="$(conntrack -L -o extended 2>/dev/null|awk '
       { proto=$3; state=(proto=="tcp" ? $6 : "—")
         mark="unmarked"
         for(i=1;i<=NF;i++) {
@@ -2655,12 +2785,12 @@ cm="$(conntrack -L -o extended 2>/dev/null|awk '
           printf "C|%s|%s|%s\n",p[1],p[2],count[key] }
         for(mark in marks) printf "M|%s|%s\n",mark,marks[mark] }
       ')"
-fb="$(printf '%s\n' "$cm"|awk -F'|' '$1=="C" { print $2 "|" $3 "|" $4 }'|sort -t'|' -k1,1 -k2,2)"
-ej="$(printf '%s\n' "$cm"|awk -F'|' '$1=="M" { print $2 "|" $3 }'|sort -t'|' -k2,2nr)"
-if [ -n "$fb" ];then
+ex="$(printf '%s\n' "$ck"|awk -F'|' '$1=="C" { print $2 "|" $3 "|" $4 }'|sort -t'|' -k1,1 -k2,2)"
+ei="$(printf '%s\n' "$ck"|awk -F'|' '$1=="M" { print $2 "|" $3 }'|sort -t'|' -k2,2nr)"
+if [ -n "$ex" ];then
 {
 printf '%s\n' "Прото.|Состояние|Кол-во|Пояснение"
-printf '%s\n' "$fb"|awk -F'|' '
+printf '%s\n' "$ex"|awk -F'|' '
         { s=$2
           if($1=="tcp") {
             if(s=="ESTABLISHED") m="TCP-соединение установлено"
@@ -2679,22 +2809,22 @@ printf '%s\n' "$fb"|awk -F'|' '
           else m="Поток протокола; состояния TCP неприменимы"
           printf "%s|%s|%s|%s\n",$1,s,$3,m }
         '
-}|AN
+}|Ag
 else
-U "conntrack не вернул данные (пусто или нет доступа)"
+AB "conntrack не вернул данные (пусто или нет доступа)"
 fi
 else
-U "Утилита conntrack не установлена; сводка недоступна"
+AB "Утилита conntrack не установлена; сводка недоступна"
 fi
 printf '\n'
-BT "--- Счётчики событий conntrack ---"
+Bq "--- Счётчики событий conntrack ---"
 if command -v conntrack >/dev/null 2>&1;then
-cx="$(conntrack -S 2>/dev/null|awk '
+cw="$(conntrack -S 2>/dev/null|awk '
       { for(i=1;i<=NF;i++) { split($i,p,"="); if(p[1]!="cpu" && p[2]~/^[0-9]+$/) total[p[1]]+=p[2] } }
       END { for(key in total) print key,total[key] }
     '|sort -k1,1)"
-if [ -n "$cx" ];then
-printf '%s\n' "$cx"|awk '
+if [ -n "$cw" ];then
+printf '%s\n' "$cw"|awk '
         BEGIN { print "Счётчик|Кол-во|Пояснение" }
         $1=="insert_failed" {
           m="Не удалось добавить запись; проверьте, растёт ли"
@@ -2712,43 +2842,17 @@ printf '%s\n' "$cx"|awk '
           m="Перезапуск поиска; обычно информативно"
           m=m "" }
         m!="" { print $1 "|" $2 "|" m; m="" }
-      '|AN
+      '|Ag
 else
-U "Данные счётчиков недоступны"
+AB "Данные счётчиков недоступны"
 fi
 else
-U "Счётчики недоступны без утилиты conntrack"
-fi
-printf '\n'
-BT "--- Локальные TCP-сокеты (netstat) ---"
-echo "netstat показывает сокеты роутера; conntrack учитывает трафик клиентов."
-if ! command -v netstat >/dev/null 2>&1;then
-U "netstat не установлен"
-else
-ev="$(netstat -antp 2>/dev/null|awk '
-      $1~/^tcp/ && $6!="" { count[$6]++ }
-      END { for(s in count) printf "%s|%s\n",s,count[s] }
-    ')"
-if [ -z "$ev" ];then
-U "Данные TCP-сокетов недоступны"
-else
-printf '%s\n' "$ev"|sort -t'|' -k1,1|awk -F'|' '
-        BEGIN { print "Состояние TCP|Кол-во|Пояснение" }
-        { s=$1; m=s
-          if(s=="ESTABLISHED") m="Соединение активно"; else if(s=="SYN_SENT") m="Ожидается ответ удалённой стороны"
-          else if(s=="SYN_RECV") m="Ожидается завершение TCP handshake"
-          else if(s=="FIN_WAIT1" || s=="FIN_WAIT2") m="Соединение закрывается"
-          else if(s=="CLOSE_WAIT") { m="Удалённая сторона закрыла; приложение ещё не закрыло сокет"; m=m "" }
-          else if(s=="LAST_ACK") m="Ожидается подтверждение закрытия"
-          else if(s=="TIME_WAIT") m="Недавно закрыто; запись истечёт сама"
-          else if(s=="LISTEN") m="Ожидание входящих подключений"
-          printf "%s|%s|%s\n",s,$2,m }'|AN
-fi
+AB "Счётчики недоступны без утилиты conntrack"
 fi
 printf '\n'
-BT "--- Метки соединений ---"
-if [ -n "$ej" ];then
-printf '%s\n' "$ej"|awk -F'|' '
+Bq "--- Метки соединений ---"
+if [ -n "$ei" ];then
+printf '%s\n' "$ei"|awk -F'|' '
       BEGIN { print "Метка (dec / hex)|Кол-во|Пояснение" }
       { mark=$1; value=mark; count=$2
         if(mark=="unmarked") { value="нет"; d="conntrack не видит метку" }
@@ -2758,7 +2862,7 @@ printf '%s\n' "$ej"|awk -F'|' '
           else if(mark=="18" || mark=="0x12") d="SKeen: метка TProxy/policy routing (0x12)"
           else d="Другая метка; источник неизвестен по значению" }
         printf "%s|%s|%s\n",value,count,d }
-    '|AN
+    '|Ag
 else
 echo "Соединения с меткой не найдены"
 fi
@@ -2767,17 +2871,17 @@ update_state(){
 printf '{"phase":"%s","current":"%s","latest":"%s","url":"%s","result":"%s","tag":"%s","first_install":%s}\n' \
 "${1:-}" "$installed" "$latest" "$release_url" "${2:-}" "$tag" "$first_install" >"$state.tmp"&&mv -f "$state.tmp" "$state"
 }
-AF(){
+AG(){
 case "${1:-}" in *[!a-zA-Z0-9.-]*)return 1;esac
 [ "${#1}" -le 80 ]&&printf '%s\n' "$1"|grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+([.-][a-zA-Z0-9]+)*)?$'
 }
-AG(){
+AI(){
 "${1:-}" version 9>&- 2>/dev/null|awk 'NR == 1 && $1 == "sing-box" && $2 == "version" {print $3}'
 }
-Cc(){
+CW(){
 local current="$installed"
 case "$repo:$current" in
-"$ch":*-pdk-r*)current="${current%-pdk-r*}-r${current##*-pdk-r}"
+"$ce":*-pdk-r*)current="${current%-pdk-r*}-r${current##*-pdk-r}"
 esac
 local old_base="${current%%-*}" new_base="${latest%%-*}"
 [ "$current" != "$latest" ]||return 1
@@ -2789,50 +2893,50 @@ fi
 [ "$current" = "$old_base" ]&&return 1
 [ "$(printf '%s\n' "$current" "$latest"|sort -V|sed -n '2p')" = "$latest" ]
 }
-Bt(){
-local bd
+Bm(){
+local bc
 case "${installed#*-}" in
-skb|skb-*)bd=skb;;
-pdk-r*)bd=pdk;;
-lx|lx.*|lx-*)bd=lx;;
-*)bd=official
+skb|skb-*)bc=skb;;
+pdk-r*)bc=pdk;;
+lx|lx.*|lx-*)bc=lx;;
+*)bc=official
 esac
-[ "$bd" != "${1:-}" ]
+[ "$bc" != "${1:-}" ]
 }
-Ci(){
-local channel variant dc beta=0 prefix
+Cb(){
+local channel variant da beta=0 prefix
 local config_path="$am"
 local update_disk_config=1
-Ai >/dev/null 2>&1||return 1
+Aj >/dev/null 2>&1||return 1
 Ar
 case "$component" in
-skeen)installed="$ck"
+skeen)installed="$ci"
 [ "$UPDATE_SKEEN_ENABLED" = 1 ]||{
 update_state "done" "disabled"
 return 1
 }
 repo="jinndi/SKeen"
 prefix="SKeen-v"
-dc="$dy"
-asset="${cj##*/}"
+da="$dx"
+asset="${ch##*/}"
 case "$asset" in skeen|skeen_ru);;*)asset=skeen;esac
-target="$ae"
+target="$ad"
 ;;
 singbox)local external external_path
 external="$(jsonfilter -i "$config_path" -e '@.singbox.external.enabled' 2>/dev/null)"
 target="$aj"
 if [ "$external" = 1 ];then
 external_path="$(jsonfilter -i "$config_path" -e '@.singbox.external.path' 2>/dev/null)"
-installed="$(AG "${external_path:-/opt/bin/sing-box}")"
-AF "$installed"||installed=""
+installed="$(AI "${external_path:-/opt/bin/sing-box}")"
+AG "$installed"||installed=""
 update_state "done" "external"
 return 1
 fi
 if [ ! -e "$target" ]&&[ ! -L "$target" ];then
 first_install=true
 elif [ -f "$target" ]&&[ ! -L "$target" ];then
-installed="$(AG "$target")"
-AF "$installed"||installed=""
+installed="$(AI "$target")"
+AG "$installed"||installed=""
 fi
 [ "$UPDATE_SINGBOX_ENABLED" = 1 ]||{
 update_state "done" "disabled"
@@ -2846,94 +2950,94 @@ FORK_CHANNEL="${UPDATE_SINGBOX_CHANNEL:-official}"
 AU
 prefix=v
 beta="$UPDATE_SINGBOX_BETA"
-dc="https://github.com/$repo/releases/latest"
-[ "$beta" != 1 ]||dc="https://github.com/$repo/releases.atom"
+da="https://github.com/$repo/releases/latest"
+[ "$beta" != 1 ]||da="https://github.com/$repo/releases.atom"
 esac
 local version
-version="$(Aj "$dc" "$beta")"||return 1
-AF "$version"||return 1
+version="$(Ak "$da" "$beta")"||return 1
+AG "$version"||return 1
 latest="$version"
 tag="$prefix$version"
 release_url="https://github.com/$repo/releases/tag/$tag"
 if [ "$first_install" = false ];then
-if [ "$component" = singbox ]&&Bt "$variant";then
+if [ "$component" = singbox ]&&Bm "$variant";then
 check_result=build_available
-elif ! Cc;then
+elif ! CW;then
 update_state "done" "current"
 return 1
 fi
 fi
 if [ "$component" = singbox ];then
-BL
+BI
 Az
-BG "$latest"||return 1
+BF "$latest"||return 1
 asset="$PKG_NAME"
 format="$PKG_FORMAT"
 fi
 }
-Cd(){
+CX(){
 local dz ed="$latest"
 if [ "$component" = skeen ];then
 sh -n "$stage/candidate"
 return
 fi
 case "$repo:$latest" in
-"$ch":*-r*)ed="${latest%-r*}-pdk-r${latest##*-r}"
+"$ce":*-r*)ed="${latest%-r*}-pdk-r${latest##*-r}"
 esac
-dz="$(AG "$stage/candidate")"
+dz="$(AI "$stage/candidate")"
 [ "$dz" = "$ed" ]
 }
-AM()(umask 022
+AN()(umask 022
 if [ "$component" = singbox ];then
-"$ae" "$1" update 9>&-
+"$ad" "$1" update 9>&-
 else
-"$ae" "$1" 9>&-
+"$ad" "$1" 9>&-
 fi)
-BD(){
-[ -f "$ag" ]||return 0
-AK
+BC(){
+[ -f "$af" ]||return 0
+AM
 }
-Bu(){
-local work_dir bq
+Bn(){
+local work_dir bt
 payload_stage="$stage"
 [ "$component" = singbox ]||return 0
 work_dir="$(An "$required_mb")"
 mkdir -p "$work_dir"||return 1
-bq="$(AI "$work_dir")"
-if [ "${bq:-0}" -lt "$required_mb" ];then
+bt="$(AK "$work_dir")"
+if [ "${bt:-0}" -lt "$required_mb" ];then
 update_state "done" "insufficient_space"
 return 1
 fi
 payload_stage="$(mktemp -d "$work_dir/.skeen-update.XXXXXX")"
 }
-BW(){
-local ex hi
+BU(){
+local eu hh
 Au "$payload_stage/download" "$format" "$payload_stage" "$payload_stage/candidate"||return 1
 rm -f "$payload_stage/download" "$payload_stage/data.tar.gz"
 if [ "$payload_stage" != "$stage" ];then
-ex="$(wc -c <"$payload_stage/candidate")"||return 1
-hi="$(df -Pk "$stage" 2>/dev/null|awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}')"
-if [ "$(((ex + 1023)/1024))" -gt "${hi:-0}" ];then
+eu="$(wc -c <"$payload_stage/candidate")"||return 1
+hh="$(df -Pk "$stage" 2>/dev/null|awk 'NR == 2 && $4 ~ /^[0-9]+$/ {print $4}')"
+if [ "$(((eu + 1023)/1024))" -gt "${hh:-0}" ];then
 update_state "done" "insufficient_space"
 return 1
 fi
 mv -f "$payload_stage/candidate" "$stage/candidate"||return 1
 fi
-chmod 755 "$stage/candidate"&&Cd
+chmod 755 "$stage/candidate"&&CX
 }
-Ch(){
-local cs=0 fj=1
-Bu||return 1
+Ca(){
+local cq=0 fe=1
+Bn||return 1
 update_state "download"
 AR "$repo" "$tag" "$asset" -sS --max-time 600 --max-filesize 134217728 \
 -o "$payload_stage/download"||return 1
 update_state "prepare"
-BW||return 1
+BU||return 1
 if [ "$first_install" = true ];then
 update_state "install"
 local prepared="$stage/${target##*/}"
 mv "$stage/candidate" "$prepared"&&ln "$prepared" "${target%/*}"||return 1
-rm -f "$ai"
+rm -f "$ah"
 installed="$latest"
 update_state "done" "installed"
 return
@@ -2943,23 +3047,23 @@ if [ "$component" = skeen ];then
 ln "$target" "$stage/previous"||return 1
 fi
 update_state "install"
-if h;then
-cs=1
-if ! AM stop||h;then
-if ! h&&! AM start;then update_state "done" "recovery";fi
+if AA;then
+cq=1
+if ! AN stop||AA;then
+if ! AA&&! AN start;then update_state "done" "recovery";fi
 return 1
 fi
 fi
 if ! mv -f "$stage/candidate" "$target";then
-if [ "$cs" = 1 ]&&! AM start;then update_state "done" "recovery";fi
+if [ "$cq" = 1 ]&&! AN start;then update_state "done" "recovery";fi
 return 1
 fi
-rm -f "$ai"
+rm -f "$ah"
 if [ "$component" = singbox ];then
-installed="$(AG "$target")"
-if [ "$cs" = 1 ];then
+installed="$(AI "$target")"
+if [ "$cq" = 1 ];then
 update_state "restart"
-if ! AM start||! sleep 3||! h;then
+if ! AN start||! sleep 3||! AA;then
 update_state "done" "restart_failed"
 return
 fi
@@ -2967,19 +3071,19 @@ fi
 update_state "done" "installed"
 return
 fi
-BD||fj=0
-if [ "$cs" = 1 ]||[ "$fj" = 0 ];then
+BC||fe=0
+if [ "$cq" = 1 ]||[ "$fe" = 0 ];then
 update_state "restart"
-if [ "$fj" = 0 ]||! AM start||! sleep 3||! h;then
+if [ "$fe" = 0 ]||! AN start||! sleep 3||! AA;then
 update_state rollback
-Bg||true
+stop_singbox||true
 if ! mv -f "$stage/previous" "$target";then
 keep_stage=1
 update_state "done" "recovery"
 return 0
 fi
-rm -f "$ai"
-if BD&&{ [ "$cs" = 0 ]||{ AM start&&sleep 3&&h;};};then
+rm -f "$ah"
+if BC&&{ [ "$cq" = 0 ]||{ AN start&&sleep 3&&AA;};};then
 update_state "done" "rolled_back"
 else
 update_state "done" "recovery"
@@ -2990,7 +3094,7 @@ fi
 installed="$latest"
 update_state "done" "installed"
 }
-Cq()(local repo target asset format=binary stage payload_stage required_mb keep_stage=0
+Cj()(local repo target asset format=binary stage payload_stage required_mb keep_stage=0
 local failure="check_failed" check_result=available
 trap '' HUP
 trap ':' TERM
@@ -2998,7 +3102,7 @@ trap '[ -z "$payload_stage" ] || [ "$payload_stage" = "$stage" ] || rm -rf "$pay
     [ "$keep_stage" = 1 ] || [ -z "$stage" ] || rm -rf "$stage";
     if ! grep -q '\''"phase":"done"'\'' "$state"; then update_state "done" "$failure"; fi' EXIT
 stage="$(mktemp -d "$an/bin/.skeen-update.XXXXXX")"||return 1
-Ci||return 1
+Cb||return 1
 local release_plan="$tag|$repo|$asset"
 [ "$first_install" = false ]||release_plan="$release_plan|install"
 [ "$check_result" != build_available ]||release_plan="$release_plan|switch|$installed"
@@ -3011,22 +3115,22 @@ update_state "done" "release_changed"
 return 1
 }
 failure="install_failed"
-Ch
+Ca
 fi)
-Bf(){
+Bd(){
 command -v flock >/dev/null 2>&1||{
 lock_error=missing_flock
 return 1
 }
 if ! (umask 077
-mkdir -p "$bi");then
+mkdir -p "$bj");then
 lock_error=update_dir_failed
 return 1
 fi
 local previous_umask
 previous_umask="$(umask)"
 umask 077
-if ! command exec 9>>"$bi/lock";then
+if ! command exec 9>>"$bj/lock";then
 umask "$previous_umask"
 lock_error=update_lock_failed
 return 1
@@ -3040,16 +3144,16 @@ case "$?" in
 esac
 return 1
 }
-Bs(){
+Bl(){
 local operation="$1" component="$2" hr="$3" expected
 local first_install=false
 local installed="" latest="" release_url="" tag=""
-local state="$bi/$component.json" plan="$bi/$component.plan"
+local state="$bj/$component.json" plan="$bj/$component.plan"
 case "$operation" in check|apply);;*)return 1;esac
 case "$component" in skeen|singbox);;*)return 1;esac
 umask 077
 local result lock_error
-result="$(Bf||{
+result="$(Bd||{
 echo "$lock_error"
 exit 1
 }
@@ -3068,122 +3172,122 @@ echo update_state_failed
 exit 1
 fi
 trap '' HUP
-(Cq) </dev/null >/dev/null 2>&1&
+(Cj) </dev/null >/dev/null 2>&1&
 echo started)"
 printf '%s\n' "${result:-update_lock_failed}"
 [ "$result" = started ]
 }
 update_core()(local observed_version cli_payload_dir=""
-Bb||return 1
+BZ||return 1
 trap '[ -z "$cli_payload_dir" ] || rm -rf "$cli_payload_dir"' EXIT
 trap 'exit 130' INT TERM HUP
 observed_version="$(AC sing 9>&-)"
 [ -n "$observed_version" ]||observed_version="не установлено"
 if [ "$observed_version" != "$1" ];then
-U "Установленная версия sing-box изменилась. Проверьте обновления ещё раз."
+AB "Установленная версия sing-box изменилась. Проверьте обновления ещё раз."
 return 1
 fi
-BL
+BI
 Az
-AF "$latest_version"||return 1
-Bc "$UPDATE_SINGBOX_BETA" "$latest_version" update||return 1
-if h;then on_restart=1 stop 9>&-||return 1;fi
-Bl||return 1
-X "Ядро $h успешно обновлено")
-Bb(){
+AG "$latest_version"||return 1
+Ba "$UPDATE_SINGBOX_BETA" "$latest_version" update||return 1
+if AA;then on_restart=1 stop 9>&-||return 1;fi
+Bh||return 1
+h "Ядро $h успешно обновлено")
+BZ(){
 local lock_error
-if ! Bf;then
+if ! Bd;then
 case "$lock_error" in
-busy)U "Повторите попытку после завершения обновления SKeen или sing-box.";;
-missing_flock)O "Для обновления установите пакет flock в Entware.";;
-*)O "Не удалось получить блокировку обновления."
+busy)AB "Повторите попытку после завершения обновления SKeen или sing-box.";;
+missing_flock)J "Для обновления установите пакет flock в Entware.";;
+*)J "Не удалось получить блокировку обновления."
 esac
 return 1
 fi
 }
-CM()(local tag="SKeen-v$latest_version" asset="${cj##*/}"
+CF()(local tag="SKeen-v$latest_version" asset="${ch##*/}"
 local work_dir
-Bb||return 1
-AF "$latest_version"||return 1
-work_dir="$(mktemp -d "${ae%/*}/.skeen-update.XXXXXX")"||return 1
+BZ||return 1
+AG "$latest_version"||return 1
+work_dir="$(mktemp -d "${ad%/*}/.skeen-update.XXXXXX")"||return 1
 trap 'rm -rf "$work_dir"' EXIT
 trap 'exit 130' INT TERM HUP
 P "Загрузка скрипта $aa..."
 AR "jinndi/SKeen" "$tag" "$asset" --max-time 120 -o "$work_dir/$asset"||return 1
-sh -n "$work_dir/$asset"&&chmod 755 "$work_dir/$asset"&&mv -f "$work_dir/$asset" "$ae"||return 1
-if ! AK;then
-rm -f "$ag"||return 1
-U "Не удалось обновить копию SKeen в RAM; используется установленный скрипт."
+sh -n "$work_dir/$asset"&&chmod 755 "$work_dir/$asset"&&mv -f "$work_dir/$asset" "$ad"||return 1
+if ! AM;then
+rm -f "$af"||return 1
+AB "Не удалось обновить копию SKeen в RAM; используется установленный скрипт."
 fi)
 update_skeen(){
-if CM;then
-X "$aa успешно обновлен"
+if CF;then
+h "$aa успешно обновлен"
 is_update_skeen=1
 else
-O "Ошибка обновления $aa"
+J "Ошибка обновления $aa"
 return 1
 fi
 }
-CY(){
+CQ(){
 local proc="${1:-}"
 local gd="0"
 [ "$proc" != "skeen" ]&&return
-Ah
-BI
+Ai
+get_firewall_config
 if [ "$SERVICE_PROXY_ENABLED" = "1" ]||[ "$FIREWALL_PROXY_ROUTER" = "1" ];then
 gd="1"
 fi
 if [ "$gd" = "1" ];then
-if ! h;then
-start||J 1
+if ! AA;then
+start||O 1
 sleep 2
 fi
-elif h;then stop||J 1;fi
+elif AA;then stop||O 1;fi
 }
-CA(){
+Bu(){
 local name="${1:-}"
 local proc="${2:-}"
 local api="${3:-}"
 local hu="${4:-}"
 local releases="${5:-}"
-local bb beta opt
+local ba beta opt
 latest_version=""
-CY "$proc"
+CQ "$proc"
 P "Проверка обновлений $name..."
-bb=$(AC "$proc")
-[ -z "$bb" ]&&bb="не установлено"
+ba=$(AC "$proc")
+[ -z "$ba" ]&&ba="не установлено"
 case "$api" in *atom)beta="1";;*/releases/latest)beta="0";esac
-latest_version=$(Aj "$api" "$beta")
-[ -z "$latest_version" ]&&O "Не удалось получить номер последней версии"&&return 1
-if [ "$bb" != "$latest_version" ];then
-printf '%s %s\n' "$(AE "Текущая версия:")" "$(Cm "$bb")"
-printf '%s %s\n' "$(AE "Доступна новая версия:")" "$(AW "$latest_version")"
-printf '%s %s\n' "$(AE "Подробнее:")" "$(AW "$releases")"
+latest_version=$(Ak "$api" "$beta")
+[ -z "$latest_version" ]&&J "Не удалось получить номер последней версии"&&return 1
+if [ "$ba" != "$latest_version" ];then
+printf '%s %s\n' "$(AF "Текущая версия:")" "$(Cf "$ba")"
+printf '%s %s\n' "$(AF "Доступна новая версия:")" "$(AW "$latest_version")"
+printf '%s %s\n' "$(AF "Подробнее:")" "$(AW "$releases")"
 while :;do
 printf "Выполнить обновление? [y/n] (по умолчанию: n): " >/dev/tty
 read -r opt </dev/tty
 [ -z "$opt" ]&&opt=n
 case $opt in
-y|Y)"$hu" "$bb"||return 1
+y|Y)"$hu" "$ba"||return 1
 break
 ;;
 n|N)break;;
-*)O "Неверный вариант"
+*)J "Неверный вариант"
 esac
 done
 else
-X "Последняя версия $name $latest_version уже установлена"
+h "Последняя версия $name $latest_version уже установлена"
 fi
 return 0
 }
-CH(){
+CB(){
 AV
 is_check_update=1
 is_update_skeen=0
 Ar
 if [ "$UPDATE_SINGBOX_ENABLED" != "1" ]&&[ "$UPDATE_SKEEN_ENABLED" != "1" ];then
-U "Обновления отключены в конфигурации $aa!"
-J 1
+AB "Обновления отключены в конфигурации $aa!"
+O 1
 fi
 if get_singbox_config&&[ "$SINGBOX_EXTERNAL_ENABLED" != "1" ];then
 if [ "$UPDATE_SINGBOX_ENABLED" = "1" ];then
@@ -3193,11 +3297,11 @@ AU
 FORK_CHANNEL="$channel"
 api_url="https://github.com/$repo/releases/latest"
 [ "$UPDATE_SINGBOX_BETA" = "1" ]&&api_url="https://github.com/$repo/releases.atom"
-CA "$h $FORK_CHANNEL" "sing" "$api_url" update_core "https://github.com/$repo/releases"
+Bu "$h $FORK_CHANNEL" "sing" "$api_url" update_core "https://github.com/$repo/releases"
 fi
 fi
 if [ "$UPDATE_SKEEN_ENABLED" = "1" ];then
-CA "$aa" "skeen" "$dy" \
+Bu "$aa" "skeen" "$dx" \
 update_skeen "https://github.com/jinndi/SKeen/releases"
 fi
 if [ "$UPDATE_SKEEN_API" = "1" ]&&[ -f "$ab" ];then
@@ -3205,88 +3309,88 @@ if [ "$UPDATE_SKEEN_API" = "1" ]&&[ -f "$ab" ];then
 fi
 unset is_check_update
 if [ "$is_update_skeen" -eq 1 ];then
-exec sh "$ae" deps menu
+exec sh "$ad" deps menu
 else
-J "" reload
+O "" reload
 fi
 }
-BE(){
-if [ -f "$ah" ];then
+BD(){
+if [ -f "$ag" ];then
 set -a
-eval "$(grep -E '^export [A-Za-z_][A-Za-z0-9_]*=' "$ah"|sed 's/^export //')"
+eval "$(grep -E '^export [A-Za-z_][A-Za-z0-9_]*=' "$ag"|sed 's/^export //')"
 set +a
 fi
 }
-AJ(){
+AL(){
 local aw
 if echo "$3"|grep -Eq "$4";then
 AW "[OK($1/$2)] $5"
 else
-Cm "[MISS($1/$2)] $5"
+Cf "[MISS($1/$2)] $5"
 fi
 }
 AS(){
 local aw
-local ig="PREROUTING"
-[ "$2" = "$ar" ]&&ig="OUTPUT"
-[ "$2" = "$bc" ]&&ig="INPUT/OUTPUT"
-AE "Тест $ig $1 $2"
+local im="PREROUTING"
+[ "$2" = "$ar" ]&&im="OUTPUT"
+[ "$2" = "$bb" ]&&im="INPUT/OUTPUT"
+AF "Тест $im $1 $2"
 aw="$($3 -w -t "$1" -nvL "$2" 2>/dev/null)"
 if [ "$1" = "mangle" ]&&[ "$2" = "INPUT" ];then
-AJ "$1" "$2" "$aw" "skeen_keendns" "KeenDNS accept"
+AL "$1" "$2" "$aw" "skeen_keendns" "KeenDNS accept"
 return 0
 fi
-AJ "$1" "$2" "$aw" "[1-9][0-9]* references" "Reference"
-if [ "$2" = "$dx" ];then
-AJ "$1" "$2" "$aw" "skeen_dns" "DNS redirect"
+AL "$1" "$2" "$aw" "[1-9][0-9]* references" "Reference"
+if [ "$2" = "$dw" ];then
+AL "$1" "$2" "$aw" "skeen_dns" "DNS redirect"
 return 0
 fi
-if [ "$2" = "$bc" ];then
-AJ "$1" "$2" "$aw" "skeen_tun" "Accept"
+if [ "$2" = "$bb" ];then
+AL "$1" "$2" "$aw" "skeen_tun" "Accept"
 return 0
 fi
-AJ "$1" "$2" "$aw" "ctdir REPLY" "REPLY accept"
+AL "$1" "$2" "$aw" "ctdir REPLY" "REPLY accept"
 if [ "$1" = "mangle" ];then
 case "$2" in
-"$aq")[ "$SKEEN_FIREWALL_MODE" = "tproxy" ]&&AJ "$1" "$2" "$aw" "$bt" "Socket accept"
+"$ai")[ "$SKEEN_FIREWALL_MODE" = "tproxy" ]&&AL "$1" "$2" "$aw" "$bg" "Socket accept"
 [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]&&comment="DNS intercept"||comment="DNS exclude"
-AJ "$1" "$2" "$aw" "dpt:$ds" "$comment"
+AL "$1" "$2" "$aw" "dpt:$dr" "$comment"
 ;;
 "$ar")[ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]&&comment="DNS mark"||comment="DNS exclude"
-AJ "$1" "$2" "$aw" "dpt:$ds" "$comment"
+AL "$1" "$2" "$aw" "dpt:$dr" "$comment"
 esac
 fi
 if [ "$SKEEN_EXCLUDE_PORT" = "1" ];then
-AJ "$1" "$2" "$aw" "$az" "Port exclude"
+AL "$1" "$2" "$aw" "$ay" "Port exclude"
 fi
-AJ "$1" "$2" "$aw" "$bj" "Subnet exclude"
-if [ "$2" = "$aq" ]&&[ "$SKEEN_INTERCEPT_FAKEIP" != "0" ];then
-AJ "$1" "$2" "$aw" "$af" "FakeIP intercept"
+AL "$1" "$2" "$aw" "$bk" "Subnet exclude"
+if [ "$2" = "$ai" ]&&[ "$SKEEN_INTERCEPT_FAKEIP" != "0" ];then
+AL "$1" "$2" "$aw" "$ae" "FakeIP intercept"
 fi
 if [ "$1" = "mangle" ]&&[ "$2" = "$ar" ];then
-AJ "$1" "$2" "$aw" "MARK" "Mark set"
+AL "$1" "$2" "$aw" "MARK" "Mark set"
 elif [ "$1" = "nat" ]&&[ "$2" = "$ar" ];then
-AJ "$1" "$2" "$aw" "redir" "TCP Redirect"
+AL "$1" "$2" "$aw" "redir" "TCP Redirect"
 fi
 [ "$2" = "$ar" ]&&return 0
 if [ "$1" = "mangle" ];then
-AJ "$1" "$2" "$aw" "redirect" "TProxy redirect"
+AL "$1" "$2" "$aw" "redirect" "TProxy redirect"
 elif [ "$1" = "nat" ];then
-AJ "$1" "$2" "$aw" "redir" "TCP Redirect"
+AL "$1" "$2" "$aw" "redir" "TCP Redirect"
 fi
 }
-CL(){
+CE(){
 local tables
-if ! h;then
-O "Тестирование доступно только когда $aa запущен"
-J 1
+if ! AA;then
+J "Тестирование доступно только когда $aa запущен"
+O 1
 else
-if [ ! -f "$ah" ];then
-O "Файл по пути $ah отсутствует!"
+if [ ! -f "$ag" ];then
+J "Файл по пути $ag отсутствует!"
 P "Пожалуйста, перезагрузите $h"
-J 1
+O 1
 fi
-BE
+BD
 fi
 if [ "$SKEEN_FIREWALL_MODE" = "hybrid" ];then
 tables="nat mangle"
@@ -3297,35 +3401,35 @@ tables="nat"
 elif [ "$SKEEN_FIREWALL_MODE" = "tun" ];then
 tables="filter"
 elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ];then
-U "Тестирование доступно в режимах tun, redirect, tproxy и hybrid"
-U "А также при заданных параметрах редиректа DNS"
-J 1
+AB "Тестирование доступно в режимах tun, redirect, tproxy и hybrid"
+AB "А также при заданных параметрах редиректа DNS"
+O 1
 fi
 if [ -z "$SKEEN_IPTABLES_LIST" ];then
-O "Утилита iptables не установлена?"
-J 1
+J "Утилита iptables не установлена?"
+O 1
 fi
 if [ "$SKEEN_FIREWALL_MODE" = "tun" ];then
-AS filter "$bc" "iptables"
+AS filter "$bb" "iptables"
 else
 for iptables in $SKEEN_IPTABLES_LIST;do
 [ "$iptables" = "ip6tables" ]&&echo "$at"
 local iptables_display
-iptables_display="$(AE "$iptables")"
-DD "Тестирование: $iptables_display"
+iptables_display="$(AF "$iptables")"
+Cu "Тестирование: $iptables_display"
 echo "$at"
-[ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]&&AS nat "$dx" "$iptables"
+[ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]&&AS nat "$dw" "$iptables"
 for table in $tables;do
-AS "$table" "$aq" "$iptables"
+AS "$table" "$ai" "$iptables"
 [ "$table" = "mangle" ]&&[ "$iptables" != "ip6tables" ]&&AS "$table" INPUT "$iptables"
 [ "$SKEEN_PROXY_ROUTER" = "1" ]&&AS "$table" "$ar" "$iptables"
 done
-[ "$SKEEN_TUN_ENABLED" = "1" ]&&[ "$iptables" = "iptables" ]&&AS filter "$bc" "iptables"
+[ "$SKEEN_TUN_ENABLED" = "1" ]&&[ "$iptables" = "iptables" ]&&AS filter "$bb" "iptables"
 done
 fi
-J
+O
 }
-Bv(){
+Bo(){
 case "$1" in *[!a-zA-Z0-9._-]*)return 1;esac
 case "$1" in
 skeen-before-?*.tar)echo safety;;
@@ -3350,7 +3454,7 @@ printf '%s\n' "$metadata" '' "$@"|awk '
     paths && NF { print $0, meta[$0] }
   '|while read -r path time size;do
 id="${path##*/}"
-kind="$(Bv "$id")"||continue
+kind="$(Bo "$id")"||continue
 case "$time:$size" in
 *[!0-9:]*|:*|*:)stamp="${id#skeen-}"
 stamp="${stamp#before-}"
@@ -3367,34 +3471,34 @@ size="$(wc -c <"$path")"||continue
 esac
 printf '%020d %s %s %s %s\n' "$time" "$id" "$time" "$size" "$kind"
 done|LC_ALL=C sort -r|awk '{ print $3, $4, $5, $2 }')
-CX(){
-local go job ij="" time size kind id fq
+CP(){
+local gp job ir="" time size kind id fl
 if [ "$1" = "--json" ];then
 job="$(cat "$BACKUP_DIR/.job" 2>/dev/null)"
-printf '{"limit":%s,"job":%s,"items":[' "$eg" "${job:-null}"
+printf '{"limit":%s,"job":%s,"items":[' "$ef" "${job:-null}"
 fi
-go="$(Aw)"
-if [ "$1" != "--json" ]&&[ -z "$go" ];then
+gp="$(Aw)"
+if [ "$1" != "--json" ]&&[ -z "$gp" ];then
 P "Резервных копий пока нет, создайте через: backup create"
 return
 fi
 while read -r time size kind id;do
 [ -n "$id" ]||continue
 if [ "$1" = "--json" ];then
-printf '%s{"id":"%s","kind":"%s","created":%s,"size":%s}' "$ij" "$id" "$kind" "$time" "$size"
-ij=,
+printf '%s{"id":"%s","kind":"%s","created":%s,"size":%s}' "$ir" "$id" "$kind" "$time" "$size"
+ir=,
 else
-fq="$(LC_ALL=C awk -v bytes="$size" 'BEGIN {
+fl="$(LC_ALL=C awk -v bytes="$size" 'BEGIN {
         mb = bytes / 1048576
         if (mb > 0 && mb < 0.01) { print "<0.01MB"; exit }
         size = sprintf("%.2f", mb)
         sub(/0+$/, "", size); sub(/\.$/, "", size)
         print size "MB"
       }')"
-printf '%s %s\n' "$(AW "$id")" "$(AE "$fq")"
+printf '%s %s\n' "$(AW "$id")" "$(AF "$fl")"
 fi
 done <<EOF
-$go
+$gp
 EOF
 [ "$1" != "--json" ]||printf ']}\n'
 }
@@ -3417,19 +3521,19 @@ archive_kb="$(awk '$1 !~ /^[-d]/ || $1 ~ /[sStT]/ || $3 !~ /^[0-9]+$/ { failed=1
                     { total += 4 * int(($3 + 4095) / 4096) + 4 }
                     END { if (failed || NR == 0) exit 1; printf "%.0f\n", total }' "$stage/types")"
 }
-Bh(){
+Be(){
 local available
 [ -f "$am" ]||backup_fail "no_config"
-available="$(AI "$BACKUP_DIR")"
+available="$(AK "$BACKUP_DIR")"
 if [ "$available" = 0 ];then backup_fail "no_space";fi
 if ! tar -cf "$archive_stage/archive" -C "${WORK_DIR%/*}" "${WORK_DIR##*/}";then
-if [ "$(AI "$BACKUP_DIR")" = 0 ];then backup_fail "no_space";fi
+if [ "$(AK "$BACKUP_DIR")" = 0 ];then backup_fail "no_space";fi
 backup_fail "create_failed"
 fi
 AP "$archive_stage/archive"||backup_fail "create_failed"
-CB "$archive_stage/archive" "$1"||backup_fail "create_failed"
+Bv "$archive_stage/archive" "$1"||backup_fail "create_failed"
 }
-CB(){
+Bv(){
 local archive="$1" prefix="$2" target
 target="$BACKUP_DIR/$prefix$(date -u '+%Y-%m-%d_%H%M%S').tar"
 if [ -e "$target" ]||[ -L "$target" ];then
@@ -3440,7 +3544,7 @@ fi
 mv -fT "$archive" "$target"||return 1
 snapshot="${target##*/}"
 }
-Be(){
+Bb(){
 local kind="$1" keep="$2" newest="$3" id failed=0
 for id in $(Aw|awk -v kind="$kind" -v keep="$keep" -v newest="$newest" \
 '$3 == kind && $4 != newest && ++count >= keep { print $4 }');do
@@ -3448,7 +3552,7 @@ rm -f "$BACKUP_DIR/$id"||failed=1
 done
 return "$failed"
 }
-BY()(local operation="$1" id="$2" archive available archive_kb snapshot
+BW()(local operation="$1" id="$2" archive available archive_kb snapshot
 local stage="" archive_stage="" cache="" swapping=0 committed=0
 umask 077
 unset TAR_OPTIONS
@@ -3478,12 +3582,12 @@ awk '$NF == "skeen/skeen.json" { if ($1 !~ /^-/ || $3 > 1048576) exit 1; count++
          END { if (count != 1) exit 1 }' "$stage/types"||backup_fail "invalid_archive"
 tar -xOf - skeen/skeen.json <"$archive" >"$stage/skeen.json"||backup_fail "invalid_archive"
 jsonfilter -i "$stage/skeen.json" -e '@' >/dev/null||backup_fail "invalid_archive"
-CB "$archive" "skeen-"||backup_fail "import_failed"
-Be "manual" "$eg" "$snapshot"||backup_fail "prune_failed"
+Bv "$archive" "skeen-"||backup_fail "import_failed"
+Bb "manual" "$ef" "$snapshot"||backup_fail "prune_failed"
 echo imported
 return
 elif [ "$operation" != create ];then
-Bv "$id" >/dev/null||backup_fail "not_found"
+Bo "$id" >/dev/null||backup_fail "not_found"
 archive="$BACKUP_DIR/$id"
 if [ ! -f "$archive" ]||[ -L "$archive" ];then backup_fail "not_found";fi
 fi
@@ -3495,29 +3599,29 @@ fi
 archive_stage="$(mktemp -d "$BACKUP_DIR/.archive.XXXXXX")"||backup_fail "storage_failed"
 if [ "$operation" = create ];then
 stage="$archive_stage"
-Bh "skeen-"
-Be "manual" "$eg" "$snapshot"||backup_fail "prune_failed"
+Be "skeen-"
+Bb "manual" "$ef" "$snapshot"||backup_fail "prune_failed"
 printf 'created %s/%s\n' "$BACKUP_DIR" "$snapshot"
 return
 fi
 AY "validate"||backup_fail "storage_failed"
 stage="$(mktemp -d "${WORK_DIR%/*}/.skeen-restore.XXXXXX")"||backup_fail "storage_failed"
 AP "$archive"||backup_fail "invalid_archive"
-available="$(AI "${WORK_DIR%/*}")"
+available="$(AK "${WORK_DIR%/*}")"
 if [ -n "$available" ]&&[ "$available" -le "$(((archive_kb + 1023)/1024))" ];then
 backup_fail "no_space"
 fi
 tar --no-same-owner --no-same-permissions -xf "$archive" -C "$stage"||backup_fail "invalid_archive"
 [ -f "$stage/skeen/skeen.json" ]||backup_fail "invalid_archive"
 jsonfilter -i "$stage/skeen/skeen.json" -e '@' >/dev/null||backup_fail "invalid_archive"
-AL||backup_fail "storage_failed"
-cache="$(mktemp "$bw/.config.XXXXXX")"||backup_fail "storage_failed"
+AJ||backup_fail "storage_failed"
+cache="$(mktemp "$bl/.config.XXXXXX")"||backup_fail "storage_failed"
 cp "$stage/skeen/skeen.json" "$cache"||backup_fail "storage_failed"
 AY "protect"||backup_fail "storage_failed"
 if [ -e "$WORK_DIR" ];then
 if [ ! -d "$WORK_DIR" ]||[ -L "$WORK_DIR" ];then backup_fail "restore_failed";fi
 if [ -n "$(ls -A "$WORK_DIR")" ];then
-Bh "skeen-before-"
+Be "skeen-before-"
 fi
 fi
 AY "replace"||backup_fail "storage_failed"
@@ -3528,14 +3632,14 @@ mv -fT "$cache" "$ao"||backup_fail "restore_failed"
 committed=1
 printf '%s\n' "${stage##*/}" >"$BACKUP_DIR/.generation.tmp"&&mv -f "$BACKUP_DIR/.generation.tmp" "$BACKUP_DIR/.generation"
 if [ -n "$snapshot" ];then
-Be "safety" 1 "$snapshot"||backup_fail "restore_prune_failed"
+Bb "safety" 1 "$snapshot"||backup_fail "restore_prune_failed"
 fi
 echo restored)
-BK(){
-Bf&&(umask 077
+BH(){
+Bd&&(umask 077
 [ ! -L "$BACKUP_DIR" ]&&mkdir -p "$BACKUP_DIR"&&chmod 700 "$BACKUP_DIR")
 }
-Br()(local operation="$1" id="$2" lock_error backup_job result token available
+Bk()(local operation="$1" id="$2" lock_error backup_job result token available
 case "$operation" in
 create|restore|delete);;
 stage)case "$id" in
@@ -3548,7 +3652,7 @@ case "$id" in *[!a-zA-Z0-9]*)return 1;esac
 ;;
 *)return 1
 esac
-BK||{
+BH||{
 echo "${lock_error:-storage_failed}"
 return 1
 }
@@ -3557,7 +3661,7 @@ if [ "$operation" = stage ];then
 LC_ALL=C find "$BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d \
 -name '.upload.[a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9][a-zA-Z0-9]' \
 -mtime +0 -exec rm -rf {} \;
-available="$(AI "$BACKUP_DIR")"
+available="$(AK "$BACKUP_DIR")"
 if [ -n "$available" ]&&[ "$available" -le "$((2*((id + 1048575) / 1048576)))" ];then
 echo no_space
 return 1
@@ -3580,44 +3684,44 @@ echo storage_failed
 return 1
 }
 trap '' HUP
-(result="$(BY "$operation" "$id")"
+(result="$(BW "$operation" "$id")"
 AY "done" "${result%% *}") < \
 /dev/null >/dev/null 2>&1&
 printf 'started %s\n' "$backup_job")
 BQ(){
-local result fn
+local result fj
 if [ "$1" = create ];then P "Создание резервной копии...";fi
-if result="$(BY "$1" "$2")";then
+if result="$(BW "$1" "$2")";then
 case "$result" in
-created\ *)fn="${result#* }"
-X "Резервная копия успешно создана: $fn"
+created\ *)fj="${result#* }"
+h "Резервная копия успешно создана: $fj"
 ;;
-restored)X "Резервная копия успешно восстановлена";;
-deleted)X "Резервная копия удалена"
+restored)h "Резервная копия успешно восстановлена";;
+deleted)h "Резервная копия удалена"
 esac
 else
-O "Операция с резервной копией не выполнена ($result)"
+J "Операция с резервной копией не выполнена ($result)"
 return 1
 fi
 }
-CE()(local lock_error
-BK||{
-O "Операция с резервной копией не выполнена (${lock_error:-storage_failed})"
+By()(local lock_error
+BH||{
+J "Операция с резервной копией не выполнена (${lock_error:-storage_failed})"
 return 1
 }
 BQ "$@")
-CF(){
+Bz(){
 local id="${2:-}" answer
 case "${1:-}" in
-create)CE create "";;
-list)CX "$id";;
-delete)Bv "$id" >/dev/null||{
-O "Имя архива не указано"
+create)By create "";;
+list)CP "$id";;
+delete)Bo "$id" >/dev/null||{
+J "Имя архива не указано"
 return 1
 }
 if [ "${3:-}" != --yes ];then
 [ -t 0 ]||{
-O "Для удаления в неинтерактивном режиме укажите --yes"
+J "Для удаления в неинтерактивном режиме укажите --yes"
 return 1
 }
 printf '%s\n' "$id" >/dev/tty
@@ -3625,20 +3729,20 @@ printf '%s' "Удалить эту копию без возможности во
 read -r answer </dev/tty
 case "$answer" in y|Y);;*)return 1;esac
 fi
-CE delete "$id"
+By delete "$id"
 ;;
 restore)if
 [ -z "$id" ]&&[ -t 0 ]
 then
-CX ""
+CP ""
 printf '%s ' "Введите имя файла резервного архива:" >/dev/tty
 read -r id </dev/tty
 fi
 [ -n "$id" ]||{
-O "Имя архива не указано"
+J "Имя архива не указано"
 return 1
 }
-CE restore "$id"
+By restore "$id"
 ;;
 ""|help)printf '%s\n' "Резервные копии:
   backup create        - Создать копию конфигурации
@@ -3653,7 +3757,7 @@ CE restore "$id"
 return 1
 esac
 }
-Cs(){
+Ck(){
 AV
 while :;do
 printf 'Будет выполнен полный сброс конфигурации,\n'
@@ -3664,8 +3768,8 @@ read -r option </dev/tty
 case "$option" in
 y|Y)if
 ! (local lock_error
-BK||{
-O "Операция с резервной копией не выполнена (${lock_error:-storage_failed})"
+BH||{
+J "Операция с резервной копией не выполнена (${lock_error:-storage_failed})"
 exit 1
 }
 BQ create ""||exit 1
@@ -3673,33 +3777,33 @@ rm -rf "$WORK_DIR"||exit 1
 mkdir -p "$WORK_DIR"
 Ar
 Am "$UPDATE_SINGBOX_BETA" "force"
-Ag
+Ah
 Ad "force"
-X "Сброс конфигурации выполнен") \
+h "Сброс конфигурации выполнен") \
 ;
 then
-O "Не удалось сбросить конфигурацию!"
+J "Не удалось сбросить конфигурацию!"
 fi
 break
 ;;
 n|N)break;;
-*)O "Неверный вариант"
+*)J "Неверный вариант"
 esac
 done
-J
+O
 }
-Cw(){
+Cn(){
 local cache_file_enabled cache_file_path msg_not_found="Кэш файл не найден по пути"
 get_singbox_config
 if [ ! -s "$SINGBOX_CONFIG" ];then
-O "Файл конфигурации с параметром experimental.cache_file не найден"
+J "Файл конфигурации с параметром experimental.cache_file не найден"
 return 0
 fi
 eval "$(jsonfilter -i "$SINGBOX_CONFIG" \
 -e cache_file_enabled='@.experimental.cache_file.enabled' \
 -e cache_file_path='@.experimental.cache_file.path')"
 if [ "$cache_file_enabled" != "1" ];then
-U "Кэш файл отключен в конфигурации $h"
+AB "Кэш файл отключен в конфигурации $h"
 fi
 if [ -z "$cache_file_path" ];then
 cache_file_path="$WORK_DIR/cache.db"
@@ -3707,34 +3811,34 @@ else
 if ! echo "$cache_file_path"|grep -q "^/";then
 cache_file_path="$WORK_DIR/$cache_file_path"
 if [ ! -f "$cache_file_path" ];then
-O "$msg_not_found: $cache_file_path"
+J "$msg_not_found: $cache_file_path"
 return 0
 fi
 elif [ ! -f "$cache_file_path" ];then
-O "$msg_not_found: $cache_file_path"
+J "$msg_not_found: $cache_file_path"
 return 0
 fi
 fi
 rm -f "$cache_file_path"
-X "Кэш очищен. Перезапустите $aa для применения изменений"
+h "Кэш очищен. Перезапустите $aa для применения изменений"
 }
-Ai(){
+Aj(){
 P "Проверка конфигурации $aa..."
-if jsonfilter -i "$(AA)" -e '@.auto_start' >/dev/null;then
-X "$aa JSON корректен"
+if jsonfilter -i "$(U)" -e '@.auto_start' >/dev/null;then
+h "$aa JSON корректен"
 return 0
 else
 local err_msg="$aa конфигурация не корректна"
-AB "$err_msg"
-O "$err_msg"
+X "$err_msg"
+J "$err_msg"
 return 1
 fi
 }
-CC(){
+Bw(){
 if get_singbox_config&&[ -f "$SINGBOX_BIN" ];then
-local config_cache="$bw/singbox-check.sha256" config_hash cached_hash config_tmp
+local config_cache="$bl/singbox-check.sha256" config_hash cached_hash config_tmp
 BS(){
-local mode="${1:-}" path="${2:-}" file hw binary fx
+local mode="${1:-}" path="${2:-}" file hw binary fv
 binary=$(Ao)||return 1
 if [ "$mode" = "-C" ];then
 set --
@@ -3748,53 +3852,53 @@ else
 set -- "$path"
 fi
 hw=$(sha256sum "$@" 2>/dev/null)||return 1
-fx=$(printf '%s\n' "$mode" "$path" "$SINGBOX_BIN" "$binary" "$hw"|sha256sum)||return 1
-printf '%s\n' "${fx%% *}"
+fv=$(printf '%s\n' "$mode" "$path" "$SINGBOX_BIN" "$binary" "$hw"|sha256sum)||return 1
+printf '%s\n' "${fv%% *}"
 }
 if [ -n "$SINGBOX_CONFIG_DIR" ];then set -- -C "$SINGBOX_CONFIG_DIR";else set -- -c "$SINGBOX_CONFIG";fi
 config_hash=$(BS "$@")||config_hash=""
 if [ -n "$config_hash" ]&&[ -f "$config_cache" ]&&IFS= read -r cached_hash <"$config_cache"&&[ "$config_hash" = "$cached_hash" ];then
-X "Конфигурация $h без изменений"
+h "Конфигурация $h без изменений"
 return 0
 fi
 P "Проверка конфигурации $h..."
 if "$SINGBOX_BIN" check "$@";then
-if [ -n "$config_hash" ]&&[ "$config_hash" = "$(BS "$@")" ]&&AL&&config_tmp=$(mktemp "$bw/.singbox-check.XXXXXX");then
+if [ -n "$config_hash" ]&&[ "$config_hash" = "$(BS "$@")" ]&&AJ&&config_tmp=$(mktemp "$bl/.singbox-check.XXXXXX");then
 if ! { printf '%s\n' "$config_hash" >"$config_tmp"&&mv -f "$config_tmp" "$config_cache";};then
 rm -f "$config_tmp"
 fi
 fi
-X "Конфигурация $h корректна"
+h "Конфигурация $h корректна"
 else
 local err_msg="$h конфигурация не корректна"
-AB "$err_msg"
-O "$err_msg"
+X "$err_msg"
+J "$err_msg"
 return 1
 fi
 fi
 return 0
 }
-Ak(){
-Ai||return 1
-CC||return 1
+check_config(){
+Aj||return 1
+Bw||return 1
 return 0
 }
-Ck(){
+Cd(){
 if get_singbox_config&&[ -f "$SINGBOX_BIN" ];then
 P "Форматирование конфигурации $h..."
 local config="-c $SINGBOX_CONFIG"
 [ -n "$SINGBOX_CONFIG_DIR" ]&&config="-C $SINGBOX_CONFIG_DIR"
 if $SINGBOX_BIN format -w $config;then
-X "Конфигурация отформатирована успешно"
+h "Конфигурация отформатирована успешно"
 else
-O "Ошибка форматирования конфигурации"
+J "Ошибка форматирования конфигурации"
 fi
 else
-O "Исполняемый файл $h отсутствует"
+J "Исполняемый файл $h отсутствует"
 fi
 }
-DL(){
-local gp="Поддерживается только в $h 1.14.0+"
+DC(){
+local gq="Поддерживается только в $h 1.14.0+"
 shift
 AV
 get_singbox_config
@@ -3806,24 +3910,24 @@ minor="${version#1.}"
 minor="${minor%%.*}"
 if [ "$major" -eq 1 ]&&[ "$minor" -eq 14 ];then
 case "$version" in
-*alpha*|*beta*)AH "$gp"
+*alpha*|*beta*)AH "$gq"
 esac
 fi
 if [ "${version%%.*}" -ge 1 ]&&[ "$minor" -ge 14 ];then
 "$SINGBOX_BIN" api "$@"
 else
-AH "$gp"
+AH "$gq"
 fi
 else
 AH "Исполняемый файл $h отсутствует"
 fi
 }
-CO(){
+CG(){
 awk -v p="$1" '/server_name/ { d=$2; sub(/;$/, "", d) }
     /127\.0\.0\.1:/ && index($0, ":" p "\"") { print d; exit }
   ' /tmp/nginx/nginx.conf 2>/dev/null
 }
-CI(){
+CC(){
 get_singbox_config
 local f="$SINGBOX_CONFIG" json=0 o="" fst=1
 [ "${1:-}" = "--json" ]&&json=1
@@ -3835,22 +3939,22 @@ fa(){
 [ "$1" != "127.0.0.1" ]&&[ -n "$1" ]&&echo "$1:$2"
 }
 local panels="" apis=""
-DK(){
-local type="$1" addr="$2" has_p="$3" ho="$4" gv="${5:-1}"
+DB(){
+local type="$1" addr="$2" has_p="$3" ho="$4" gu="${5:-1}"
 [ -n "$addr" ]||return
 local domain url http_addr="http://$addr"
-domain="$(CO "${addr##*:}")"
+domain="$(CG "${addr##*:}")"
 url="$http_addr"
 [ -n "$domain" ]&&url="https://${domain%;}"
 if [ "$json" -eq 1 ];then
-[ "$type" = "skeen_api" ]||[ "$has_p" -ne 1 ]||[ "$gv" -eq 0 ]&&return
+[ "$type" = "skeen_api" ]||[ "$has_p" -ne 1 ]||[ "$gu" -eq 0 ]&&return
 [ "$fst" -eq 0 ]&&o="$o,"
 o="$o{\"type\":\"$type\",\"url\":\"$url\"}"
 if [ -n "$domain" ];then o="$o,{\"type\":\"$type\",\"url\":\"$http_addr\"}";fi
 fst=0
 else
 local label
-label="$(AE "$ho API$([ "$has_p" -eq 1 ]&&echo "+UI")$([ "$gv" -eq 0 ]&&Cm " (off)")")"
+label="$(AF "$ho API$([ "$has_p" -eq 1 ]&&echo "+UI")$([ "$gu" -eq 0 ]&&Cf " (off)")")"
 [ "$has_p" -eq 1 ]&&panels="$panels\n$label: $url${domain:+ ($http_addr)}"||apis="$apis\n$label: $url${domain:+ ($http_addr)}"
 fi
 }
@@ -3859,11 +3963,11 @@ AT 2>/dev/null
 [ -n "${SERVICE_API_PORT:-}" ]&&{
 local skeen_api_run=1
 [ -n "${ab:-}" ]&&"$ab" status >/dev/null 2>&1||skeen_api_run=0
-DK "skeen_api" "$(fa "$ip" "$SERVICE_API_PORT")" "${SERVICE_API_DASHBOARD:-0}" "SKeen" "$skeen_api_run"
+DB "skeen_api" "$(fa "$ip" "$SERVICE_API_PORT")" "${SERVICE_API_DASHBOARD:-0}" "SKeen" "$skeen_api_run"
 }
 }
 local sb_run=1
-h >/dev/null 2>&1||sb_run=0
+AA >/dev/null 2>&1||sb_run=0
 local s i=0 t l p d
 s=$(jsonfilter -i "$f" -e '@.services' 2>/dev/null)
 while t=$(jsonfilter -s "$s" -e "@[$i].type" 2>/dev/null)&&[ -n "$t" ];do
@@ -3873,7 +3977,7 @@ p=$(jsonfilter -s "$s" -e "@[$i].listen_port")
 d=$(jsonfilter -s "$s" -e "@[$i].dashboard")
 local has_p=1
 [ "$d" = "false" ]||[ "$(jsonfilter -s "$s" -e "@[$i].dashboard.enabled")" = "false" ]&&has_p=0
-DK "api" "$(fa "$l" "$p")" "$has_p" "Sing-box" "$sb_run"
+DB "api" "$(fa "$l" "$p")" "$has_p" "Sing-box" "$sb_run"
 }
 i=$((i+1))
 done
@@ -3881,11 +3985,11 @@ eval "$(jsonfilter -i "$f" -e 'cc=@.experimental.clash_api.external_controller' 
 [ -n "$cc" ]&&{
 local has_p=0
 [ -n "$ext_ui" ]&&has_p=1
-DK "clash_api" "$(fa "${cc%%:*}" "${cc##*:}")" "$has_p" "Clash" "$sb_run"
+DB "clash_api" "$(fa "${cc%%:*}" "${cc##*:}")" "$has_p" "Clash" "$sb_run"
 }
 if [ "$json" -eq 1 ];then printf "%s]\n" "$o";else printf "%b\n" "$panels\n$apis"|sed '/^$/d';fi
 }
-BH(){
+BG(){
 local src_file="${1:-}"
 local target_dir="${2:-}"
 mkdir -p "$target_dir"
@@ -3910,43 +4014,43 @@ printf '{\n%s  "%s": %s\n}\n' "$schema_prefix" "$key" "$val" >"$target_dir/$key.
 fi
 done
 }
-DC(){
+Ct(){
 local address="${1:-}" config_tmp
 get_singbox_config
 if [ -z "$address" ];then
-[ -z "$SINGBOX_CONFIG_URL" ]&&O "Адрес для синхронизации не указан"&&return 1
+[ -z "$SINGBOX_CONFIG_URL" ]&&J "Адрес для синхронизации не указан"&&return 1
 address="$SINGBOX_CONFIG_URL"
 fi
 if ! echo "$address"|grep -qE '^https?://';then
-O "URL должен начинаться с http:// или https://"
+J "URL должен начинаться с http:// или https://"
 return 1
 fi
 config_tmp="$(mktemp /tmp/skeen_sync.XXXXXX)"||{
-O "Не удалось создать временный файл"
+J "Не удалось создать временный файл"
 return 1
 }
 if ! Av -s --max-time 20 "$address" -o "$config_tmp";then
 rm -f "$config_tmp"
-O "Не удалось загрузить конфигурацию с $address"
+J "Не удалось загрузить конфигурацию с $address"
 return 1
 fi
 if ! $SINGBOX_BIN check -c "$config_tmp";then
 rm -f "$config_tmp"
-O "$h конфигурация c ошибками, синхронизация отменена!"
+J "$h конфигурация c ошибками, синхронизация отменена!"
 return 1
 fi
 if [ -n "$SINGBOX_CONFIG_DIR" ];then
 local tmp_target_dir
 tmp_target_dir="$(mktemp -d /tmp/skeen_dir.XXXXXX)"||{
 rm -f "$config_tmp"
-O "Не удалось создать временную директорию"
+J "Не удалось создать временную директорию"
 return 1
 }
 if [ "$SINGBOX_CONFIG_SPLIT" = "1" ];then
-if ! BH "$config_tmp" "$tmp_target_dir";then
+if ! BG "$config_tmp" "$tmp_target_dir";then
 rm -rf "$tmp_target_dir"
 rm -f "$config_tmp"
-O "Ошибка разделения конфигурации. Синхронизация отменена."
+J "Ошибка разделения конфигурации. Синхронизация отменена."
 return 1
 fi
 else
@@ -3961,39 +4065,39 @@ elif [ -f "$SINGBOX_CONFIG" ];then
 cp -f "$SINGBOX_CONFIG" "$SINGBOX_CONFIG.bak"
 if ! mv -f "$config_tmp" "$SINGBOX_CONFIG";then
 mv -f "$SINGBOX_CONFIG.bak" "$SINGBOX_CONFIG"
-O "Не удалось сохранить файл конфигурации, выполнен откат!"
+J "Не удалось сохранить файл конфигурации, выполнен откат!"
 return 1
 fi
 else
 mv -f "$config_tmp" "$SINGBOX_CONFIG"
 fi
 rm -f "$config_tmp"
-X "Конфигурация синхронизирована, перезапустите $aa для применения изменений"
+h "Конфигурация синхронизирована, перезапустите $aa для применения изменений"
 return 0
 }
-Cx(){
-local hwid line ib os ver ii json
+Co(){
+local hwid line ic os ver iq json
 AV
 hwid="$(tr '[:lower:]' '[:upper:]' </proc/sys/kernel/random/uuid)"
 line="$(printf '%s\n' \
 "Windows|10.0.19045,Windows 10|10.0.22631,Windows 11|10.0.26100,Windows 11 24H2|10.0.19042,Windows 10 20H2" \
 "Linux|5.15.0-88,Ubuntu 22.04 LTS|6.8.0-45,Ubuntu 24.04 LTS|6.1.0-21,Debian 12|6.9.7,Arch Linux|6.6.2,Manjaro" \
 "macOS|14.5.0,MacBook Pro|14.6.0,MacBook Air|15.0.0,Mac mini|13.6.7,MacBook Pro M1"|awk 'BEGIN{srand()} {a[NR]=$0} END{print a[int(rand()*NR)+1]}')"
-ib="$(printf '%s' "${line#*|}"|tr '|' '\n'|awk 'BEGIN{srand()} {a[NR]=$0} END{print a[int(rand()*NR)+1]}')"
+ic="$(printf '%s' "${line#*|}"|tr '|' '\n'|awk 'BEGIN{srand()} {a[NR]=$0} END{print a[int(rand()*NR)+1]}')"
 os="${line%%|*}"
-ver="${ib%%,*}"
-ii="${ib#*,}"
-json="{\"x-hwid\":\"$hwid\",\"x-device-os\":\"$os\",\"x-ver-os\":\"$ver\",\"x-device-model\":\"$ii\"}"
-AE "Сгенерированные случайные параметры устройства:"
+ver="${ic%%,*}"
+iq="${ic#*,}"
+json="{\"x-hwid\":\"$hwid\",\"x-device-os\":\"$os\",\"x-ver-os\":\"$ver\",\"x-device-model\":\"$iq\"}"
+AF "Сгенерированные случайные параметры устройства:"
 for k in x-hwid x-device-os x-ver-os x-device-model;do
 printf '  %s: ' "$k"
 AW "$(jsonfilter -s "$json" -e "@['$k']")"
 done
 printf '\n'
-AE "Sub-Store: Добавьте в конец ссылки подписки параметр:"
+AF "Sub-Store: Добавьте в конец ссылки подписки параметр:"
 AW "$(printf '%s' "#headers=$json"|sed 's/ /%20/g')"
 }
-DE(){
+Cv(){
 AV
 local G='\e[32m' R='\e[31m' W='\e[1m' N='\e[0m' Y='\e[33m' B='\e[36m' M='\e[35m'
 local ip_data ln_data mt_data tf_data v6_flags
@@ -4034,69 +4138,69 @@ echo "$tf_data"|sort|awk -v g="$G" -v r="$R" -v n="$N" -v y="$Y" -v b="$B" -v m=
     }
   }'
 }
-CV(){
-local cl dl el eb output version ipv4 ipv6 cq
+CN(){
+local cj dk ek ea output version ipv4 ipv6 cn
 AV
-Ai&&printf "\033[1A\033[2K\033[1A\033[2K"
-BE
+Aj&&printf "\033[1A\033[2K\033[1A\033[2K"
+BD
 get_singbox_config
 if BA&&[ "$AUTO_START_ENABLED" = "1" ];then
-cl="$(AW "да")"
+cj="$(AW "да")"
 else
-cl="$(Cm "нет")"
+cj="$(Cf "нет")"
 fi
-if h;then
-dl="$(AW "running")"
-el="Остановить"
-eb=1
+if AA;then
+dk="$(AW "running")"
+ek="Остановить"
+ea=1
 else
-dl="$(Cm "stopped")"
-el="Запустить"
-eb=0
+dk="$(Cf "stopped")"
+ek="Запустить"
+ea=0
 fi
 AQ(){
 local key="${1:-}"
 local val="${2:-}"
 local hl=10
-local pad gj="          "
+local pad gk="          "
 pad=$((hl-${#key}))
 [ $pad -lt 1 ]&&pad=1
-while [ ${#gj} -gt $pad ];do gj="${gj%?}";done
-output="$output\n $key$gj $val"
+while [ ${#gk} -gt $pad ];do gk="${gk%?}";done
+output="$output\n $key$gk $val"
 }
-AQ "$aa" "$(AE "v$(AC "skeen")")"
-version="$(AE "v$(AC "sing")")"
-[ "$version" = "$(AE "v")" ]&&version="$(Cm "не установлен")"
+AQ "$aa" "$(AF "v$(AC "skeen")")"
+version="$(AF "v$(AC "sing")")"
+[ "$version" = "$(AF "v")" ]&&version="$(Cf "не установлен")"
 AQ "$h" "$version"
-AQ "Состояние" "$dl"
-AQ "Автостарт" "$cl"
-if [ "$eb" = "1" ];then
+AQ "Состояние" "$dk"
+AQ "Автостарт" "$cj"
+if [ "$ea" = "1" ];then
 if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]||[ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ];then
-cq="$(AW "да")"
+cn="$(AW "да")"
 else
-cq="$(Cm "нет")"
+cn="$(Cf "нет")"
 fi
-AQ "Sing DNS" "$cq"
+AQ "Sing DNS" "$cn"
 if [ "$SKEEN_FIREWALL_MODE" != "none" ]&&[ "$SKEEN_FIREWALL_MODE" != "tun" ];then
-case "$SKEEN_IPTABLES_LIST" in *ipt*)ipv4="$(AE "4")";esac
-case "$SKEEN_IPTABLES_LIST" in *ip6t*)ipv6="$(AE "6")";esac
-[ -n "$SKEEN_POLICY_SEGMENT" ]&&AQ "Сегмент" "$(AE "$SKEEN_POLICY_SEGMENT")"
-[ "$SKEEN_TUN_ENABLED" = "1" ]&&AQ "OpkgTun" "$(AE "да")"
-AQ "Режим" "$(AE "$SKEEN_FIREWALL_MODE")"
-AQ "Сеть" "$(AE "$SKEEN_FIREWALL_NETWORK")"
+case "$SKEEN_IPTABLES_LIST" in *ipt*)ipv4="$(AF "4")";esac
+case "$SKEEN_IPTABLES_LIST" in *ip6t*)ipv6="$(AF "6")";esac
+[ -n "$SKEEN_POLICY_SEGMENT" ]&&AQ "Сегмент" "$(AF "$SKEEN_POLICY_SEGMENT")"
+[ "$SKEEN_TUN_ENABLED" = "1" ]&&AQ "OpkgTun" "$(AF "да")"
+AQ "Режим" "$(AF "$SKEEN_FIREWALL_MODE")"
+AQ "Сеть" "$(AF "$SKEEN_FIREWALL_NETWORK")"
 AQ "IP вер." "$ipv4 $ipv6"
 else
-AQ "Режим" "$(AE "$SKEEN_FIREWALL_MODE")"
+AQ "Режим" "$(AF "$SKEEN_FIREWALL_MODE")"
 fi
 fi
-output="$output\n\n$(AE "Выберите опцию:")"
-output="$output\n  $(AW "1.") $el"
+output="$output\n\n$(AF "Выберите опцию:")"
+output="$output\n  $(AW "1.") $ek"
 output="$output\n  $(AW "2.") Перезапустить"
 output="$output\n  $(AW "3.") Обновление"
 output="$output\n  $(AW "4.") Тестировать"
 output="$output\n  $(AW "5.") Удаление"
 output="$output\n  $(AW "0.") Выход\n"
-Ca
+CT
 printf '%b\n' "$output"
 max_attempts=3
 attempt=0
@@ -4107,21 +4211,21 @@ printf "\n"
 case "$option" in
 [1-5])echo "$at"
 case "$option" in
-1)Cv;;
+1)Cm;;
 2)restart;;
-3)CH;;
-4)CL;;
-5)CW
+3)CB;;
+4)CE;;
+5)CO
 esac
 ;;
 0)exit 0;;
-*)O "Неверный вариант"
+*)J "Неверный вариант"
 attempt=$((attempt+1))
 esac
 done
 AH "Лимит попыток исчерпан. Выход из меню."
 }
-Cp(){
+Ci(){
 if [ "${1:-}" != "tun" ];then
 printf '%s\n\n%s\n\n' "Использование:
   skeen [команда]
@@ -4163,59 +4267,59 @@ netfilter:apply_firewall)apply_firewall "$3"
 exit 0
 ;;
 netfilter:*)exit 0;;
-update:clean_firewall)rm -f "$ag"
+update:clean_firewall)rm -f "$af"
 clean_firewall
 exit 0
 ;;
 update:start|update:stop)on_restart=1;;
-*:dashboard_update)Bs "${2:-}" "${3:-}" "${4:-}"
+*:dashboard_update)Bl "${2:-}" "${3:-}" "${4:-}"
 exit $?
 ;;
-*:dashboard_backup)Br "${2:-}" "${3:-}"
+*:dashboard_backup)Bk "${2:-}" "${3:-}"
 exit $?
 ;;
 *:backup)shift
-CF "$@"
+Bz "$@"
 exit $?
 esac
-if [ -f "$ae" ];then
+if [ -f "$ad" ];then
 Ac
 case "$ACTION" in
 start)start;;
 stop)stop;;
 restart)restart;;
 reload)reload;;
-kill)DH;;
-status)if [ "$2" = "--json" ];then DB;else status;fi;;
+kill)Cy;;
+status)if [ "$2" = "--json" ];then Cs;else status;fi;;
 version)version;;
-iface)DE;;
-connstat)Co;;
-update)CH;;
-test)CL;;
-deps)BF
-J
+iface)Cv;;
+connstat)Ch;;
+update)CB;;
+test)CE;;
+deps)BE
+O
 ;;
-check)Ak;;
-format)Ck;;
-api)DL "$@";;
-dash)CI "$2";;
-reset)Cs;;
-clean)Cw;;
-sync)DC "$2";;
-headers)Cx;;
+check)check_config;;
+format)Cd;;
+api)DC "$@";;
+dash)CC "$2";;
+reset)Ck;;
+clean)Cn;;
+sync)Ct "$2";;
+headers)Co;;
 tun)AV
-CJ||return 1
+CD||return 1
 case "$2" in
-create)DF "$3" "$4";;
-delete)Cf "$3";;
-list)DJ;;
-*)Cp tun
+create)Cw "$3" "$4";;
+delete)CY "$3";;
+list)DA;;
+*)Ci tun
 esac
 ;;
 get_singbox_config)get_singbox_config --json;;
 get_api_config)AT --json;;
-"")CV;;
-help|*)Cp
+"")CN;;
+help|*)Ci
 esac
 else
 install
