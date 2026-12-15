@@ -167,7 +167,7 @@ trace_cmd() {
 
   if [ -z "${TRACE_MODE:-}" ]; then
     TRACE_MODE=0
-    if [ "$(jsonfilter -i "$(get_skeen_config_path)" -e '@.firewall.debug' 2>/dev/null)" = "1" ]; then
+    if [ "$(jsonfilter -i "$(get_skeen_config_path)" -e '@.firewall.trace' 2>/dev/null)" = "1" ]; then
       TRACE_MODE=1
     fi
   fi
