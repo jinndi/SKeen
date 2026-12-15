@@ -4499,6 +4499,7 @@ const translations = {
   secDnsPort: { ru: "Порт редиректа DNS", en: "DNS redirect port" },
   secUsePolicyDns: { ru: "Использовать политику DNS", en: "Use DNS policy" },
   secProxyRouter: { ru: "Проксирование роутера", en: "Proxy router" },
+  secTraceTimings: { ru: "Трассировка", en: "Tracing" },
   secUpdates: { ru: "Обновления", en: "Updates" },
   secUpdateSingbox: { ru: "Обновления Sing-box", en: "Sing-box updates" },
   secUpdateSingboxChannel: { ru: "Канал обновлений sing-box", en: "sing-box update channel" },
@@ -4610,12 +4611,13 @@ const SKEEN_DEFAULT_SCHEMA = {
       fakeip: { enabled: 0, clients: [] }
     },
     exclude: {
-      port: ["137:139", 445, 1900],
+      port: ["137:139", 445, 500, 1900, 4500],
       ipv4_cidr: [],
       ipv6_cidr: []
     },
     redirect_dns: { enabled: 0, to_port: "", use_policy: 1 },
-    proxy_router: 1
+    proxy_router: 1,
+    trace: 0
   },
   update: {
     singbox: { enabled: 1, beta: 0, channel: "official" },
@@ -4767,6 +4769,10 @@ const helpTexts = {
   "firewall.proxy_router": {
     ru: "Проксировать все сервисы роутера. Доступно в режимах redirect, tproxy и hybrid; исключения подсетей и порты учитываются.",
     en: "Proxy all router services. Available in redirect, tproxy and hybrid modes; subnet and port exclusions are taken into account."
+  },
+  "firewall.trace": {
+    ru: "Включает подробный вывод выполняемых команд и таймингов шагов для диагностики и поиска узких мест. В обычном режиме рекомендуется оставлять выключенной.",
+    en: "Enables verbose output of executed commands and step timings for diagnostics and bottleneck analysis. Recommended to keep disabled during normal operation."
   },
   "update.singbox.enabled": {
     ru: "Включить проверку обновлений Sing-box (не работает для сторонних бинарников, только для CLI).",
@@ -7231,7 +7237,8 @@ function renderFirewallAccordion(data) {
       renderTextRow(t('secDnsPort'), 'firewall.redirect_dns.to_port', 'f_firewall_redirect_dns_port', redirectDns?.to_port, 'port'),
       renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
     ].join('')),
-    renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router))
+    renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router)),
+    renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
   ].join('');
   return renderAccordion(3, t('secFirewall'), renderIcon('shield').outerHTML, sections);
 }
@@ -7425,6 +7432,7 @@ function collectFormData() {
     result.firewall.redirect_dns.to_port = ($('f_firewall_redirect_dns_port')?.value || '').trim();
     result.firewall.redirect_dns.use_policy = $('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
     result.firewall.proxy_router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
+    result.firewall.trace = $('f_firewall_trace')?.checked ? 1 : 0;
 
     result.update.singbox.enabled = $('f_update_singbox_enabled')?.checked ? 1 : 0;
     result.update.singbox.channel = $('f_update_singbox_channel')?.value || 'official';
