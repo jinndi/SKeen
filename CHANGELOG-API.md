@@ -2,6 +2,10 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.12.1](https://github.com/jinndi/SKeen/compare/6009a1ff33a559bd822e7456f600fd475e3788b9...dc07ca6df13a5f65b7113266c43be1f993bc2e4f) (2026-12-15)
+
+* **dashboard:** add trace toggle to firewall settings ([dc07ca6](https://github.com/jinndi/SKeen/commit/dc07ca6df13a5f65b7113266c43be1f993bc2e4f))
+
 ## [1.12.0](https://github.com/jinndi/SKeen/compare/f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92...6009a1ff33a559bd822e7456f600fd475e3788b9) (2026-12-14)
 
 * **api:** Bump API version to v1.12.0 ([6009a1f](https://github.com/jinndi/SKeen/commit/6009a1ff33a559bd822e7456f600fd475e3788b9))
