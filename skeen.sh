@@ -20,7 +20,7 @@ TRACE_MODE=""
 [ -z "$CALLER" ] && CALLER="cli"
 [ -z "$ACTION" ] && CALLER="menu"
 
-readonly DEPENDENCIES="lua luasocket skeen-api iptables ip-full ipset net-tools conntrack curl tar jsonfilter logger flock"
+readonly DEPENDENCIES="lua luasocket skeen-api iptables ip-full ipset conntrack curl tar jsonfilter logger flock"
 
 readonly ENTWARE_DIR="/opt"
 readonly WORK_DIR="${ENTWARE_DIR}/etc/skeen"
@@ -608,6 +608,25 @@ get_update_config() {
   : "${UPDATE_SKEEN_API:=0}"
 }
 
+test_port_free() {
+  local port="${1:-}" silent="${2:-0}" hex_port msg_err
+
+  _port_in_proc_net() {
+    [ -r "$1" ] || return 1
+    awk -v t="$2" '$4 == "0A" { n = split($2, a, ":"); if (a[n] == t) f = 1 } END { exit !f }' "$1"
+  }
+
+  [ -n "$port" ] || return 0
+  hex_port=$(printf '%04X' "$port" 2>/dev/null) || return 0
+
+  if _port_in_proc_net /proc/net/tcp "$hex_port" || _port_in_proc_net /proc/net/tcp6 "$hex_port"; then
+    msg_err="--PORT_PORT_IS_IN_USE_FREE_IT_AND_TRY_RUNN--"
+    [ "$silent" = "0" ] || { echoerr "$msg_err"; logger_error "$msg_err"; }; return 1
+  fi
+
+  return 0
+}
+
 run_curl() {
   local proxy_opts=""
   # Referenced by the error-message translations.
@@ -621,7 +640,7 @@ run_curl() {
       echoerr "--ERR_TEMPLATE_SERVICE_PROXY_PORT_IS_NOT_S--" && return 1
     elif ! is_running; then
       echoerr "--ERR_TEMPLATE_SINGBOX_NAME_IS_NOT_RUNNING--" && return 1
-    elif ! netstat -tuln 2>/dev/null | grep -q ":${SERVICE_PROXY_PORT}"; then
+    elif test_port_free "$SERVICE_PROXY_PORT" 1; then
       echoerr "--ERR_TEMPLATE_NO_PROCESS_IS_LISTENING_ON--" && return 1
     else
       proxy_opts="--socks5-hostname 127.0.0.1:${SERVICE_PROXY_PORT}"
@@ -1406,21 +1425,6 @@ get_fakeip_ranges() {
   FAKEIP_RANGE4="${v4%% *}"; FAKEIP_RANGE6="${v6%% *}"
 
   [ -n "$FAKEIP_RANGE4" ] || [ -n "$FAKEIP_RANGE6" ]
-}
-
-check_port() {
-  local port="${1:-}"
-  local msg_err
-
-  if [ -n "$port" ]; then
-    if netstat -lnt 2>/dev/null | grep -q ":$port\s"; then
-      msg_err="--PORT_PORT_IS_IN_USE_FREE_IT_AND_TRY_RUNN--"
-      echoerr "$msg_err"; logger_error "$msg_err"
-      press_any_key_to_menu 1
-    fi
-  fi
-
-  return 0
 }
 
 load_module() {
@@ -2310,7 +2314,7 @@ EOF
       done
     fi
 
-    for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT; do check_port "$port" || return 1; done
+    for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT; do test_port_free "$port" || return 1; done
 
     if [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" = "tcp udp" ]; then
       SKEEN_FIREWALL_MODE="tproxy"
@@ -2345,7 +2349,7 @@ EOF
           local msg_err="--DNS_REDIRECT_ENABLED_BUT_PORT_IS_MISSING--"
           echoerr "$msg_err"; logger_error "$msg_err"; return 1
         fi
-        check_port "$FIREWALL_REDIRECT_DNS_PORT" || return 1
+        test_port_free "$FIREWALL_REDIRECT_DNS_PORT" || return 1
         SKEEN_REDIRECT_DNS_ENABLED="1"
         SKEEN_REDIRECT_DNS_PORT="$FIREWALL_REDIRECT_DNS_PORT"
         SKEEN_REDIRECT_DNS_USE_POLICY="$FIREWALL_REDIRECT_DNS_USE_POLICY"
@@ -3322,33 +3326,6 @@ show_connstat() {
     fi
   else
     echowarn "--COUNTERS_UNAVAILABLE_WITHOUT_THE_CONNTRA--"
-  fi
-
-  printf '\n'
-  cyan_bold "--LOCAL_TCP_SOCKETS_NETSTAT--"
-  echo "--NETSTAT_SHOWS_ROUTER_SOCKETS_CONNTRACK_A--"
-  if ! command -v netstat >/dev/null 2>&1; then
-    echowarn "--NETSTAT_IS_NOT_INSTALLED--"
-  else
-    tcp_summary="$(netstat -antp 2>/dev/null | awk '
-      $1~/^tcp/ && $6!="" { count[$6]++ }
-      END { for(s in count) printf "%s|%s\n",s,count[s] }
-    ')"
-    if [ -z "$tcp_summary" ]; then
-      echowarn "--NO_TCP_SOCKET_DATA_AVAILABLE--"
-    else
-      printf '%s\n' "$tcp_summary" | sort -t'|' -k1,1 | awk -F'|' '
-        BEGIN { print "--AWK_TCP_STATE_MEANING_COUNT--" }
-        { s=$1; m=s
-          if(s=="ESTABLISHED") m="--AWK_ACTIVE_CONNECTION--"; else if(s=="SYN_SENT") m="--AWK_WAITING_FOR_PEER_RESPONSE--"
-          else if(s=="SYN_RECV") m="--AWK_WAITING_FOR_FINAL_HANDSHAKE--"
-          else if(s=="FIN_WAIT1" || s=="FIN_WAIT2") m="--AWK_CONNECTION_IS_CLOSING--"
-          else if(s=="CLOSE_WAIT") { m="--AWK_PEER_CLOSED_LOCAL_PROCESS_MAY_NOT_HAVE_C--"; m=m "" }
-          else if(s=="LAST_ACK") m="--AWK_WAITING_FOR_FINAL_CLOSE_ACKNOWLEDGEMENT--"
-          else if(s=="TIME_WAIT") m="--AWK_RECENTLY_CLOSED_EXPIRES_AUTOMATICALLY--"
-          else if(s=="LISTEN") m="--AWK_WAITING_FOR_INCOMING_CONNECTIONS--"
-          printf "%s|%s|%s\n",s,$2,m }' | print_aligned_table
-    fi
   fi
 
   printf '\n'

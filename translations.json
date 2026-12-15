@@ -19,10 +19,6 @@
     "en": "AUTO value: '{auto_opt}' is outside the allowed values: 1-3, 4-[1-10]",
     "ru": "Значение AUTO: '{auto_opt}' вне допустимых значений: 1-3, 4-[1-10]"
   },
-  "AWK_ACTIVE_CONNECTION": {
-    "en": "Active connection",
-    "ru": "Соединение активно"
-  },
   "AWK_CONNECTION_IS_CLOSING": {
     "en": "Connection is closing",
     "ru": "Соединение закрывается"
@@ -83,10 +79,6 @@
     "en": "Packets intentionally not tracked; often normal",
     "ru": "Пакеты намеренно не отслеживались; часто это нормально"
   },
-  "AWK_PEER_CLOSED_LOCAL_PROCESS_MAY_NOT_HAVE_C": {
-    "en": "Peer closed; local process may not have closed",
-    "ru": "Удалённая сторона закрыла; приложение ещё не закрыло сокет"
-  },
   "AWK_PROCESSING_ERRORS_CUMULATIVE_COMPARE_OVE": {
     "en": "Processing errors; cumulative, compare over time",
     "ru": "Ошибки обработки; счётчик накопительный"
@@ -99,10 +91,6 @@
     "en": "SKeen: TProxy/policy-routing mark (0x12)",
     "ru": "SKeen: метка TProxy/policy routing (0x12)"
   },
-  "AWK_TCP_STATE_MEANING_COUNT": {
-    "en": "TCP state|Count|Explanation",
-    "ru": "Состояние TCP|Кол-во|Пояснение"
-  },
   "AWK_WAITING_FOR_FINAL_CLOSE_ACKNOWLEDGEMENT": {
     "en": "Waiting for final close acknowledgement",
     "ru": "Ожидается подтверждение закрытия"
@@ -110,10 +98,6 @@
   "AWK_WAITING_FOR_FINAL_HANDSHAKE": {
     "en": "Waiting for final handshake",
     "ru": "Ожидается завершение TCP handshake"
-  },
-  "AWK_WAITING_FOR_INCOMING_CONNECTIONS": {
-    "en": "Waiting for incoming connections",
-    "ru": "Ожидание входящих подключений"
   },
   "AWK_WAITING_FOR_PEER_RESPONSE": {
     "en": "Waiting for peer response",
@@ -695,10 +679,6 @@
     "en": "Latest version is {version}",
     "ru": "Последняя версия: {version}"
   },
-  "LOCAL_TCP_SOCKETS_NETSTAT": {
-    "en": "--- Local TCP sockets (netstat) ---",
-    "ru": "--- Локальные TCP-сокеты (netstat) ---"
-  },
   "LOGGER_P_NOTICE_T_SKEEN_NAME_UPDATING_RULES": {
     "en": "Updated {type} rules for {table} table",
     "ru": "Обновлены {type} правила {table} таблицы"
@@ -747,14 +727,6 @@
     "en": "{msg} for segment {policy_segment_display}",
     "ru": "{msg} для сегмента {policy_segment_display}"
   },
-  "NETSTAT_IS_NOT_INSTALLED": {
-    "en": "netstat is not installed",
-    "ru": "netstat не установлен"
-  },
-  "NETSTAT_SHOWS_ROUTER_SOCKETS_CONNTRACK_A": {
-    "en": "netstat shows router sockets; conntrack also tracks client traffic.",
-    "ru": "netstat показывает сокеты роутера; conntrack учитывает трафик клиентов."
-  },
   "NETWORK": {
     "en": "Network",
     "ru": "Сеть"
@@ -798,10 +770,6 @@
   "NO_SUPPORTED_IPTABLES_FOUND": {
     "en": "No supported iptables found",
     "ru": "Нет поддерживаемых iptables"
-  },
-  "NO_TCP_SOCKET_DATA_AVAILABLE": {
-    "en": "No TCP socket data available",
-    "ru": "Данные TCP-сокетов недоступны"
   },
   "ONLY_SUPPORTED_IN_SINGBOX_NAME_1_14_0": {
     "en": "Only supported in {SINGBOX_NAME} 1.14.0+",

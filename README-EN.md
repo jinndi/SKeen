@@ -103,15 +103,14 @@ During installation, the following dependencies will be added via the opkg packa
 | `iptables` | 636 |
 | `ip-full` | 356 |
 | `ipset` | 8 |
-| `net-tools` | 292 |
 | `conntrack` | 88 |
 | `tar` | 476 |
 | `jsonfilter` | 28 |
 | `logger` | 48 |
 | `flock` | 36 |
-| **Total** | **2236** |
+| **Total** | **1944** |
 
-As you can see, these packages take up a little over 2 MB of disk space, and many of them are basic utilities common to many systems.
+These packages take up just under 2 MB, and most are standard utilities across different operating systems.
 
 They will not be removed along with SKeen. If needed, simply remove them manually via `opkg remove <package_name>`.
 </details>
