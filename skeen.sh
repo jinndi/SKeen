@@ -1189,38 +1189,27 @@ create_autostart_script() {
   echook "--AUTOSTART_SCRIPT_CREATED_SUCCESSFULLY--"
 }
 
-get_free_gid() {
-  local group_file="${1:-}"
-  local gid="${2:-1000}"
-  local max=65535
-
-  while [ "$gid" -le "$max" ]; do
-    if ! grep -q ":$gid:[^:]*$" "$group_file" 2>/dev/null; then
-      echo "$gid"
-      return 0
-    fi
-    gid=$((gid + 1))
-  done
-
-  exiterr "--NO_FREE_GID_AVAILABLE--"
-}
-
 create_skeen_group() {
-  local name="$SKEEN_PROC"
-  local group_file="${ENTWARE_DIR}/etc/group"
-  local gid_num
+  local name="$SKEEN_PROC" gf="${ENTWARE_DIR}/etc/group" out
+  local err_msg="--NO_FREE_GID_AVAILABLE--"
 
-  if ! grep -q "^${name}:" "$group_file" 2>/dev/null; then
-    gid_num=$(get_free_gid "$group_file" 1000)
+  set --
+  [ -r "$gf" ] && set -- "$@" "$gf"
+  [ -r /etc/group ] && set -- "$@" /etc/group
+  [ "$#" -gt 0 ] || exiterr "$err_msg"
 
-    echomsg "--CREATING_GROUP_NAME_WITH_GID_GID_NUM--"
-    addgroup -g "$gid_num" "$name" >/dev/null 2>&1 ||
-      exiterr "--FAILED_TO_CREATE_GROUP_NAME--"
-    echook "--GROUP_NAME_CREATED_SUCCESSFULLY--"
-    return 2
-  else
-    return 0
-  fi
+  out=$(awk -F: -v g="$name" '
+    $1 == g { f = 1 }
+    $3 ~ /^[0-9]+$/ { u[$3 + 0] = 1 }
+    END { if (f) { print "EXISTS"; exit }; for (i = 1000; i <= 65535; i++) if (!(i in u)) { print i; exit }; exit 1 }
+  ' "$@" 2>/dev/null) || exiterr "$err_msg"
+
+  [ "$out" = "EXISTS" ] && return 0
+
+  echomsg "--CREATING_GROUP_NAME_WITH_GID_GID_NUM--"
+  addgroup -g "$out" "$name" >/dev/null 2>&1 || exiterr "--FAILED_TO_CREATE_GROUP_NAME--"
+  echook "--GROUP_NAME_CREATED_SUCCESSFULLY--"
+  return 2
 }
 
 download_skeen_script() {
