@@ -181,7 +181,7 @@ trace_cmd() {
   case "$t0:$t1" in
     *.[0-9][0-9]:*.[0-9][0-9])
       cs=$(( (${t1%.*} - ${t0%.*}) * 100 + 1${t1#*.} - 1${t0#*.} ))
-      printf '[DEBUG] %s: %d ms (rc=%d)\n' "$fn" "$((cs * 10))" "$rc" >&2
+      printf '[TRACE] %s: %d ms (rc=%d)\n' "$fn" "$((cs * 10))" "$rc" >&2
       ;;
   esac
   return "$rc"
