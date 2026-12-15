@@ -1,5 +1,42 @@
 # Changelog
 
+## [5.23.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.1...SKeen-v5.23.0) (2026-12-15)
+
+
+### 🚀 Feat
+
+* **firewall:** add opt-in tracing for firewall bootstrap steps ([c09e07b](https://github.com/jinndi/SKeen/commit/c09e07b5c1dbf3ae6ed75e085fb0ee181ff806fc))
+
+
+### 🐛 Fix
+
+* **firewall:** recover from concurrent NDM rule resets ([e4a0dee](https://github.com/jinndi/SKeen/commit/e4a0dee3c5b00003c204165ffe89e93a75968c4d))
+* **trace:** label command timings with a [TRACE] prefix ([2faecdf](https://github.com/jinndi/SKeen/commit/2faecdf03549b49c2a9fb9221370820367bce7e0))
+
+
+### 🛠 Refactor
+
+* reformat server_name awk and drop error stream ([f59259f](https://github.com/jinndi/SKeen/commit/f59259f0370d2ce3dd0a037a9f0608124589738f))
+
+
+### ⚡ Perf
+
+* **config:** cache singbox config validation by sha256 fingerprint ([4de22fc](https://github.com/jinndi/SKeen/commit/4de22fc01d8d82b61c7914601d031e73702329e5))
+* **firewall:** batch chain teardown through one awk pass ([49a17a4](https://github.com/jinndi/SKeen/commit/49a17a4a44b8537794f4b0a13cfae6387aa71ab8))
+* **groups:** resolve the free GID in a single awk pass ([d99aef4](https://github.com/jinndi/SKeen/commit/d99aef4d9286dd6f3331a500e5bdbdfadee54e7f))
+* **hook:** drop grep subprocesses from firewall hook preamble ([60f582c](https://github.com/jinndi/SKeen/commit/60f582c1824a496d5173438e77a8ef992c991710))
+* **ports:** inspect listening sockets via /proc/net and stop pulling net-tools ([baeaeff](https://github.com/jinndi/SKeen/commit/baeaeff6af630aaa501d3527673e74c4d5aadf51))
+
+
+### ⚙️ Config
+
+* **skeen:** document the `trace` switch in the configuration reference ([46ed109](https://github.com/jinndi/SKeen/commit/46ed10914daf35ee41342e31e1b2e9e015f4ef12))
+
+
+### 🧰 Chore
+
+* **docs:** document chain recovery and failure reporting ([94b9649](https://github.com/jinndi/SKeen/commit/94b9649989728304a826c2d5c804b5cd01f6b607))
+
 ## [5.22.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.0...SKeen-v5.22.1) (2026-12-14)
 
 
