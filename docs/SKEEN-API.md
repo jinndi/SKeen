@@ -504,6 +504,8 @@ curl -X POST http://192.168.1.1:3000/api/file \
 
 Executes allowed CLI commands (`skeen <param>`).
 
+During a normal SKeen startup, a firewall rule application error aborts the startup process. For `start` and `restart` via `/api/exec`, check the command output in the `stdout` field: the API merges standard output and CLI error output, but does not pass through the command exit code. A `200 OK` response with `"success": true` does not confirm that the firewall is configured or that Sing-box is running. The `0` exit code that the netfilter hook returns to NDM even upon failure applies only to the hook invocation itself.
+
 - **Method**: `POST`
 
 - **Header**: `Content-Type: application/json`
