@@ -443,6 +443,10 @@
     "en": "Failed to add IP rule for family {IP_VERSION}",
     "ru": "Не удалось добавить правило IP для семейства {IP_VERSION}"
   },
+  "FAILED_TO_APPLY_FIREWALL_RULES": {
+    "en": "Failed to apply firewall rules: {ipt}/{table}/{failed_chain}",
+    "ru": "Не удалось применить правила фаервола: {ipt}/{table}/{failed_chain}"
+  },
   "FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION": {
     "en": "Failed to configure FakeIP interception",
     "ru": "Не удалось настроить FakeIP перехват"
@@ -696,8 +700,8 @@
     "ru": "--- Локальные TCP-сокеты (netstat) ---"
   },
   "LOGGER_P_NOTICE_T_SKEEN_NAME_UPDATING_RULES": {
-    "en": "Updating {type} rules for {table} table",
-    "ru": "Обновление {type} правил {table} таблицы"
+    "en": "Updated {type} rules for {table} table",
+    "ru": "Обновлены {type} правила {table} таблицы"
   },
   "MARK": {
     "en": "| Mark ",
