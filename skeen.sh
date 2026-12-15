@@ -2205,13 +2205,15 @@ refresh_skeen_run_script() {
 }
 
 write_firewall_hook_header() {
-  local iptables_list="${1:-}" tables="${2:-}" skip="${3:-0}"
-
-  echo "#!/bin/sh"; echo "# $SKEEN_NAME v${SKEEN_VERSION} firewall hook"
-  printf '%s\n' "printf '%s\\n' \"$iptables_list\" | grep -q \"\$type\" || exit 0"
-  if [ "$skip" = "1" ]; then echo "exit 0"; else
-    printf '%s\n' "printf '%s\\n' \"$tables\" | grep -q \"\$table\" || exit 0"
-  fi
+  local tp="" x
+  for x in ${1:-}; do tp="${tp:+$tp|}$x"; done
+  printf '#!/bin/sh\n# %s v%s firewall hook\n' "$SKEEN_NAME" "$SKEEN_VERSION"
+  # shellcheck disable=SC2016
+  [ -n "$tp" ] && printf 'case "$type" in %s) ;; *) exit 0 ;; esac\n' "$tp" || printf 'exit 0\n'
+  if [ "${3:-0}" = "1" ]; then printf 'exit 0\n'; elif [ -n "${2:-}" ]; then
+    # shellcheck disable=SC2016
+    printf 'case "$table" in %s) ;; *) exit 0 ;; esac\n' "$2"
+  else printf 'exit 0\n'; fi
 }
 
 write_firewall_dns_exports() {
