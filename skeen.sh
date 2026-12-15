@@ -15,6 +15,7 @@ PATH="/opt/sbin:/opt/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin
 
 ACTION="${1:-}"
 CALLER="${2:-}"
+TRACE_MODE=""
 
 [ -z "$CALLER" ] && CALLER="cli"
 [ -z "$ACTION" ] && CALLER="menu"
@@ -160,6 +161,32 @@ echowarn() { yellow "[WARN] $1"; }
 echoerr()  { red "[ERROR] $1"; }
 exiterr()  { red "[FATAL] $1"; exit 1; }
 
+trace_cmd() {
+  local fn="${1:-}" t0 t1 cs rc=0
+  [ -n "$fn" ] || return 0
+
+  if [ -z "${TRACE_MODE:-}" ]; then
+    TRACE_MODE=0
+    if [ "$(jsonfilter -i "$(get_skeen_config_path)" -e '@.firewall.debug' 2>/dev/null)" = "1" ]; then
+      TRACE_MODE=1
+    fi
+  fi
+
+  [ "$TRACE_MODE" = "1" ] || { "$@" ; return $?; }
+
+  read -r t0 _ </proc/uptime 2>/dev/null || t0=""
+  "$@" || rc=$?
+  read -r t1 _ </proc/uptime 2>/dev/null || t1=""
+
+  case "$t0:$t1" in
+    *.[0-9][0-9]:*.[0-9][0-9])
+      cs=$(( (${t1%.*} - ${t0%.*}) * 100 + 1${t1#*.} - 1${t0#*.} ))
+      printf '[DEBUG] %s: %d ms (rc=%d)\n' "$fn" "$((cs * 10))" "$rc" >&2
+      ;;
+  esac
+  return "$rc"
+}
+
 check_tty() { is_tty || { echoerr "--COMMAND_SUPPORTS_ONLY_TTY--"; exit 1; }; }
 
 log_message() { logger -p "$1" -t "$SKEEN_NAME" "$2"; }
@@ -263,7 +290,8 @@ create_skeen_config() {
       "to_port": "",
       "use_policy": 1
     },
-    "proxy_router": 1
+    "proxy_router": 1,
+    "trace": 0
   },
   "update": {
     "singbox": {
@@ -1234,6 +1262,7 @@ press_any_key_to_menu() {
 }
 
 is_running() {
+  [ -s "$SINGBOX_PID_FILE" ] || return 1
   start-stop-daemon -K -t -p "$SINGBOX_PID_FILE" >/dev/null 2>&1
 }
 
@@ -1360,37 +1389,6 @@ accept_uninstall() {
   show_menu
 }
 
-get_fw_mode_data() {
-  local type="${1:-}"
-  local has_opkgtun port network
-
-  if [ "$type" = "tun" ]; then
-    has_opkgtun=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].interface_name' | grep ^opkgtun)
-    [ -z "$has_opkgtun" ] && return 0
-    echo "tun"
-    return 0
-  fi
-
-  port=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].listen_port' | head -n1 2>/dev/null)
-
-  [ -z "$port" ] && return 0
-
-  if [ "$type" = "redirect" ]; then
-    echo "${port}|tcp"
-    return 0
-  fi
-
-  network=$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[@.type="'"$type"'"].network' | head -n1 2>/dev/null)
-
-  if [ -n "$network" ]; then
-    echo "${port}|${network}"
-  else
-    echo "${port}|tcpudp"
-  fi
-
-  return 0
-}
-
 has_dns_servers() {
   if jsonfilter -i "$SINGBOX_CONFIG" -e '@.dns.servers[0]' >/dev/null 2>&1; then
     return 0
@@ -1467,9 +1465,10 @@ loading_modules() {
   for module in $modules; do
     if ! load_module "$module"; then
       echoerr "$err_msg"; logger_error "$err_msg"
-      press_any_key_to_menu 1
+      return 1
     fi
   done
+  return 0
 }
 
 no_isp_ipv6() {
@@ -1722,9 +1721,7 @@ get_exclude_addresses() {
 
   while IFS= read -r line; do
     [ -z "$line" ] && continue
-    case "$line" in
-    \#*) continue ;;
-    esac
+    case "$line" in \#*) continue ;; esac
     subnet=$(echo "$line" | cut -d ' ' -f1)
     all_list="$all_list $subnet"
   done <<EOF
@@ -1750,7 +1747,7 @@ EOF
   done
 
   [ -n "$invalid_list" ] && {
-    is_tty && echowarn "--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--"
+    echowarn "--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--" >&2
     logger_warning "--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--"
   }
 
@@ -2264,102 +2261,141 @@ prepare_firewall() {
 
   complete_msg="--FIREWALL_PREPARATION_IS_COMPLETE--"
 
-  get_singbox_config
+  trace_cmd get_singbox_config
 
-  redirect_data="$(get_fw_mode_data "redirect")"
-  SKEEN_REDIRECT_PORT="$(echo "$redirect_data" | cut -d'|' -f1)"
+  # shellcheck disable=SC2329
+  detect_firewall_mode() {
+    local line inbound_type port network ifname
+    SKEEN_REDIRECT_PORT=""; SKEEN_TPROXY_PORT=""; SKEEN_TPROXY_NETWORK=""; tun_enabled="0"
 
-  tproxy_data="$(get_fw_mode_data "tproxy")"
-  SKEEN_TPROXY_PORT="$(echo "$tproxy_data" | cut -d'|' -f1)"
-  SKEEN_TPROXY_NETWORK="$(echo "$tproxy_data" | cut -d'|' -f2)"
+    while IFS= read -r line; do
+      [ -n "$line" ] || continue
 
-  for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT; do check_port "$port"; done
+      inbound_type=$(jsonfilter -s "$line" -e '$.type' 2>/dev/null)
 
-  has_opkgtun="$(get_fw_mode_data "tun")"
-  SKEEN_TUN_ENABLED="0"
-  if [ -n "$has_opkgtun" ]; then
-    SKEEN_TUN_ENABLED="1"
-    for i in /sys/class/net/opkgtun*; do
-      [ -e "$i" ] || continue
-      ip link set dev "${i##*/}" txqueuelen 2000
-    done
-  fi
-
-  if [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" = "tcpudp" ]; then
-    SKEEN_FIREWALL_MODE="tproxy"
-    SKEEN_TPROXY_NETWORK="tcp udp"
-  elif [ -n "$SKEEN_REDIRECT_PORT" ] && [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" != "tcp" ]; then
-    SKEEN_FIREWALL_MODE="hybrid"
-  elif [ -n "$SKEEN_REDIRECT_PORT" ]; then
-    SKEEN_FIREWALL_MODE="redirect"
-  elif [ -n "$has_opkgtun" ]; then
-    SKEEN_FIREWALL_MODE="tun"
-  else
-    SKEEN_FIREWALL_MODE="none"
-  fi
-
-  [ "$SKEEN_FIREWALL_MODE" != "none" ] && wait_for_hotspot_prerouting_mangl_chain
-
-  cyan "--DETECTED_FIREWALL_MODE_SKEEN_FIREWALL_MO--"
-
-  get_firewall_config
-
-  SKEEN_INTERCEPT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
-  SKEEN_FAKEIP_RANGE4=""; SKEEN_FAKEIP_RANGE6=""
-
-  if has_dns_servers; then
-    local msg_dns_detect="--DETECTED_DNS_CONFIGURATION--"
-    if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ]; then
-      if [ -z "$FIREWALL_REDIRECT_DNS_PORT" ]; then
-        local msg_err="--DNS_REDIRECT_ENABLED_BUT_PORT_IS_MISSING--"
-        echoerr "$msg_err"; logger_error "$msg_err"
-        press_any_key_to_menu 1
-      fi
-      check_port "$FIREWALL_REDIRECT_DNS_PORT"
-      SKEEN_REDIRECT_DNS_ENABLED="1"
-      SKEEN_REDIRECT_DNS_PORT="$FIREWALL_REDIRECT_DNS_PORT"
-      SKEEN_REDIRECT_DNS_USE_POLICY="$FIREWALL_REDIRECT_DNS_USE_POLICY"
-      [ "$SKEEN_FIREWALL_MODE" = "none" ] && SKEEN_FIREWALL_MODE="dns"
-      cyan "$msg_dns_detect redirect"
-    fi
-
-    if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] && [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
-      echowarn "--DNS_REDIRECT_INTERCEPT_CONFLICT_USING_RE--"
-    elif [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
-      case "$SKEEN_FIREWALL_MODE" in
-      tproxy | hybrid)
-        SKEEN_INTERCEPT_DNS_ENABLED="1"
-        cyan "$msg_dns_detect intercept"
-      ;;
-      *) echowarn "--DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR--" ;;
-      esac
-    fi
-
-    if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
-      if get_fakeip_ranges; then
-        pick_fakeip_range() {
-          local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
-          local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
-          if ! "is_valid_ipv$family" "$range"; then
-            echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
-            printf '%s' "$default_range"
-            return 0
+      case "$inbound_type" in
+        redirect)
+          if [ -z "$SKEEN_REDIRECT_PORT" ]; then
+            port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
+            [ -n "$port" ] && SKEEN_REDIRECT_PORT="$port"
           fi
-          printf '%s' "$range"
-        }
-        SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$FAKEIP_RANGE4" "$FAKEIP_DEFAULT_RANGE4")"
-        if [ "$NETWORK_IPV6" = "1" ]; then
-          SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$FAKEIP_RANGE6" "$FAKEIP_DEFAULT_RANGE6")"
+          ;;
+        tproxy)
+          if [ -z "$SKEEN_TPROXY_PORT" ]; then
+            port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
+            if [ -n "$port" ]; then
+              SKEEN_TPROXY_PORT="$port"
+              network=$(jsonfilter -s "$line" -e '$.network' 2>/dev/null)
+              SKEEN_TPROXY_NETWORK="${network:-tcp udp}"
+            fi
+          fi
+          ;;
+        tun)
+          if [ "$tun_enabled" = "0" ]; then
+            ifname=$(jsonfilter -s "$line" -e '$.interface_name' 2>/dev/null)
+            case "$ifname" in *opkgtun*) has_opkgtun=" + tun" ;; esac
+          fi
+          ;;
+      esac
+    done <<EOF
+$(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[*]' 2>/dev/null)
+EOF
+
+    if [ "$tun_enabled" = "1" ]; then
+      for i in /sys/class/net/opkgtun*; do
+        [ -e "$i" ] || continue
+        if [ "$(cat "$i/tx_queue_len" 2>/dev/null)" != "2000" ]; then
+          ip link set dev "${i##*/}" txqueuelen 2000
+        fi
+      done
+    fi
+
+    for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT; do check_port "$port" || return 1; done
+
+    if [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" = "tcp udp" ]; then
+      SKEEN_FIREWALL_MODE="tproxy"
+    elif [ -n "$SKEEN_REDIRECT_PORT" ] && [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" != "tcp" ]; then
+      SKEEN_FIREWALL_MODE="hybrid"
+    elif [ -n "$SKEEN_REDIRECT_PORT" ]; then
+      SKEEN_FIREWALL_MODE="redirect"
+    elif [ -n "$has_opkgtun" ]; then
+      SKEEN_FIREWALL_MODE="tun"
+    else
+      SKEEN_FIREWALL_MODE="none"
+    fi
+
+    cyan "--DETECTED_FIREWALL_MODE_SKEEN_FIREWALL_MO--"
+    return 0
+  }
+  trace_cmd detect_firewall_mode
+
+  # shellcheck disable=SC2329
+  wait_hotspot_chain() { [ "$SKEEN_FIREWALL_MODE" != "none" ] && wait_for_hotspot_prerouting_mangl_chain; }
+  trace_cmd wait_hotspot_chain; trace_cmd get_firewall_config
+
+  # shellcheck disable=SC2329
+  detect_dns_mode() {
+    SKEEN_INTERCEPT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
+    SKEEN_FAKEIP_RANGE4=""; SKEEN_FAKEIP_RANGE6=""
+
+    if has_dns_servers; then
+      local msg_dns_detect="--DETECTED_DNS_CONFIGURATION--"
+      if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ]; then
+        if [ -z "$FIREWALL_REDIRECT_DNS_PORT" ]; then
+          local msg_err="--DNS_REDIRECT_ENABLED_BUT_PORT_IS_MISSING--"
+          echoerr "$msg_err"; logger_error "$msg_err"; return 1
+        fi
+        check_port "$FIREWALL_REDIRECT_DNS_PORT" || return 1
+        SKEEN_REDIRECT_DNS_ENABLED="1"
+        SKEEN_REDIRECT_DNS_PORT="$FIREWALL_REDIRECT_DNS_PORT"
+        SKEEN_REDIRECT_DNS_USE_POLICY="$FIREWALL_REDIRECT_DNS_USE_POLICY"
+        [ "$SKEEN_FIREWALL_MODE" = "none" ] && SKEEN_FIREWALL_MODE="dns"
+        cyan "$msg_dns_detect redirect"
+      fi
+
+      if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] && [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
+        echowarn "--DNS_REDIRECT_INTERCEPT_CONFLICT_USING_RE--"
+      elif [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
+        case "$SKEEN_FIREWALL_MODE" in
+        tproxy | hybrid)
+          SKEEN_INTERCEPT_DNS_ENABLED="1"
+          cyan "$msg_dns_detect intercept"
+        ;;
+        *) echowarn "--DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR--" ;;
+        esac
+      fi
+
+      if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
+        if get_fakeip_ranges; then
+          pick_fakeip_range() {
+            local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
+            local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
+            if ! "is_valid_ipv$family" "$range"; then
+              echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
+              printf '%s' "$default_range"; return 1
+            fi
+            printf '%s' "$range"
+          }
+          SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$FAKEIP_RANGE4" "$FAKEIP_DEFAULT_RANGE4")"
+          if [ "$NETWORK_IPV6" = "1" ]; then
+            SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$FAKEIP_RANGE6" "$FAKEIP_DEFAULT_RANGE6")"
+          fi
         fi
       fi
+    elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
+      echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
     fi
-  elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
-    echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
-  fi
+  }
+  trace_cmd detect_dns_mode
 
-  [ "$CALLER" != "netfilter" ] && is_ipv6_enabled && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--"
+  # shellcheck disable=SC2329
+  check_ipv6_enabled() {
+    [ "$CALLER" != "netfilter" ] && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--"
+  }
+  is_ipv6_enabled && trace_cmd check_ipv6_enabled
 
-  if [ "$SKEEN_FIREWALL_MODE" = "tun" ] || [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
+  # shellcheck disable=SC2329
+  write_firewall_hook_0() {
     {
       local tables="filter"
       SKEEN_IPTABLES_LIST="$(get_iptables_list)"
@@ -2373,20 +2409,21 @@ prepare_firewall() {
       [ "$SKEEN_FIREWALL_MODE" = "tun" ] && echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
       echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
       if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
-        loading_modules xt_comment.ko
+        loading_modules xt_comment.ko || return 1
         [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && SKEEN_MARK_POLICY="$(get_mark_policy)"
         echo "export SKEEN_MARK_POLICY=\"${SKEEN_MARK_POLICY:-}\""
         write_firewall_dns_exports
       fi
       write_firewall_skeen_run_script
     } >"$FIREWALL_HOOK_FILE"
-
     chmod +x "$FIREWALL_HOOK_FILE"
-    echook "$complete_msg"
-    return 0
+  }
+
+  if [ "$SKEEN_FIREWALL_MODE" = "tun" ] || [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
+    trace_cmd write_firewall_hook_0
+    echook "$complete_msg"; return 0
   elif [ "$SKEEN_FIREWALL_MODE" = "none" ]; then
-    echook "$complete_msg"
-    return 0
+    echook "$complete_msg"; return 0
   fi
 
   if [ "$SKEEN_FIREWALL_MODE" = "redirect" ]; then
@@ -2396,9 +2433,9 @@ prepare_firewall() {
   fi
 
   cyan "--CHECKING_AND_LOADING_MODULES--"
-  loading_modules
+  trace_cmd loading_modules || return 1
 
-  SKEEN_MARK_POLICY="$(get_mark_policy)"
+  SKEEN_MARK_POLICY="$(trace_cmd get_mark_policy)"
 
   route_all=1
   if [ "$POLICY_ENABLED" != "1" ]; then
@@ -2416,105 +2453,108 @@ prepare_firewall() {
   SKEEN_PROXY_ROUTER="0"
   [ "$FIREWALL_PROXY_ROUTER" = "1" ] && SKEEN_PROXY_ROUTER="1"
 
-  SKEEN_IPTABLES_LIST="$(get_iptables_list)"
+  SKEEN_IPTABLES_LIST="$(trace_cmd get_iptables_list)"
 
   if [ -z "$SKEEN_IPTABLES_LIST" ]; then
     local msg_err="--NO_SUPPORTED_IPTABLES_FOUND--"
-    echoerr "$msg_err"; logger_error "$msg_err"
-    press_any_key_to_menu 1
+    echoerr "$msg_err"; logger_error "$msg_err"; return 1
   fi
 
-  setup_port_set() {
-    local name_set="${1:-}"
-    local ports="${2:-}"
+  # shellcheck disable=SC2329
+  prepare_port_set() {
+    SKEEN_EXCLUDE_PORT="0"
+    exclude_ports="$(get_validate_ports "exclude" "$(json_get_array '@.firewall.exclude.port')")"
 
-    ipset create "$name_set" bitmap:port range 0-65535 -exist
-    ipset flush "$name_set" 2>/dev/null || true
+    setup_port_set() {
+      local name_set="${1:-}" ports="${2:-}"
 
-    if [ -n "$ports" ]; then
-      {
-        for p in $ports; do
-          printf "add %s %s\n" "$name_set" "$p"
+      ipset create "$name_set" bitmap:port range 0-65535 -exist
+      ipset flush "$name_set" 2>/dev/null || true
+
+      if [ -n "$ports" ]; then
+        { for p in $ports; do printf "add %s %s\n" "$name_set" "$p"; done; } | ipset restore
+      fi
+    }
+
+    if [ -n "$exclude_ports" ]; then
+      SKEEN_EXCLUDE_PORT="1"
+      setup_port_set "$PORT_EXCLUDE_SET" "$exclude_ports"
+      ipset del "$PORT_EXCLUDE_SET" 443 -! 2>/dev/null
+      ipset del "$PORT_EXCLUDE_SET" 80 -! 2>/dev/null
+    fi
+  }
+  trace_cmd prepare_port_set
+
+  # shellcheck disable=SC2329
+  prepare_net_ipset() {
+    setup_net_ipset() {
+      local ipver="${1:-}" family="${2:-}"
+      local name_set="${NET_EXCLUDE_SET}${ipver}"
+
+      ipset create "$name_set" hash:net family "$family" -exist
+      ipset flush "$name_set" 2>/dev/null || true
+
+      get_exclude_addresses "$ipver" | tr ' ' '\n' | {
+        while read -r addr; do
+          [ -n "$addr" ] && printf "add %s %s -exist\n" "$name_set" "$addr"
         done
       } | ipset restore
-    fi
-  }
-
-  SKEEN_EXCLUDE_PORT="0"
-  exclude_ports="$(get_validate_ports "exclude" "$(json_get_array '@.firewall.exclude.port')")"
-
-  if [ -n "$exclude_ports" ]; then
-    setup_port_set "$PORT_EXCLUDE_SET" "$exclude_ports"
-    ipset del "$PORT_EXCLUDE_SET" 443 -! 2>/dev/null
-    ipset del "$PORT_EXCLUDE_SET" 80 -! 2>/dev/null
-    SKEEN_EXCLUDE_PORT="1"
-  fi
-
-  setup_net_ipset() {
-    local ipver="${1:-}"
-    local family="${2:-}"
-    local name_set="${NET_EXCLUDE_SET}${ipver}"
-
-    ipset create "$name_set" hash:net family "$family" -exist
-    ipset flush "$name_set" 2>/dev/null || true
-
-    get_exclude_addresses "$ipver" | tr ' ' '\n' | {
-      while read -r addr; do
-        [ -n "$addr" ] && printf "add %s %s -exist\n" "$name_set" "$addr"
-      done
-    } | ipset restore
-  }
-
-  if printf '%s\n' "$SKEEN_IPTABLES_LIST" | grep -q "iptables"; then
-    setup_net_ipset 4 inet
-  fi
-
-  if [ "$NETWORK_IPV6" = "1" ] && printf '%s\n' "$SKEEN_IPTABLES_LIST" | grep -q "ip6tables"; then
-    setup_net_ipset 6 inet6
-  fi
-
-  setup_fakeip_ipset() {
-    if [ ! -f "$FAKEIP_INTERCEPT_FILE" ]; then
-      touch "$FAKEIP_INTERCEPT_FILE" || {
-        echoerr "--ERROR_CREATING_FILE_FAKEIP_INTERCEPT_FIL--"; return 1
-      }
-    fi
-
-    local temp_file
-
-    temp_file=$(mktemp) || {
-      echoerr "--ERROR_CREATING_TEMPORARY_FILE_FOR_IPSET--"; return 1
     }
 
-    {
-      echo "create ${FAKEIP_INTERCEPT_SET}4 hash:net family inet maxelem 65536 -exist"
-      echo "add ${FAKEIP_INTERCEPT_SET}4 $SKEEN_FAKEIP_RANGE4 -exist"
+    for tool in $SKEEN_IPTABLES_LIST; do
+      case "$tool" in *iptables*) setup_net_ipset 4 inet ;; esac
       if [ "$NETWORK_IPV6" = "1" ]; then
-        echo "create ${FAKEIP_INTERCEPT_SET}6 hash:net family inet6 maxelem 65536 -exist"
-        echo "add ${FAKEIP_INTERCEPT_SET}6 $SKEEN_FAKEIP_RANGE6 -exist"
+        case "$tool" in *ip6tables*) setup_net_ipset 6 inet6 ;; esac
       fi
-
-      if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
-        awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$NETWORK_IPV6" '
-          { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
-          $0 == "" { next }
-          /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
-               { print "add " S "4 " $0 " -exist" }
-        ' "$FAKEIP_INTERCEPT_FILE"
-      fi
-    } > "$temp_file" || {
-      rm -f "$temp_file"
-      echoerr "--ERROR_WRITING_TO_TEMPORARY_FILE_FOR_IPSE--"
-      return 1
-    }
-
-    ipset restore < "$temp_file"
-    rm -f "$temp_file"
-    return 0
+    done
   }
+  trace_cmd prepare_net_ipset
 
   SKEEN_INTERCEPT_FAKEIP="0"
-  if [ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ]; then
+  # shellcheck disable=SC2329
+  prepare_fakeip_ipset() {
+    setup_fakeip_ipset() {
+      local err_msg="" temp_file
+
+      if [ ! -f "$FAKEIP_INTERCEPT_FILE" ]; then
+        touch "$FAKEIP_INTERCEPT_FILE" || {
+          err_msg="--ERROR_CREATING_FILE_FAKEIP_INTERCEPT_FIL--"
+          logger_error "$err_msg"; echoerr "$err_msg"; return 1
+        }
+      fi
+
+      temp_file=$(mktemp) || {
+        err_msg="--ERROR_CREATING_TEMPORARY_FILE_FOR_IPSET--"
+        logger_error "$err_msg"; echoerr "$err_msg"; return 1
+      }
+
+      {
+        echo "create ${FAKEIP_INTERCEPT_SET}4 hash:net family inet maxelem 65536 -exist"
+        echo "add ${FAKEIP_INTERCEPT_SET}4 $SKEEN_FAKEIP_RANGE4 -exist"
+        if [ "$NETWORK_IPV6" = "1" ]; then
+          echo "create ${FAKEIP_INTERCEPT_SET}6 hash:net family inet6 maxelem 65536 -exist"
+          echo "add ${FAKEIP_INTERCEPT_SET}6 $SKEEN_FAKEIP_RANGE6 -exist"
+        fi
+
+        if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
+          awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$NETWORK_IPV6" '
+            { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
+            $0 == "" { next }
+            /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
+                { print "add " S "4 " $0 " -exist" }
+          ' "$FAKEIP_INTERCEPT_FILE"
+        fi
+      } > "$temp_file" || {
+        rm -f "$temp_file"
+        echoerr "--ERROR_WRITING_TO_TEMPORARY_FILE_FOR_IPSE--"
+        return 1
+      }
+
+      ipset restore < "$temp_file"
+      rm -f "$temp_file"
+      return 0
+    }
+
     if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       if setup_fakeip_ipset; then
         SKEEN_INTERCEPT_FAKEIP="1"
@@ -2561,39 +2601,43 @@ prepare_firewall() {
       ipset_cleanup "${FAKEIP_INTERCEPT_SET}4" "${FAKEIP_INTERCEPT_SET}6"
       echowarn "$SINGBOX_NAME DNS не настроен, опция intercept.fakeip не будет работать!"
     fi
-  fi
+  }
+  [ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ] && trace_cmd prepare_fakeip_ipset
 
-  {
-    local postfix_tables=""
-    [ "$SKEEN_TUN_ENABLED" = "1" ] && postfix_tables="|filter"
-    [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && postfix_tables="${postfix_tables}|nat"
-    local redirect="${TABLE_REDIRECT}${postfix_tables}"
-    local hybrid="${TABLE_REDIRECT}|${TABLE_TPROXY}${postfix_tables}"
-    local tproxy="${TABLE_TPROXY}${postfix_tables}"
-    local hook_tables="" skip_hook=0
-    case "$SKEEN_FIREWALL_MODE" in
-      hybrid) hook_tables="$hybrid" ;; tproxy) hook_tables="$tproxy" ;; redirect) hook_tables="$redirect" ;;
-      *) skip_hook=1 ;;
-    esac
-    write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables" "$skip_hook"
-    echo "export SKEEN_REDIRECT_PORT=\"$SKEEN_REDIRECT_PORT\""
-    echo "export SKEEN_TPROXY_PORT=\"$SKEEN_TPROXY_PORT\""
-    echo "export SKEEN_TPROXY_NETWORK=\"$SKEEN_TPROXY_NETWORK\""
-    echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
-    echo "export SKEEN_FIREWALL_NETWORK=\"$SKEEN_FIREWALL_NETWORK\""
-    echo "export SKEEN_POLICY_SEGMENT=\"$POLICY_SEGMENT\""
-    echo "export SKEEN_MARK_POLICY=\"$SKEEN_MARK_POLICY\""
-    echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
-    echo "export SKEEN_EXCLUDE_PORT=\"$SKEEN_EXCLUDE_PORT\""
-    echo "export SKEEN_INTERCEPT_FAKEIP=\"$SKEEN_INTERCEPT_FAKEIP\""
-    echo "export SKEEN_INTERCEPT_DNS_ENABLED=\"$SKEEN_INTERCEPT_DNS_ENABLED\""
-    write_firewall_dns_exports
-    echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
-    echo "export SKEEN_PROXY_ROUTER=\"$SKEEN_PROXY_ROUTER\""
-    write_firewall_skeen_run_script
-  } >"$FIREWALL_HOOK_FILE"
-
-  chmod +x "$FIREWALL_HOOK_FILE"
+  # shellcheck disable=SC2329
+  write_firewall_hook() {
+    {
+      local postfix_tables=""
+      [ "$SKEEN_TUN_ENABLED" = "1" ] && postfix_tables="|filter"
+      [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && postfix_tables="${postfix_tables}|nat"
+      local redirect="${TABLE_REDIRECT}${postfix_tables}"
+      local hybrid="${TABLE_REDIRECT}|${TABLE_TPROXY}${postfix_tables}"
+      local tproxy="${TABLE_TPROXY}${postfix_tables}"
+      local hook_tables="" skip_hook=0
+      case "$SKEEN_FIREWALL_MODE" in
+        hybrid) hook_tables="$hybrid" ;; tproxy) hook_tables="$tproxy" ;; redirect) hook_tables="$redirect" ;;
+        *) skip_hook=1 ;;
+      esac
+      write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables" "$skip_hook"
+      echo "export SKEEN_REDIRECT_PORT=\"$SKEEN_REDIRECT_PORT\""
+      echo "export SKEEN_TPROXY_PORT=\"$SKEEN_TPROXY_PORT\""
+      echo "export SKEEN_TPROXY_NETWORK=\"$SKEEN_TPROXY_NETWORK\""
+      echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
+      echo "export SKEEN_FIREWALL_NETWORK=\"$SKEEN_FIREWALL_NETWORK\""
+      echo "export SKEEN_POLICY_SEGMENT=\"$POLICY_SEGMENT\""
+      echo "export SKEEN_MARK_POLICY=\"$SKEEN_MARK_POLICY\""
+      echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
+      echo "export SKEEN_EXCLUDE_PORT=\"$SKEEN_EXCLUDE_PORT\""
+      echo "export SKEEN_INTERCEPT_FAKEIP=\"$SKEEN_INTERCEPT_FAKEIP\""
+      echo "export SKEEN_INTERCEPT_DNS_ENABLED=\"$SKEEN_INTERCEPT_DNS_ENABLED\""
+      write_firewall_dns_exports
+      echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
+      echo "export SKEEN_PROXY_ROUTER=\"$SKEEN_PROXY_ROUTER\""
+      write_firewall_skeen_run_script
+    } >"$FIREWALL_HOOK_FILE"
+    chmod +x "$FIREWALL_HOOK_FILE"
+  }
+  trace_cmd write_firewall_hook
 
   echook "$complete_msg"
 }
@@ -2894,7 +2938,7 @@ start_singbox() {
 }
 
 start() {
-  get_singbox_config
+  trace_cmd get_singbox_config
 
   local no_sb_found_msg="--SINGBOX_NAME_BINARY_NOT_FOUND_PLEASE_INS--"
 
@@ -2911,26 +2955,27 @@ start() {
   elif is_running; then
     echook "--SINGBOX_NAME_ALREADY_STARTED--"; return 0
   elif [ "${on_restart:-}" != "1" ]; then
-    ! check_config && press_any_key_to_menu 1
+    ! trace_cmd check_config && press_any_key_to_menu 1
     echo "$DELIMETER"
   fi
 
-
   create_skeen_group; [ $? -eq 2 ] && echo "$DELIMETER"
 
-  apply_sysctl_network_tuning; prepare_firewall
+  trace_cmd apply_sysctl_network_tuning
+
+  trace_cmd prepare_firewall || { [ "$SKEEN_FIREWALL_MODE" != "none" ] && press_any_key_to_menu 1; }
 
   if [ "$CALLER" != "init" ] && [ "$SKEEN_FIREWALL_MODE" != "none" ]; then
     echo "$DELIMETER"
-    apply_firewall || { clean_firewall; press_any_key_to_menu 1; }
+    trace_cmd apply_firewall || { trace_cmd clean_firewall; press_any_key_to_menu 1; }
   fi
 
   if [ ! -f "$SINGBOX_BIN" ]; then
     logger_error "$no_sb_found_msg";
   else
-    echo "$DELIMETER"; start_singbox || {
+    echo "$DELIMETER"; trace_cmd start_singbox || {
       if [ "$CALLER" != "init" ]; then
-        clean_firewall; press_any_key_to_menu 1
+        trace_cmd clean_firewall; press_any_key_to_menu 1
       fi
     }
   fi
@@ -2945,6 +2990,7 @@ stop_singbox() {
   echomsg "--STOPPING_SINGBOX_NAME--"
 
   if ! is_running; then
+    rm -f "$SINGBOX_PID_FILE"
     echook "--SINGBOX_NAME_ALREADY_STOPPED--"
     return 0
   fi
@@ -2952,7 +2998,6 @@ stop_singbox() {
   if ! start-stop-daemon -K -p "$SINGBOX_PID_FILE" >/dev/null 2>&1; then
     msg="--FAILED_TO_SEND_STOP_SIGNAL_TO_SINGBOX_NA--"
     echoerr "$msg"; logger_error "$msg"
-    rm -f "$SINGBOX_PID_FILE"
     return 1
   fi
 
@@ -2976,9 +3021,9 @@ stop_singbox() {
 
 stop() {
   if [ "$on_restart" != "1" ]; then
-    if ! check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
+    if ! trace_cmd check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
   fi
-  if stop_singbox && clean_firewall; then
+  if trace_cmd stop_singbox && trace_cmd clean_firewall; then
     [ "$on_restart" = "1" ] && echo "$DELIMETER"
     return 0
   else
@@ -2989,17 +3034,16 @@ stop() {
 kill_proc() {
   if ! is_running; then
     echook "--SINGBOX_NAME_IS_NOT_RUNNING--"
-    return 0
+    rm -f "$SINGBOX_PID_FILE"; return 0
   fi
 
   echomsg "--KILLING_SKEEN_PROC--"
   if start-stop-daemon -K -s 9 -p "$SINGBOX_PID_FILE" >/dev/null 2>&1; then
     rm -f "$SINGBOX_PID_FILE"
     clean_firewall
-    echook "--SINGBOX_NAME_STOPPED_SUCCESSFULLY--"
+    echook "--SINGBOX_NAME_STOPPED_SUCCESSFULLY--"; return 0
   else
-    echoerr "--FAILED_TO_FORCE_STOP_SINGBOX_NAME--"
-    return 1
+    echoerr "--FAILED_TO_FORCE_STOP_SINGBOX_NAME--"; return 1
   fi
 }
 
@@ -3029,17 +3073,17 @@ switch_state() {
 }
 
 restart() {
-  if ! check_config; then press_any_key_to_menu 1; fi
+  if ! trace_cmd check_config; then press_any_key_to_menu 1; fi
   echo "$DELIMETER"; on_restart=1
-  stop || press_any_key_to_menu 1
-  start || press_any_key_to_menu 1
+  trace_cmd stop || press_any_key_to_menu 1
+  trace_cmd start || press_any_key_to_menu 1
   on_restart=0; press_any_key_to_menu
 }
 
 reload() {
-  if ! check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
-  get_singbox_config
-  stop_singbox && start_singbox || return 1
+  if ! trace_cmd check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
+  trace_cmd get_singbox_config
+  trace_cmd stop_singbox && trace_cmd start_singbox || return 1
 }
 
 proc_uptime() {
