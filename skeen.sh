@@ -349,7 +349,7 @@ check_and_create_or_sync_skeen_config() {
     if create_run_dir && cp -fp "$SKEEN_CONFIG" "$SKEEN_RUN_CONFIG"; then
       chmod 700 "$SKEEN_RUN_CONFIG"
     else
-      exiterr "--FAILED_TO_SYNCHRONIZE_SKEEN_CONFIG_TO_ME--"
+      rm -f "$SKEEN_RUN_CONFIG"; exiterr "--FAILED_TO_SYNCHRONIZE_SKEEN_CONFIG_TO_ME--"
     fi
   fi
 }
@@ -4390,15 +4390,16 @@ clean_cache() {
 }
 
 check_skeen_config() {
+  local cfg; cfg="$(get_skeen_config_path)"
+
   echomsg "--CHECKING_SKEEN_NAME_CONFIGURATION--"
-  if jsonfilter -i "$(get_skeen_config_path)" -e '@.auto_start' >/dev/null; then
-    echook "--SKEEN_NAME_JSON_IS_VALID--"
-    return 0
-  else
-    local err_msg="--SKEEN_NAME_CONFIGURATION_IS_INVALID--"
-    logger_error "$err_msg"; echoerr "$err_msg"
-    return 1
+
+  if [ -s "$cfg" ] && jsonfilter -i "$cfg" -e '@' >/dev/null 2>&1; then
+    echook "--SKEEN_NAME_JSON_IS_VALID--"; return 0
   fi
+
+  msg="--SKEEN_NAME_CONFIGURATION_IS_INVALID--"
+  logger_error "$msg"; echoerr "$msg"; return 1
 }
 
 check_singbox_config() {
