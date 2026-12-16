@@ -1,5 +1,19 @@
 # Changelog
 
+## [5.23.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.23.0...SKeen-v5.23.1) (2026-12-16)
+
+
+### 🐛 Fix
+
+* **check:** fail when sing-box or its configuration is missing ([f8375f0](https://github.com/jinndi/SKeen/commit/f8375f0e726ff8579746a362fa0ba6afb3f62385))
+* **config:** improve error handling and validation for Skeen configuration ([297dcec](https://github.com/jinndi/SKeen/commit/297dceceb896f8d3afa1712724a9da68e8760476))
+
+
+### ⚡ Perf
+
+* **iptables:** check chain readiness with a single awk pass ([e360174](https://github.com/jinndi/SKeen/commit/e360174be7e35018e22b1cbbe56c7fa205ac8584))
+* **prepare_firewall:** tighten IP/port validation with fewer subshells ([2587956](https://github.com/jinndi/SKeen/commit/2587956cb2da8536b875ea7ac95771bc69c28c5e))
+
 ## [5.23.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.22.1...SKeen-v5.23.0) (2026-12-15)
 
 
