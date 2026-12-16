@@ -323,21 +323,13 @@ get_skeen_config_path() {
 }
 
 json_get_array() {
-  local path="${1:-}"
-  local arr config_path
+  local path="${1:-}" cfg out
 
-  config_path="$(get_skeen_config_path)"
+  cfg="$(get_skeen_config_path)"
+  out="$(jsonfilter -i "$cfg" -e "${path}[*]" 2>/dev/null)"
+  [ -z "$out" ] && out="$(jsonfilter -i "$cfg" -e "$path" 2>/dev/null)"
 
-  arr="$(jsonfilter -i "$config_path" -e "${path}[*]")"
-
-  if [ -n "$arr" ]; then printf '%s\n' "$arr"; return 0; fi
-
-  arr="$(jsonfilter -i "$config_path" -e "$path")" || return 0
-
-  case "$arr" in
-    '[ ]'|'[]'|'') return 0 ;;
-    *) printf '%s\n' "$arr" ;;
-  esac
+  case "$out" in '[ ]'|'[]'|'') return 0 ;; *) printf '%s\n' "$out" ;; esac
 }
 
 files_differ() { [ "$(sha256sum "$1" | cut -d ' ' -f 1)" != "$(sha256sum "$2" | cut -d ' ' -f 1)" ]; }
@@ -1587,89 +1579,85 @@ check_and_set_route_rules() {
 }
 
 is_valid_ipv4() {
-  local addr="${1:-}"
-  local ip cidr o1 o2 o3 o4 o
+  local addr="${1:-}" ip cidr o1 o2 o3 o4 old_ifs
 
-  ip="${addr%%/*}"
-  cidr="${addr#*/}"
+  [ -n "$addr" ] || return 1
 
-  IFS=. read -r o1 o2 o3 o4 <<EOF
-$ip
-EOF
+  ip="${addr%%/*}"; cidr="${addr#*/}"
 
-  [ "$o1" ] && [ "$o2" ] && [ "$o3" ] && [ "$o4" ] || return 1
+  old_ifs="$IFS"; IFS=.
+  # shellcheck disable=SC2086
+  set -- $ip; IFS="$old_ifs"
 
-  for o in $o1 $o2 $o3 $o4; do
-    [ "$o" -ge 0 ] 2>/dev/null || return 1
+  [ "$#" -eq 4 ] || return 1
+  o1="$1"; o2="$2"; o3="$3"; o4="$4"
+
+  for o in "$o1" "$o2" "$o3" "$o4"; do
+    case "$o" in '' | *[!0-9]*) return 1 ;; esac
     [ "$o" -le 255 ] 2>/dev/null || return 1
   done
 
   if [ "$ip" != "$addr" ]; then
-    case "$cidr" in '' | [0-9] | [1-2][0-9] | 3[0-2]) ;; *) return 1 ;; esac
+    case "$cidr" in [0-9] | [1-2][0-9] | 3[0-2]) ;; *) return 1 ;; esac
   fi
+
+  return 0
 }
 
 is_valid_ipv6() {
-  local ip="${1%%/*}" cidr seg count=0 compressed=0
-  [ -n "$1" ] || return 1
+  local addr="${1:-}" ip cidr compressed=0 count=0 seg old_ifs
+  [ -n "$addr" ] || return 1
 
-  if [ "$ip" != "$1" ]; then
-    cidr="${1#*/}"
+  ip="${addr%%/*}"; cidr="${addr#*/}"
+
+  if [ "$ip" != "$addr" ]; then
     case "$cidr" in 0 | [1-9] | [1-9][0-9] | 1[01][0-9] | 12[0-8]) ;; *) return 1 ;; esac
-    [ "${#cidr}" -le 3 ] && [ "$((cidr))" -le 128 ] || return 1
   fi
 
   case "$ip" in
-    *[!0-9a-fA-F:]* | *:::* | :[!:]* | *[!:]: | :) return 1 ;;
+    '' | *[!0-9a-fA-F:]* | *:::* | :[!:]* | *[!:]: | :) return 1 ;;
     *::*) compressed=1; case "${ip#*::}" in *::*) return 1 ;; esac ;;
   esac
 
-  local IFS=:
-  # shellcheck disable=SC2086
-  set -- $ip
-  for seg; do [ "${#seg}" -le 4 ] || return 1; [ -n "$seg" ] && count=$((count + 1)); done
+  old_ifs="$IFS"; IFS=:
+  # shellcheck disable=SC2086# shellcheck disable=SC2086
+  set -- $ip; IFS="$old_ifs"
 
-  if [ "$compressed" = 1 ]; then [ "$count" -le 7 ]; else [ "$count" -eq 8 ]; fi
+  for seg in "$@"; do [ "${#seg}" -le 4 ] || return 1; [ -n "$seg" ] && count=$((count + 1)); done
+
+  if [ "$compressed" -eq 1 ]; then [ "$count" -le 7 ]; else [ "$count" -eq 8 ]; fi
 }
 
 get_validate_ports() {
-  local label="${1:-}"
-  local input="${2:-}"
-  local valid_ports invalid_ports start end p
+  local label="${1:-}" input="${2:-}" valid_ports="" invalid_ports=""
 
-  input=$(printf '%s' "$input" | tr ',\r' '  ')
-
-  for p in $input; do
-    [ -z "$p" ] && continue
-
-    case "$p" in
-      *-*) start="${p%-*}"; end="${p#*-}" ;;
-      *:*) start="${p%:*}"; end="${p#*:}" ;;
-      *)   start="$p";      end="$p"      ;;
-    esac
-
-    start=$(printf '%s' "$start" | tr -cd '0-9')
-    end=$(printf '%s' "$end" | tr -cd '0-9')
-
-    if [ -z "$start" ] || [ -z "$end" ]; then
-      invalid_ports="${invalid_ports:+$invalid_ports }$p"
-      continue
-    fi
-
-    if [ "$start" -lt 1 ] || [ "$end" -gt 65535 ] || [ "$start" -gt "$end" ]; then
-      invalid_ports="${invalid_ports:+$invalid_ports }$p"
-    else
-      if [ "$start" -eq "$end" ]; then
-        valid_ports="${valid_ports:+$valid_ports }$start"
-      else
-        valid_ports="${valid_ports:+$valid_ports }$start-$end"
-      fi
-    fi
-  done
+  {
+    IFS= read -r valid_ports   || valid_ports=""
+    IFS= read -r invalid_ports || invalid_ports=""
+  } <<EOF
+$(printf '%s\n' "$input" | awk '
+  {
+    gsub(/[,[:space:]]+/, " ")
+    for (i=1; i<=NF; i++) {
+      t=$i; if (!t) continue
+      sep = index(t,"-") ? "-" : (index(t,":") ? ":" : "")
+      if (sep) { if (split(t,a,sep)!=2) { bad[++b]=t; continue }; s=a[1]; e=a[2] } else s=e=t
+      if (s !~ /^[1-9][0-9]*$/ || e !~ /^[1-9][0-9]*$/ || (s+=0)<1 || (e+=0)>65535 || s>e) { bad[++b]=t; continue }
+      k = (s==e ? s : s"-"e)
+      if (!seen[k]++) list[++m]=k
+    }
+  }
+  END {
+    for (i=2; i<=m; i++) { x=list[i]; j=i-1; while (j && list[j]+0 > x+0) { list[j+1]=list[j]; j-- }; list[j+1]=x }
+    for (i=1; i<=m; i++) out = out (out?" ":"") list[i]
+    for (i=1; i<=b; i++) err = err (err?" ":"") bad[i]
+    printf "%s\n%s\n", out, err
+  }
+')
+EOF
 
   if [ -n "$invalid_ports" ]; then
-    local msg="--INVALID_LABEL_PORT_S_INVALID_PORTS--"
-    logger_warning "$msg"; is_tty && echowarn "$msg" >&2
+    local msg="--INVALID_LABEL_PORT_S_INVALID_PORTS--"; logger_warning "$msg"; echowarn "$msg" >&2
   fi
 
   printf '%s' "$valid_ports"
@@ -1696,55 +1684,36 @@ get_all_wan_ips() {
 }
 
 get_exclude_addresses() {
-  local ip_v="${1:-}"
-  local reserved_subnets user_exclude prefix_length_default
-  local all_list line subnet invalid_list addr validator
+  local ip_v="${1:-}" reserved_nets user_excludes validator
+  local all_list addr invalid_list=""
 
-  [ "$ip_v" = "4" ] && prefix_length_default="32" || prefix_length_default="128"
-
-  if [ "$ip_v" = "4" ]; then
-    reserved_subnets="$RESERVED_IPV4"
-    user_exclude="$(json_get_array '@.firewall.exclude.ipv4_cidr')"
-  else
-    reserved_subnets="$RESERVED_IPV6"
-    user_exclude="$(json_get_array '@.firewall.exclude.ipv6_cidr')"
-  fi
+  case "$ip_v" in
+    4)
+      reserved_nets="$RESERVED_IPV4"
+      user_excludes="$(json_get_array '@.firewall.exclude.ipv4_cidr')"
+      validator=is_valid_ipv4 ;;
+    6)
+      reserved_nets="$RESERVED_IPV6"
+      user_excludes="$(json_get_array '@.firewall.exclude.ipv6_cidr')"
+      validator=is_valid_ipv6 ;;
+  esac
 
   all_list="$(get_all_wan_ips "$ip_v")"
+  all_list="$all_list $(printf '%s\n' "$reserved_nets" | awk '/^[[:space:]]*(#|$)/{next}{printf "%s%s",(n++?" ":""),$1}')"
 
-  while IFS= read -r line; do
-    [ -z "$line" ] && continue
-    case "$line" in \#*) continue ;; esac
-    subnet=$(echo "$line" | cut -d ' ' -f1)
-    all_list="$all_list $subnet"
-  done <<EOF
-$reserved_subnets
-EOF
-
-  invalid_list=""
-
-  for addr in $user_exclude; do
+  for addr in $user_excludes; do
     [ -z "$addr" ] && continue
-    [ "${addr#*/}" = "$addr" ] && addr="$addr/$prefix_length_default"
-
-    case "$ip_v" in
-    4) validator=is_valid_ipv4 ;;
-    6) validator=is_valid_ipv6 ;;
-    esac
-
-    if $validator "$addr"; then
-      all_list="$all_list $addr"
-    else
-      invalid_list="$invalid_list $addr"
-    fi
+    if $validator "$addr"; then all_list="$all_list $addr"; else invalid_list="$invalid_list $addr"; fi
   done
 
   [ -n "$invalid_list" ] && {
-    echowarn "--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--" >&2
-    logger_warning "--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--"
+    local err_msg="--INVALID_IPV_IP_V_EXCLUDE_INVALID_LIST--"
+    echowarn "$err_msg" >&2; logger_warning "$err_msg"
   }
 
-  echo "$all_list" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+  all_list="${all_list#"${all_list%%[![:space:]]*}"}"
+  all_list="${all_list%"${all_list##*[![:space:]]}"}"
+  printf '%s\n' "$all_list"
 }
 
 add_rule() {
@@ -2443,6 +2412,8 @@ EOF
 
   # shellcheck disable=SC2329
   prepare_port_set() {
+    local exclude_ports
+
     SKEEN_EXCLUDE_PORT="0"
     exclude_ports="$(get_validate_ports "exclude" "$(json_get_array '@.firewall.exclude.port')")"
 
@@ -2452,22 +2423,23 @@ EOF
       ipset create "$name_set" bitmap:port range 0-65535 -exist
       ipset flush "$name_set" 2>/dev/null || true
 
-      if [ -n "$ports" ]; then
-        { for p in $ports; do printf "add %s %s\n" "$name_set" "$p"; done; } | ipset restore
-      fi
+      [ -n "$ports" ] || return 0
+      printf '%s\n' "$ports" | awk -v s="$name_set" '{for(i=1;i<=NF;i++) print "add "s" "$i}' | ipset restore
     }
 
     if [ -n "$exclude_ports" ]; then
       SKEEN_EXCLUDE_PORT="1"
       setup_port_set "$PORT_EXCLUDE_SET" "$exclude_ports"
-      ipset del "$PORT_EXCLUDE_SET" 443 -! 2>/dev/null
-      ipset del "$PORT_EXCLUDE_SET" 80 -! 2>/dev/null
+      ipset del "$PORT_EXCLUDE_SET" 443 -! 2>/dev/null || true
+      ipset del "$PORT_EXCLUDE_SET" 80 -! 2>/dev/null || true
     fi
   }
   trace_cmd prepare_port_set
 
   # shellcheck disable=SC2329
   prepare_net_ipset() {
+    local tool done4=0 done6=0
+
     setup_net_ipset() {
       local ipver="${1:-}" family="${2:-}"
       local name_set="${NET_EXCLUDE_SET}${ipver}"
@@ -2475,17 +2447,16 @@ EOF
       ipset create "$name_set" hash:net family "$family" -exist
       ipset flush "$name_set" 2>/dev/null || true
 
-      get_exclude_addresses "$ipver" | tr ' ' '\n' | {
-        while read -r addr; do
-          [ -n "$addr" ] && printf "add %s %s -exist\n" "$name_set" "$addr"
-        done
-      } | ipset restore
+      get_exclude_addresses "$ipver" |
+        awk "{for(i=1;i<=NF;i++) print \"add $name_set \"\$i\" -exist\"}" | ipset restore
     }
 
     for tool in $SKEEN_IPTABLES_LIST; do
-      case "$tool" in *iptables*) setup_net_ipset 4 inet ;; esac
+      case "$tool" in *iptables*)
+        if [ "$done4" = "0" ]; then setup_net_ipset 4 inet; done4=1; fi ;; esac
       if [ "$NETWORK_IPV6" = "1" ]; then
-        case "$tool" in *ip6tables*) setup_net_ipset 6 inet6 ;; esac
+        case "$tool" in *ip6tables*)
+          if [ "$done6" = "0" ]; then setup_net_ipset 6 inet6; done6=1; fi ;; esac
       fi
     done
   }
