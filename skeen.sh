@@ -1977,35 +1977,21 @@ goto_chain_rules() {
 }
 
 skeen_chain_ready() {
-  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" auxiliary="" listing line last="" count=0
-  listing=$("$ipt" -w -t "$table" -S "$chain" 2>/dev/null) || return 1
-  while IFS= read -r line; do
-    case "$line" in "-A $chain "*) count=$((count + 1)); last="$line" ;; esac
-  done <<EOF
-$listing
-EOF
-  [ "$count" -gt 1 ] || return 1
-  local tag="skeen_ready:$((count - 1))"
-  case "$last" in
-    "-A $chain -m comment --comment $tag -j RETURN"|"-A $chain -m comment --comment \"$tag\" -j RETURN") ;;
-    *) return 1 ;;
-  esac
+  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" pony=""
+
+  "$ipt" -w -t "$table" -S "$chain" 2>/dev/null |
+    awk -v p="-A $chain " 'index($0,p)==1{c++;l=$0} END{exit !(c>1 && index(l,"skeen_ready:"(c-1))>0)}' || return 1
+
   if [ "$table" = "mangle" ]; then
     if [ "$chain" = "$CHAIN_PREROUTING" ]; then
-      case " $protocols " in *" tcp "*) auxiliary="$CHAIN_DIVERT" ;; esac
+      case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
     elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
-      auxiliary="$CHAIN_DNS_OUT"
+      pony="$CHAIN_DNS_OUT"
     fi
   fi
-  [ -n "$auxiliary" ] || return 0
-  listing=$("$ipt" -w -t "$table" -S "$auxiliary" 2>/dev/null) || return 1
-  count=0
-  while IFS= read -r line; do
-    case "$line" in "-A $auxiliary "*) count=$((count + 1)) ;; esac
-  done <<EOF
-$listing
-EOF
-  [ "$count" -eq 2 ]
+
+  [ -n "$pony" ] || return 0
+  "$ipt" -w -t "$table" -S "$pony" 2>/dev/null | awk -v p="-A $pony " 'index($0,p)==1{c++} END{exit !(c==2)}'
 }
 
 apply_skeen_chain() {
