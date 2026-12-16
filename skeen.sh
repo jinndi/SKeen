@@ -4402,6 +4402,8 @@ check_skeen_config() {
 }
 
 check_singbox_config() {
+  echomsg "--CHECKING_SINGBOX_NAME_CONFIGURATION--"
+
   if get_singbox_config && [ -f "$SINGBOX_BIN" ]; then
     local config_cache="${RUN_DIR}/singbox-check.sha256" config_hash cached_hash config_tmp
 
@@ -4432,7 +4434,6 @@ check_singbox_config() {
       echook "--SINGBOX_CONFIG_UNCHANGED_CHECK_SKIPPED--"; return 0
     fi
 
-    echomsg "--CHECKING_SINGBOX_NAME_CONFIGURATION--"
     if "$SINGBOX_BIN" check "$@"; then
       if [ -n "$config_hash" ] && [ "$config_hash" = "$(config_check_hash "$@")" ] && create_run_dir &&
         config_tmp=$(mktemp "$RUN_DIR/.singbox-check.XXXXXX"); then
@@ -4440,14 +4441,15 @@ check_singbox_config() {
           rm -f "$config_tmp"
         fi
       fi
-      echook "--SINGBOX_NAME_CONFIGURATION_IS_VALID--"
+      echook "--SINGBOX_NAME_CONFIGURATION_IS_VALID--"; return 0
     else
       local err_msg="--SINGBOX_NAME_CONFIGURATION_IS_INVALID--"
       logger_error "$err_msg"; echoerr "$err_msg"
       return 1
     fi
+  else
+    echoerr "--SINGBOX_NAME_NOT_INSTALLED_OR_CONFIG_MISSING--"; return 1
   fi
-  return 0
 }
 
 check_config() {

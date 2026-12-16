@@ -931,6 +931,10 @@
     "en": "{SINGBOX_NAME} configuration is invalid, sync canceled!",
     "ru": "{SINGBOX_NAME} конфигурация c ошибками, синхронизация отменена!"
   },
+  "SINGBOX_NAME_NOT_INSTALLED_OR_CONFIG_MISSING": {
+    "en": "{SINGBOX_NAME} is not installed or the configuration is missing!",
+    "ru": "{SINGBOX_NAME} не установлен или отсутвует конфигурация!"
+  },
   "SINGBOX_NAME_CONFIGURATION_IS_VALID": {
     "en": "{SINGBOX_NAME} configuration is valid",
     "ru": "Конфигурация {SINGBOX_NAME} корректна"
