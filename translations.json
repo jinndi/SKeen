@@ -704,8 +704,8 @@
     "ru": "Релизы форков:"
   },
   "FORK_EXPERIMENTAL_DESCRIPTION": {
-    "en": "experimental build based on stable sing-box",
-    "ru": "экспериментальная сборка на базе стабильного sing-box"
+    "en": "experimental build based on sing-box",
+    "ru": "экспериментальная сборка на базе sing-box"
   },
   "FORK_CHANNEL_OPTIONS": {
     "en": " skeen-box: official sing-box for routers without extra build tags\\n {gh}{FORK_SKB_REPO}\\n  1) skb     - stable\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - stable, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n sing-box-lx: {experimental_fork} (UPX except mips)\\n {gh}{FORK_LX_REPO}\\n  5)  lx     - stable\\n  6)  lx     - pre-release\\n  7)  lx-upx - stable, UPX\\n  8)  lx-upx - pre-release, UPX\\n\\n podkop-engine: {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  9)  pdk      - basic\\n  10) pdk-full - full\\n\\n tachyon-core (rust): {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  11) tch-light - stable\\n  12) tch-light - pre-release\\n\\n 0) Back\\n\\n",
