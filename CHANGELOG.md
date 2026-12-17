@@ -1,5 +1,27 @@
 # Changelog
 
+## [5.24.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.23.1...SKeen-v5.24.0) (2026-12-17)
+
+
+### 🚀 Feat
+
+* **singbox:** add tachyon-core fork channel and reorder options ([ebb5146](https://github.com/jinndi/SKeen/commit/ebb5146f68e7981378fbb4b34d5fda6510813325))
+
+
+### 🐛 Fix
+
+* **singbox:** fall back to second field when version is missing ([08bbcf7](https://github.com/jinndi/SKeen/commit/08bbcf785dddaa4331d0a9f0f8c0847661a372c7))
+
+
+### ⚡ Perf
+
+* **apply_firewall:** cut extra pipeline in route probe and inline mark helper ([e1d3bec](https://github.com/jinndi/SKeen/commit/e1d3beca050e516757d3b48e34ea5a8e7a3807bc))
+
+
+### 🧰 Chore
+
+* **i18n:** drop stale "stable" wording from fork description ([802c213](https://github.com/jinndi/SKeen/commit/802c213c829066a0e63a0844efba1abd6db5b1c5))
+
 ## [5.23.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.23.0...SKeen-v5.23.1) (2026-12-16)
 
 
