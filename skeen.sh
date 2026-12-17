@@ -707,7 +707,7 @@ get_current_version() {
       raw_output="$("$SINGBOX_BIN" version 2>/dev/null)"
       # shellcheck disable=SC2086
       set -- $raw_output
-      ver="${3:-unknown}"
+      ver="${3:-unknown}"; [ "$ver" = unknown ] && ver="${2:-unknown}"
 
       if [ -n "$file_metadata" ] && [ -n "$binary_hash" ] && create_run_dir; then
         echo "${SINGBOX_BIN}|${file_metadata}|${binary_hash}|${ver}" > "$SINGBOX_RUN_VERSION"
