@@ -4506,10 +4506,11 @@ const translations = {
   optUpdateSingboxOfficial: { ru: "Официальный", en: "Official" },
   optUpdateSingboxSkeen: { ru: "skb - skeen-box", en: "skb - skeen-box" },
   optUpdateSingboxSkeenUpx: { ru: "skb-upx - skeen-box", en: "skb-upx - skeen-box" },
-  optUpdateSingboxPodkop: { ru: "pdk - podkop-engine", en: "pdk - podkop-engine" },
-  optUpdateSingboxPodkopFull: { ru: "pdk-full - podkop-engine-full", en: "pdk-full - podkop-engine-full" },
   optUpdateSingboxLx: { ru: "lx - sing-box-lx", en: "lx - sing-box-lx" },
   optUpdateSingboxLxUpx: { ru: "lx-upx - sing-box-lx", en: "lx-upx - sing-box-lx" },
+  optUpdateSingboxPodkop: { ru: "pdk - podkop-engine", en: "pdk - podkop-engine" },
+  optUpdateSingboxPodkopFull: { ru: "pdk-full - podkop-engine", en: "pdk-full - podkop-engine" },
+  optUpdateSingboxTachyon: { ru: "tch-light - tachyon-core", en: "tch-light - tachyon-core" },
   secBetaSingbox: { ru: "Бета-версии Sing-box", en: "Sing-box beta versions" },
   secUpdateSkeen: { ru: "Обновления SKeen", en: "SKeen updates" },
   secUpdateSkeenApi: { ru: "Обновления SKeen API", en: "SKeen API updates" },
@@ -4775,20 +4776,20 @@ const helpTexts = {
     en: "Enables verbose output of executed commands and step timings for diagnostics and bottleneck analysis. Recommended to keep disabled during normal operation."
   },
   "update.singbox.enabled": {
-    ru: "Включить проверку обновлений Sing-box (не работает для сторонних бинарников, только для CLI).",
-    en: "Enable Sing-box update check (does not work for external binaries, CLI only)."
+    ru: "Включить проверку обновлений Sing-box (не работает для сторонних бинарников.",
+    en: "Enable Sing-box update check (does not work for external binaries)."
   },
   "update.singbox.beta": {
-    ru: "Включает проверку pre-release версий (CLI). Для podkop-engine доступны только стабильные релизы.",
-    en: "Enable checking pre-release versions (CLI). podkop-engine only provides stable releases."
+    ru: "Включает проверку pre-release версий. Для podkop-engine доступны только стабильные релизы.",
+    en: "Enable checking pre-release versions. podkop-engine only provides stable releases."
   },
   "update.singbox.channel": {
     ru: "Репозиторий релизов для установки и проверки обновлений sing-box. Подробнее: https://github.com/jinndi/SKeen/blob/main/docs/SING-BOX-CHANNELS-RU.md",
     en: "Release repository used to install and check for sing-box updates. Details: https://github.com/jinndi/SKeen/blob/main/docs/SING-BOX-CHANNELS.md"
   },
   "update.skeen.enabled": {
-    ru: "Включить проверку обновлений SKeen (CLI).",
-    en: "Enable SKeen update check (CLI)."
+    ru: "Включить проверку обновлений SKeen.",
+    en: "Enable SKeen update check."
   },
   "update.skeen.api": {
     ru: "Включить проверку обновлений SKeen API (CLI).",
@@ -7246,8 +7247,14 @@ function renderFirewallAccordion(data) {
 function renderUpdatesAccordion(data) {
   const update = data.update;
   const singbox = update?.singbox;
-  const channels = ['official', 'skb', 'skb-upx', 'pdk', 'pdk-full', 'lx', 'lx-upx'];
-  const channelLabels = ['optUpdateSingboxOfficial', 'optUpdateSingboxSkeen', 'optUpdateSingboxSkeenUpx', 'optUpdateSingboxPodkop', 'optUpdateSingboxPodkopFull', 'optUpdateSingboxLx', 'optUpdateSingboxLxUpx'];
+  const channels = ['official', 'skb', 'skb-upx', 'lx', 'lx-upx', 'pdk', 'pdk-full', 'tch-light'];
+  const channelLabels = [
+    'optUpdateSingboxOfficial',
+    'optUpdateSingboxSkeen', 'optUpdateSingboxSkeenUpx',
+    'optUpdateSingboxLx', 'optUpdateSingboxLxUpx',
+    'optUpdateSingboxPodkop', 'optUpdateSingboxPodkopFull',
+    'optUpdateSingboxTachyon'
+  ];
   const selected = singbox?.channel || 'official';
   const channelOptions = channels.map((channel, index) =>
     `<option value="${channel}" ${selected === channel ? 'selected' : ''}>${t(channelLabels[index])}</option>`
