@@ -2,6 +2,9 @@
 
 During SKeen installation, you can choose the official `sing-box`, a compatible build, or skip installation and provide your own binary. The `update.singbox.channel` setting in `skeen.json` selects the release source for SKeen's bundled core and is used by its installation, update, and update-check flows. Values in the table match the options offered by the SKeen installer.
 
+> [!WARNING]
+> Experimental builds are not recommended for daily use: they may be closed-source and contain bugs or security issues, including those introduced by AI-assisted development. Use them for testing purposes only, or if other options don't fit your setup — for example, `tachyon-core` is stated by its author to run on MIPS routers with 64–128 MB of RAM.
+
 | Channel value | Project / release repository | Options and notes |
 | :--- | :--- | :--- |
 | `official` | [SagerNet/sing-box](https://github.com/SagerNet/sing-box) | Official build. Stable and pre-release (alpha/beta/rc) versions are available. |

@@ -59,8 +59,9 @@ readonly SINGBOX_CONFIG_EXT_DIR_PATH="${WORK_DIR}/config_ext"
 readonly SINGBOX_CONFIG_EXT_MERGED_PATH="${WORK_DIR}/.config_merged_ext.json"
 readonly SINGBOX_REPO="SagerNet/sing-box"
 readonly FORK_SKB_REPO="jinndi/skeen-box"
-readonly FORK_PDK_REPO="podkop-net/podkop-engine"
 readonly FORK_LX_REPO="Leadaxe/sing-box-lx"
+readonly FORK_PDK_REPO="podkop-net/podkop-engine"
+readonly FORK_TCH_REPO="Dushnilin/tachyon-core"
 
 readonly FIREWALL_HOOK_FILE="${NETFILTER_DIR}/${SKEEN_PROC}_firewall.sh"
 readonly WAIT_ROUTE_FILE="/tmp/${SKEEN_PROC}_wait_route"
@@ -774,7 +775,7 @@ ask_install_singbox() {
   local opt channel auto_opt="${AUTO:-}" auto_fork=""
 
   case "$auto_opt" in
-    "") : ;; [1-4]) : ;; 4-[1-9]|4-10) auto_fork=${auto_opt#4-}; auto_opt=4 ;;
+    "") : ;; [1-4]) : ;; 4-[1-9]|4-1[0-2]) auto_fork=${auto_opt#4-}; auto_opt=4 ;;
     *) exiterr "--AUTO_VALUE_OUT_OF_ALLOWED_VALUES--" ;;
   esac
 
@@ -814,18 +815,19 @@ ask_install_singbox() {
         printf "--FORK_CHANNEL_OPTIONS--"
         while :; do
           # shellcheck disable=SC3045
-          printf "--SELECT_A_FORK_OPTION_0_10--" >/dev/tty
+          printf "--SELECT_A_FORK_OPTION_0_12--" >/dev/tty
           read -r opt </dev/tty
-          case "${opt:-}" in [0-9]|10) break ;; *) echoerr "--ENTER_0_TO_10--" ;; esac
+          case "${opt:-}" in [0-9]|10) break ;; *) echoerr "--ENTER_0_TO_12--" ;; esac
         done
       fi
       if [ "$opt" = "0" ]; then continue; fi
       case "$opt" in
-        1|2) channel="skb" ;; 3|4)  channel="skb-upx" ;;
-        5)   channel="pdk" ;; 6)    channel="pdk-full" ;;
-        7|8) channel="lx"  ;; 9|10) channel="lx-upx" ;;
+        1|2) channel="skb" ;; 3|4) channel="skb-upx" ;;
+        5|6) channel="lx"  ;; 7|8) channel="lx-upx" ;;
+        9)   channel="pdk" ;; 10)  channel="pdk-full" ;;
+        11|12) channel="tch-ligh"
       esac
-      case "$opt" in 2|4|8|10) BETA_ENABLED=1 ;; esac
+      case "$opt" in 2|4|6|8|12) BETA_ENABLED=1 ;; esac
       FORK_CHANNEL="$channel"
     else
       case "$opt" in 1) : ;; 2) BETA_ENABLED=1 ;; 3) EXTERNAL_ENABLED=1 ;; esac
@@ -838,7 +840,7 @@ ask_install_singbox() {
 }
 
 get_architecture() {
-  local opkg_arch ARCH cpu_info
+  local opkg_arch cpu_info
 
   opkg_arch=$(opkg print-architecture 2>/dev/null | tr '[:upper:]' '[:lower:]')
 
@@ -931,8 +933,9 @@ select_singbox_channel() {
   channel="${FORK_CHANNEL:-official}"; variant="official"; repo="$SINGBOX_REPO"; required_mb=120
   case "$channel" in
     skb|skb-upx) repo="$FORK_SKB_REPO"; variant="skb"; required_mb=80 ;;
-    pdk|pdk-full) repo="$FORK_PDK_REPO"; variant="pdk"; required_mb=55 ;;
     lx|lx-upx) repo="$FORK_LX_REPO"; variant="lx" ;;
+    pdk|pdk-full) repo="$FORK_PDK_REPO"; variant="pdk"; required_mb=55 ;;
+    tch-light) repo="$FORK_TCH_REPO"; variant="tch"; required_mb=25 ;;
     *) channel="official" ;;
   esac
 }
@@ -944,10 +947,11 @@ select_singbox_asset() {
     skb:aarch64_*) PKG_FORMAT="binary"; suffix="arm64_naive"; PKG_NAME="sing-box_${version}_linux_${suffix}" ;;
     skb:mipsel_*) PKG_FORMAT="binary"; suffix="mipsle_naive"; PKG_NAME="sing-box_${version}_linux_${suffix}" ;;
     skb:mips_*) PKG_FORMAT="binary"; suffix="mips"; PKG_NAME="sing-box_${version}_linux_${suffix}" ;;
-    pdk:*) PKG_FORMAT="ipk"; suffix="${PKG_OS}_${PKG_ARCH}"; PKG_NAME="podkop-engine_${version}_${suffix}${PKG_SUFFIX}" ;;
     lx:aarch64_*) PKG_FORMAT="tar.gz"; suffix="linux-arm64"; PKG_NAME="sing-box-${version}-${suffix}.tar.gz" ;;
     lx:mipsel_*) PKG_FORMAT="tar.gz"; suffix="linux-mipsle-softfloat"; PKG_NAME="sing-box-${version}-${suffix}.tar.gz" ;;
     lx:mips_*) PKG_FORMAT="tar.gz"; suffix="linux-mips-softfloat"; PKG_NAME="sing-box-${version}-${suffix}.tar.gz" ;;
+    pdk:*) PKG_FORMAT="ipk"; suffix="${PKG_OS}_${PKG_ARCH}"; PKG_NAME="podkop-engine_${version}_${suffix}${PKG_SUFFIX}" ;;
+    tch:*) PKG_FORMAT="tar.gz"; PKG_NAME="tachyon-core-${ARCH}-v${version}_light.${PKG_FORMAT}" ;;
     *) echoerr "--UNSUPPORTED_CPU_ARCHITECTURE--"; return 1 ;;
   esac
 
@@ -1051,7 +1055,7 @@ prepare_singbox_binary() {
         rm -rf "$unpack_dir"
         return 1
       fi
-      binary_path="$(find "$unpack_dir" -type f -size +5M ! -name '*.*' -print 2>/dev/null | sed -n '1p')"
+      binary_path="$(find "$unpack_dir" -type f -size +5M -print 2>/dev/null | sed -n '1p')"
       if [ -z "$binary_path" ] || ! mv -f "$binary_path" "$candidate"; then
         rm -rf "$unpack_dir"
         return 1
@@ -3680,11 +3684,7 @@ check_should_run(){
 }
 
 ask_and_update() {
-  local name="${1:-}"
-  local proc="${2:-}"
-  local api="${3:-}"
-  local update_fn="${4:-}"
-  local releases="${5:-}"
+  local name="${1:-}" proc="${2:-}" api="${3:-}" update_fn="${4:-}" releases="${5:-}"
   local current_version beta opt
   latest_version=""
 
@@ -3741,9 +3741,7 @@ check_updates() {
   if get_singbox_config && [ "$SINGBOX_EXTERNAL_ENABLED" != "1" ]; then
     if [ "$UPDATE_SINGBOX_ENABLED" = "1" ]; then
       local repo channel variant required_mb api_url
-      FORK_CHANNEL="${UPDATE_SINGBOX_CHANNEL:-official}"
-      select_singbox_channel
-      FORK_CHANNEL="$channel"
+      FORK_CHANNEL="${UPDATE_SINGBOX_CHANNEL:-official}"; select_singbox_channel; FORK_CHANNEL="$channel"
       api_url="https://github.com/${repo}/releases/latest"
       [ "$UPDATE_SINGBOX_BETA" = "1" ] && api_url="https://github.com/${repo}/releases.atom"
       ask_and_update "$SINGBOX_NAME $FORK_CHANNEL" "sing" "$api_url" update_core "https://github.com/${repo}/releases"

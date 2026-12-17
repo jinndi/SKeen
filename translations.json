@@ -16,8 +16,8 @@
     "ru": "Скрипт автозапуска создан"
   },
   "AUTO_VALUE_OUT_OF_ALLOWED_VALUES": {
-    "en": "AUTO value: '{auto_opt}' is outside the allowed values: 1-3, 4-[1-10]",
-    "ru": "Значение AUTO: '{auto_opt}' вне допустимых значений: 1-3, 4-[1-10]"
+    "en": "AUTO value: '{auto_opt}' is outside the allowed values: 1-3, 4-[1-12]",
+    "ru": "Значение AUTO: '{auto_opt}' вне допустимых значений: 1-3, 4-[1-12]"
   },
   "AWK_CONNECTION_IS_CLOSING": {
     "en": "Connection is closing",
@@ -708,8 +708,8 @@
     "ru": "экспериментальная сборка на базе стабильного sing-box"
   },
   "FORK_CHANNEL_OPTIONS": {
-    "en": " skeen-box: official sing-box for routers without extra build tags\\n {gh}{FORK_SKB_REPO}\\n  1) skb     - stable\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - stable, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n podkop-engine: {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  5) pdk      - basic\\n  6) pdk-full - full\\n\\n sing-box-lx: {experimental_fork} (UPX except mips)\\n {gh}{FORK_LX_REPO}\\n  7)  lx     - stable\\n  8)  lx     - pre-release\\n  9)  lx-upx - stable, UPX\\n  10) lx-upx - pre-release, UPX\\n\\n 0) Back\\n\\n",
-    "ru": " skeen-box: на базе официального sing-box для роутеров, без лишних тегов\\n {gh}{FORK_SKB_REPO}\\n  1) skb     - стабильный\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - стабильный, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n podkop-engine: {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  5) pdk      - базовый пакет\\n  6) pdk-full - полный пакет\\n\\n sing-box-lx: {experimental_fork} (UPX кроме mips)\\n {gh}{FORK_LX_REPO}\\n  7)  lx     - стабильный\\n  8)  lx     - предрелиз\\n  9)  lx-upx - стабильный, UPX\\n  10) lx-upx - предрелиз, UPX\\n\\n 0) Назад\\n\\n"
+    "en": " skeen-box: official sing-box for routers without extra build tags\\n {gh}{FORK_SKB_REPO}\\n  1) skb     - stable\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - stable, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n sing-box-lx: {experimental_fork} (UPX except mips)\\n {gh}{FORK_LX_REPO}\\n  5)  lx     - stable\\n  6)  lx     - pre-release\\n  7)  lx-upx - stable, UPX\\n  8)  lx-upx - pre-release, UPX\\n\\n podkop-engine: {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  9)  pdk      - basic\\n  10) pdk-full - full\\n\\n tachyon-core (rust): {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  11) tch-light - stable\\n  12) tch-light - pre-release\\n\\n 0) Back\\n\\n",
+    "ru": " skeen-box: на базе официального sing-box для роутеров, без лишних тегов\\n {gh}{FORK_SKB_REPO}\\n  1) skb     - стабильный\\n  2) skb     - alpha/beta/rc\\n  3) skb-upx - стабильный, UPX\\n  4) skb-upx - alpha/beta/rc, UPX\\n\\n sing-box-lx: {experimental_fork} (UPX кроме mips)\\n {gh}{FORK_LX_REPO}\\n  5)  lx     - стабильный\\n  6)  lx     - pre-release\\n  7)  lx-upx - stable, UPX\\n  8)  lx-upx - pre-release, UPX\\n\\n podkop-engine: {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  9)  pdk      - базовый пакет\\n  10) pdk-full - полный пакет\\n\\n tachyon-core (rust): {experimental_fork}\\n {gh}{FORK_PDK_REPO}\\n  11) tch-light - стабильный\\n  12) tch-light - предрелиз\\n\\n 0) Назад\\n\\n"
   },
   "MODE": {
     "en": "Mode",
@@ -887,17 +887,17 @@
     "en": "Select an option [1-4]: ",
     "ru": "Выберите пункт [1-4]: "
   },
-  "SELECT_A_FORK_OPTION_0_10": {
-    "en": "Select a fork [0-10]: ",
-    "ru": "Выберите форк [0-10]: "
+  "SELECT_A_FORK_OPTION_0_12": {
+    "en": "Select a fork [0-12]: ",
+    "ru": "Выберите форк [0-12]: "
   },
   "ENTER_1_2_3_OR_4": {
     "en": "Enter 1, 2, 3 or 4",
     "ru": "Введите 1, 2, 3 или 4"
   },
-  "ENTER_0_TO_10": {
-    "en": "Enter a number from 0 to 10",
-    "ru": "Введите число от 0 до 10"
+  "ENTER_0_TO_12": {
+    "en": "Enter a number from 0 to 12",
+    "ru": "Введите число от 0 до 12"
   },
   "SELECT_OPTION": {
     "en": "Select option:",
