@@ -2,9 +2,14 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.12.2](https://github.com/jinndi/SKeen/compare/dc07ca6df13a5f65b7113266c43be1f993bc2e4f...c0bb24089384be3b71239cab8b1aeb2d9aea6547) (2026-12-17)
+
+* **api:** Bump API version to v1.12.2 ([c0bb240](https://github.com/jinndi/SKeen/commit/c0bb24089384be3b71239cab8b1aeb2d9aea6547))
+* **dashboard:** add tachyon channel option and correct update help texts ([51307da](https://github.com/jinndi/SKeen/commit/51307da80bb3ff7ae828e02c48ec471f6b9e75a3))
+
 ## [1.12.1](https://github.com/jinndi/SKeen/compare/6009a1ff33a559bd822e7456f600fd475e3788b9...dc07ca6df13a5f65b7113266c43be1f993bc2e4f) (2026-12-15)
 
-* **dashboard:** add trace toggle to firewall settings ([dc07ca6](https://github.com/jinndi/SKeen/commit/dc07ca6df13a5f65b7113266c43be1f993bc2e4f))
+* **api, dashboard:** add trace toggle to firewall settings ([dc07ca6](https://github.com/jinndi/SKeen/commit/dc07ca6df13a5f65b7113266c43be1f993bc2e4f))
 
 ## [1.12.0](https://github.com/jinndi/SKeen/compare/f46f9caadd21ff45bb95f5d6b919e9db8f5c8f92...6009a1ff33a559bd822e7456f600fd475e3788b9) (2026-12-14)
 
