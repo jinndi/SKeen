@@ -24,6 +24,7 @@
 
 ## Requirements
 
+- Up-to-date router firmware (version 4.3 or higher).
 - Entware installed and configured.
 - The "Kernel modules for Netfilter" component installed.
 - `curl` installed (`opkg install curl`).

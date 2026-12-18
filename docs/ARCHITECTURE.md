@@ -24,7 +24,7 @@ Workflow Algorithm:
 **Excluded FakeIP**
   * `! match-set skeen_fakeip_set4 dst ACCEPT`
   * If the Sing-box DNS module is configured and enabled, this allows building routing based on it within the `PREROUTING` chain.
-  * **Essence:** We bypass the Sing-box core and allow traffic directly to FakeIP addresses (`198.18.0.0/15` and `fc00::/18`), as well as those specified in the file defined by the `firewall.intercept.fakeip.include` path, to speed up routing.
+  * **Essence:** We bypass the Sing-box core and allow traffic directly to FakeIP addresses, as well as those specified in the file defined by the `firewall.intercept.fakeip.include` path, to speed up routing.
 
 **Connection Marking**
   * Instead of analyzing every single packet, SKeen "remembers" the decision for the entire session:
@@ -64,7 +64,7 @@ Workflow Algorithm:
 **Excluded FakeIP**
   * `! match-set skeen_fakeip_set4 dst ACCEPT`
   * If the Sing-box DNS module is configured and enabled, this allows building routing based on it within the `PREROUTING` chain.
-  * **Essence:** We bypass the Sing-box core and allow traffic directly to FakeIP addresses (`198.18.0.0/15` and `fc00::/18`), as well as those specified in the file defined by the `firewall.intercept.fakeip.include` path, to speed up routing.
+  * **Essence:** We bypass the Sing-box core and allow traffic directly to FakeIP addresses, as well as those specified in the file defined by the `firewall.intercept.fakeip.include` path, to speed up routing.
 
 **Connection Marking**
   * Instead of analyzing every single packet, SKeen "remembers" the decision for the entire session:

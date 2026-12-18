@@ -24,7 +24,7 @@
 **Excluded FakeIP**
   * `! match-set skeen_fakeip_set4 dst ACCEPT`
   * Если настроен и включен модуль DNS Sing-box, позволяет строить на основе этого маршрутизацию в PREROUTING.
-  * **Суть:** Пропускаем трафик к адресам FakeIP (198.18.0.0/15 и fc00::/18) и указанным в файле заданном в пути `firewall.intercept.fakeip.include`, для ускорения маршрутизации минуя ядро Sing-box.
+  * **Суть:** Пропускаем трафик к адресам FakeIP и указанным в файле заданном в пути `firewall.intercept.fakeip.include`, для ускорения маршрутизации минуя ядро Sing-box.
 
 **Connection Marking**
   * Вместо анализа каждого пакета, SKeen «запоминает» решение для всей сессии:
@@ -64,7 +64,7 @@
 **Excluded FakeIP**
   * `! match-set skeen_fakeip_set4 dst ACCEPT`
   * Если настроен и включен модуль DNS Sing-box, позволяет строить на основе этого маршрутизацию в PREROUTING.
-  * **Суть:** Пропускаем трафик к адресам FakeIP (198.18.0.0/15 и fc00::/18) и указанным в файле заданном в пути `firewall.intercept.fakeip.include`, для ускорения маршрутизации минуя ядро Sing-box.
+  * **Суть:** Пропускаем трафик к адресам FakeIP и указанным в файле заданном в пути `firewall.intercept.fakeip.include`, для ускорения маршрутизации минуя ядро Sing-box.
 
 **Connection Marking**
   * Вместо анализа каждого пакета, SKeen «запоминает» решение для всей сессии:

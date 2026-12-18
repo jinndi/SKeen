@@ -56,11 +56,6 @@
 https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/skeen.json
 ```
 
-- Облегченный шаблон для SKeen (для роутеров на mipsel и менее производительных устройств):
-```text
-https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/skeen_lite.json
-```
-
 - Шаблон для официального приложения sing-box на Android (SFA):
 ```text
 https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/android.json
@@ -81,7 +76,7 @@ https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/windows.
 3. В блоке действий добавьте **Скрипт-модификатор (JS)**. Выберите **Удаленная ссылка** или **Локальный скрипт**. Вставьте ссылку на готовый скрипт:
 
 ```text
-https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/template.js#name=ИмяIdВашейПодписки&type=Подписка&outbound=📂Proxy🔖🚫ru🌐🚫ru📂Runet🔖🇷🇺🌐ru📂Torrent🔖torrent|торрент|✅🌐ru📂Games🔖hysteria|hy2|tuic|🎮|🇷🇺|est|fin|lv🌐🚫📂AI🔖🚫🌐🚫ru📂Auto🔖🚫ru🌐🚫
+https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/template.js#name=ИмяIdВашейПодписки&type=Подписка&outbound=📂Proxy🔖🚫ru🌐🚫ru📂Runet🔖🇷🇺🌐ru📂Torrent🔖torrent|торрент|✅🌐ru📂Games🔖hysteria|hy2|tuic|🎮|🇷🇺|est|fin|lv🌐🚫📂AI🔖🚫🌐🚫ru
 ```
 
 4. Сохраните изменения.

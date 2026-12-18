@@ -56,12 +56,6 @@ If you choose **Remote**, paste a link to a sing-box template. The following opt
 https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/skeen.json
 ```
 
-- Lightweight template for SKeen (for mipsel routers and low-performance devices):
-
-```text
-https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/templates/skeen_lite.json
-```
-
 - Template for the official sing-box Android app (SFA):
 
 ```text
@@ -85,7 +79,7 @@ If you want to create a custom template, use these as a base. Content can be pas
 3. In the actions block, add a **Script Modifier (JS)**. Choose **Remote Link** or **Local Script**. Paste the link to the pre-made script:
 
 ```text
-https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/template.js#name=YourSubscriptionNameId&type=Subscription&outbound=📂Proxy🔖🚫ru🌐🚫ru📂Runet🔖🇷🇺🌐ru📂Torrent🔖torrent|торрент|✅🌐ru📂Games🔖hysteria|hy2|tuic|🎮|🇷🇺|est|fin|lv🌐🚫📂AI🔖🚫🌐🚫ru📂Auto🔖🚫ru🌐🚫
+https://raw.githubusercontent.com/jinndi/SKeen/main/sub-store/template.js#name=YourSubscriptionNameId&type=Subscription&outbound=📂Proxy🔖🚫ru🌐🚫ru📂Runet🔖🇷🇺🌐ru📂Torrent🔖torrent|торрент|✅🌐ru📂Games🔖hysteria|hy2|tuic|🎮|🇷🇺|est|fin|lv🌐🚫📂AI🔖🚫🌐🚫ru
 ```
 
 4. Save changes.

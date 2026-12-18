@@ -33,7 +33,7 @@ readonly CURL_RESOLVE_FIX="--resolve release-assets.githubusercontent.com:443:18
 readonly REPO_REFS_BASE_URL="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 
 readonly SKEEN_NAME="SKeen"
-readonly SKEEN_VERSION="5.24.0"
+readonly SKEEN_VERSION="5.24.1"
 readonly SKEEN_PROC="skeen"
 readonly SKEEN_SCRIPT="${ENTWARE_DIR}/bin/${SKEEN_PROC}"
 readonly SKEEN_RUN_SCRIPT="${RUN_DIR}/${SKEEN_PROC}.sh"
@@ -1116,14 +1116,10 @@ download_singbox_config() {
 
   [ -f "$SINGBOX_CONFIG" ] && mv -f "$SINGBOX_CONFIG" "$backup_config"
 
-  local arch beta_part config_name
+  local beta_part config_name
 
-  case "$(uname -m)" in
-    aarch64|arm*) arch="" ;;
-    *)            arch="_lite" ;;
-  esac
   beta_part="$([ "$beta" = "1" ] && echo "_beta" || echo "")"
-  config_name="config${beta_part}${arch}.json"
+  config_name="config${beta_part}.json"
 
   if ! run_curl --max-time 10 -o "$SINGBOX_CONFIG" "${REPO_REFS_BASE_URL}/main/configs/${config_name}"; then
     [ -f "$backup_config" ] && mv -f "$backup_config" "$SINGBOX_CONFIG"

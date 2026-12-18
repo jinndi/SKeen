@@ -113,7 +113,7 @@ Subnets defined in the `sing-box` configuration via `dns.servers[type="fakeip"].
 
 If the parameters are unset or invalid, the following default values are used:
 
-1. **IPv4 subnet:** `198.18.0.0/15`
+1. **IPv4 subnet:** `198.18.0.0/18`
 2. **IPv6 subnet:** `2001:2::/64`
 
 > **Note:** In modern `sing-box` configurations, FakeIP ranges are set inside the `dns.servers` array on an object with `"type": "fakeip"` using the `inet4_range` and `inet6_range` fields (the legacy `dns.fakeip` format was removed in later versions).
