@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.24.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.24.0...SKeen-v5.24.1) (2026-12-18)
+
+
+### 🧰 Chore
+
+* consolidate sing-box profiles into a single build ([499ab5d](https://github.com/jinndi/SKeen/commit/499ab5d92bb47c34276284f317a9436923009b47))
+
 ## [5.24.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.23.1...SKeen-v5.24.0) (2026-12-17)
 
 
