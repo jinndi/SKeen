@@ -16,7 +16,7 @@ readonly de="$ap/lib/modules"
 readonly ec="--resolve release-assets.githubusercontent.com:443:185.199.108.133"
 readonly dl="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 readonly aa="SKeen"
-readonly ci="5.24.0"
+readonly ci="5.24.1"
 readonly ar="skeen"
 readonly ad="$ap/bin/$ar"
 readonly af="$bm/$ar.sh"
@@ -1007,13 +1007,9 @@ fi
 Q "Downloading $h configuration..."
 mkdir -p "$(dirname "$SINGBOX_CONFIG")"
 [ -f "$SINGBOX_CONFIG" ]&&mv -f "$SINGBOX_CONFIG" "$backup_config"
-local arch beta_part config_name
-case "$(uname -m)" in
-aarch64|arm*)arch="";;
-*)arch="_lite"
-esac
+local beta_part config_name
 beta_part="$([ "$beta" = "1" ]&&echo "_beta"||echo "")"
-config_name="config$beta_part$arch.json"
+config_name="config$beta_part.json"
 if ! At --max-time 10 -o "$SINGBOX_CONFIG" "$dl/main/configs/$config_name";then
 [ -f "$backup_config" ]&&mv -f "$backup_config" "$SINGBOX_CONFIG"
 J "Failed to download $h configuration"
