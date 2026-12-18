@@ -79,7 +79,7 @@
   ],
 
   "outbounds": [
-    { "tag": "🌍 Proxy",  "type": "selector",  "outbounds": [ "🌍 Auto" ], "interrupt_exist_connections": true },
+    { "tag": "🌍 Proxy",  "type": "selector",  "outbounds": [], "interrupt_exist_connections": true },
     { "tag": "🇷🇺 Runet",   "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
     { "tag": "🧲 Torrent", "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
     { "tag": "🕹️ Games",   "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },

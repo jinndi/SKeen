@@ -88,10 +88,10 @@
 
   "outbounds": [
     { "tag": "🌍 Proxy",   "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
-    { "tag": "🇷🇺 Runet",   "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
-    { "tag": "🧲 Torrent", "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
-    { "tag": "🕹️ Games",   "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
-    { "tag": "🤖 AI",      "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
+    { "tag": "🇷🇺 Runet",   "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
+    { "tag": "🧲 Torrent", "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
+    { "tag": "🕹️ Games",   "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
+    { "tag": "🤖 AI",      "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
     { "tag": "🔌 DIRECT",  "type": "direct" },
     { "tag": "❌ REJECT",  "type": "block"  },
     { "tag": "🚦 FINAL",   "type": "selector", "outbounds": [ "🌍 Proxy", "🔌 DIRECT", "❌ REJECT" ], "interrupt_exist_connections": true }

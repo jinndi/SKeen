@@ -86,7 +86,7 @@
 
   "outbounds": [
     { "tag": "🌍 Proxy",  "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
-    { "tag": "🇷🇺 Runet",  "type": "selector", "outbounds": [], "interrupt_exist_connections": true },
+    { "tag": "🇷🇺 Runet",  "type": "selector", "outbounds": [ "🔌 DIRECT" ], "interrupt_exist_connections": true },
     { "tag": "🔌 DIRECT", "type": "direct" }
   ],
 
