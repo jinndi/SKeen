@@ -75,7 +75,7 @@
     "type": "trojan",
     "tag": "trojan-cf-mux",
     "password": "<ваш_пароль>",
-    "server": "<ваш_домен.com>", // Домен, использующий CDN
+    "server": "<ваш_домен.com>", // Домен, использующий CDN, или любой IP из AS209242 (CLOUDFLARESPECTRUM)
     "server_port": 2096,
     "connect_timeout": "5s",
     "tcp_keep_alive": "30s",
@@ -86,7 +86,8 @@
       "server_name": "<ваш_домен.com>",
       "certificate_public_key_sha256": "<ваш_хэш_открытого_ключа>",
       "alpn": [ "http/1.1" ], // В HTTPUpgrade и WS только http/1.1
-      "spoof": "plex.tv",   // Внедрить поддельный TLS ClientHello, необходим определенный домен,
+      "spoof": "plex.tv",   // Этот параметр не нужен если испольуется в поле server IP из AS209242.
+                            // Внедрить поддельный TLS ClientHello, необходим определенный домен,
                             // содержащий разрешенный SNI, перед реальным, чтобы обмануть промежуточные устройства,
                             // фильтрующие SNI и разрешающие определенные имена хостов.
                             // Подробнее: https://cheburcheck.ru/kb/whitelist
@@ -118,15 +119,16 @@
   {
     "type": "vmess",
     "tag": "vmess-cf-brutal",
-    "server": "<ваш_домен.com>", // Домен, использующий CDN
+    "server": "<ваш_домен.com>", // Домен, использующий CDN, или любой IP из AS209242 (CLOUDFLARESPECTRUM)
     "server_port": 2083,
     "uuid": "<ваш_uuid>",  // Совпадает с конфигурацией сервера для конкретного пользователя
     "security": "auto",    // Метод шифрования - автоматический
     "tls": {
       "enabled": true,
       "server_name": "<ваш_домен.com>",
-      "spoof": "yandex.ru",  // Без этого параметра соединение в РФ к CDN Cloudflare не установится,
-                             // подберите своё значение SNI.
+      "spoof": "yandex.ru", // Этот параметр не нужен - если используется в поле `server` IP из AS209242.
+                            // Иначе, без этого параметра соединение в РФ к CDN Cloudflare не установится,
+                            // подберите своё значение SNI.
       "certificate_public_key_sha256": "<ваш_хэш_открытого_ключа>",
       "utls": {
         "enabled": true,
