@@ -2743,9 +2743,19 @@ clean_firewall() {
   done
 
   # 5. routing cleanup
+  set_sysctl_if_diff() {
+    local path="$1" val="$2" cur=""
+    [ -w "$path" ] || return 0; read -r cur <"$path" 2>/dev/null || return 0
+    [ "$cur" = "$val" ] && return 0; printf '%s\n' "$val" >"$path" 2>/dev/null || return 0
+  }
   for ip_ver in 4 6; do
     ip -"$ip_ver" rule del fwmark "$TABLE_MARK" lookup "$TABLE_ID" >/dev/null 2>&1 || true
     ip -"$ip_ver" route flush table "$TABLE_ID" 2>/dev/null
+
+    case "$ip_ver" in
+      4) set_sysctl_if_diff /proc/sys/net/ipv4/ip_forward 0 ;;
+      6) set_sysctl_if_diff /proc/sys/net/ipv6/conf/all/forwarding 0 ;;
+    esac
   done
 
   # 6. ipset cleanup
