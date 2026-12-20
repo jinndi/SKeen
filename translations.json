@@ -431,6 +431,10 @@
     "en": "Failed to apply firewall rules: {ipt}/{table}/{failed_chain}",
     "ru": "Не удалось применить правила фаервола: {ipt}/{table}/{failed_chain}"
   },
+  "FAILED_TO_BACKUP_IPV6_SETTINGS": {
+    "en": "Failed to backup IPv6 settings.",
+    "ru": "Не удалось сохранить резервную копию настроек IPv6."
+  },
   "FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION": {
     "en": "Failed to configure FakeIP interception",
     "ru": "Не удалось настроить FakeIP перехват"
@@ -659,9 +663,13 @@
     "en": "iptables utility is not installed",
     "ru": "Утилита iptables не установлена?"
   },
-  "IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG": {
-    "en": "{SKEEN_NAME} IPv6 is enabled, but no ISP IPv6 route was found. Disable with network.ipv6=0",
-    "ru": "IPv6 в {SKEEN_NAME} включён, но не найден IPv6-маршрут. Отключение: network.ipv6=0"
+  "IPV6_STACK_ACTIVE_PROXY_DISABLED": {
+    "en": "IPv6 stack and route are active in {SKEEN_NAME}, but proxying is disabled (firewall.proxy_ipv6=1 or network.ipv6=0 to disable).",
+    "ru": "IPv6-стек и маршрут в {SKEEN_NAME} активны, но проксирование выключено (firewall.proxy_ipv6=1 или network.ipv6=0 для отключения)."
+  },
+  "IPV6_PROXY_SKIPPED_STACK_FORCE_DISABLED": {
+    "en": "IPv6 proxying is not performed because the entire stack is force-disabled (network.ipv6=0).",
+    "ru": "Проксирование IPv6 не осуществляется, т.к. принудительно отключён весь стек (network.ipv6=0)."
   },
   "IP_ADDRESS_OPKGTUN_IP_IS_ALREADY_IN_USE": {
     "en": "IP address {opkgtun_ip} is already in use",

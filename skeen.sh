@@ -292,6 +292,7 @@ create_skeen_config() {
       "use_policy": 1
     },
     "proxy_router": 1,
+    "proxy_ipv6": 0,
     "trace": 0
   },
   "update": {
@@ -568,7 +569,8 @@ get_firewall_config() {
       -e FIREWALL_REDIRECT_DNS_ENABLED='@.firewall.redirect_dns.enabled' \
       -e FIREWALL_REDIRECT_DNS_PORT='@.firewall.redirect_dns.to_port' \
       -e FIREWALL_REDIRECT_DNS_USE_POLICY='@.firewall.redirect_dns.use_policy' \
-      -e FIREWALL_PROXY_ROUTER='@.firewall.proxy_router'
+      -e FIREWALL_PROXY_ROUTER='@.firewall.proxy_router' \
+      -e FIREWALL_PROXY_IPV6='@.firewall.proxy_ipv6'
   )"
 
   : "${POLICY_ENABLED:=0}"
@@ -578,7 +580,8 @@ get_firewall_config() {
   : "${FIREWALL_REDIRECT_DNS_ENABLED:=0}"
   : "${FIREWALL_REDIRECT_DNS_PORT:=}"
   : "${FIREWALL_REDIRECT_DNS_USE_POLICY:=1}"
-  : "${FIREWALL_PROXY_ROUTER:=0}"
+  : "${FIREWALL_PROXY_ROUTER:=1}"
+  : "${FIREWALL_PROXY_IPV6:=0}"
 }
 
 get_update_config() {
@@ -1470,19 +1473,13 @@ no_isp_ipv6() {
   case "$src" in [23][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:*) return 1 ;; *) return 0 ;; esac
 }
 
-is_ipv6_enabled() {
-  local v6_disabled=1
-  [ -r /proc/sys/net/ipv6/conf/all/disable_ipv6 ] &&
-    read -r v6_disabled < /proc/sys/net/ipv6/conf/all/disable_ipv6 2>/dev/null
-  [ "$v6_disabled" = "0" ]
-}
 
 get_iptables_list() {
   local ipt_list=""
 
   command -v iptables >/dev/null 2>&1 && ipt_list="iptables"
 
-  if is_ipv6_enabled && command -v ip6tables >/dev/null 2>&1; then
+  if [ "$FIREWALL_PROXY_IPV6" = "1" ] && command -v ip6tables >/dev/null 2>&1; then
     ipt_list="${ipt_list:+$ipt_list }ip6tables"
   fi
 
@@ -2268,6 +2265,11 @@ EOF
   wait_hotspot_chain() { [ "$SKEEN_FIREWALL_MODE" != "none" ] && wait_for_hotspot_prerouting_mangl_chain; }
   trace_cmd wait_hotspot_chain; trace_cmd get_firewall_config
 
+  case "${NETWORK_IPV6}:${FIREWALL_PROXY_IPV6}" in
+    1:1|0:0) ;; 0:1|*:1) FIREWALL_PROXY_IPV6=0; echowarn "--IPV6_PROXY_SKIPPED_STACK_FORCE_DISABLED--" ;;
+    0:*) ;; *) trace_cmd no_isp_ipv6 || echowarn "--IPV6_STACK_ACTIVE_PROXY_DISABLED--" ;;
+  esac
+
   # shellcheck disable=SC2329
   detect_dns_mode() {
     SKEEN_INTERCEPT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
@@ -2312,7 +2314,7 @@ EOF
             printf '%s' "$range"
           }
           SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$FAKEIP_RANGE4" "$FAKEIP_DEFAULT_RANGE4")"
-          if [ "$NETWORK_IPV6" = "1" ]; then
+          if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
             SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$FAKEIP_RANGE6" "$FAKEIP_DEFAULT_RANGE6")"
           fi
         fi
@@ -2322,12 +2324,6 @@ EOF
     fi
   }
   trace_cmd detect_dns_mode
-
-  # shellcheck disable=SC2329
-  check_ipv6_enabled() {
-    [ "$CALLER" != "netfilter" ] && no_isp_ipv6 && echowarn "--IPV6_IS_ENABLED_IN_THE_SKEEN_NAME_CONFIG--"
-  }
-  is_ipv6_enabled && trace_cmd check_ipv6_enabled
 
   # shellcheck disable=SC2329
   write_firewall_hook_0() {
@@ -2439,7 +2435,7 @@ EOF
     for tool in $SKEEN_IPTABLES_LIST; do
       case "$tool" in *iptables*)
         if [ "$done4" = "0" ]; then setup_net_ipset 4 inet; done4=1; fi ;; esac
-      if [ "$NETWORK_IPV6" = "1" ]; then
+      if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
         case "$tool" in *ip6tables*)
           if [ "$done6" = "0" ]; then setup_net_ipset 6 inet6; done6=1; fi ;; esac
       fi
@@ -2468,13 +2464,13 @@ EOF
       {
         echo "create ${FAKEIP_INTERCEPT_SET}4 hash:net family inet maxelem 65536 -exist"
         echo "add ${FAKEIP_INTERCEPT_SET}4 $SKEEN_FAKEIP_RANGE4 -exist"
-        if [ "$NETWORK_IPV6" = "1" ]; then
+        if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
           echo "create ${FAKEIP_INTERCEPT_SET}6 hash:net family inet6 maxelem 65536 -exist"
           echo "add ${FAKEIP_INTERCEPT_SET}6 $SKEEN_FAKEIP_RANGE6 -exist"
         fi
 
         if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
-          awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$NETWORK_IPV6" '
+          awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$FIREWALL_PROXY_IPV6" '
             { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
             $0 == "" { next }
             /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
@@ -2770,9 +2766,69 @@ clean_firewall() {
   echook "--FIREWALL_CLEANUP_COMPLETED--"
 }
 
-apply_sysctl_network_tuning() {
-  get_network_config
+manage_ipv6() {
+  local action="${1:-}"
+  local ipv6_backup_file="$RUN_DIR/ipv6_backup.conf"
 
+  [ -f /proc/net/if_inet6 ] || return 0
+
+  _read_sys() {
+    local val="unknown"; [ -r "$1" ] && read -r val < "$1" 2>/dev/null || true
+    printf '%s' "$val"
+  }
+
+  case "$action" in
+    backup|disable)
+      create_run_dir || return 1
+      local base="/proc/sys/net/ipv6/conf"
+      {
+        for key in accept_ra autoconf forwarding; do
+          printf '%s=%s\n' "$key" "$(_read_sys "$base/all/$key")"
+        done
+
+        for path in "$base"/*/disable_ipv6; do
+          [ -f "$path" ] || continue
+          iface="${path%/*}"; iface="${iface##*/}"
+          printf '%s=%s\n' "$iface" "$(_read_sys "$path")"
+        done
+      } >"$ipv6_backup_file" || {
+        echowarn "--FAILED_TO_BACKUP_IPV6_SETTINGS--"; return 1
+      }
+
+      if [ "$action" = "disable" ]; then
+        for p in accept_ra autoconf forwarding; do
+          printf '0\n' >"/proc/sys/net/ipv6/conf/all/$p" 2>/dev/null || true
+        done
+
+        for p in /proc/sys/net/ipv6/conf/*/disable_ipv6; do
+          [ -f "$p" ] && printf '1\n' >"$p" 2>/dev/null || true
+        done
+      fi
+      ;;
+    restore)
+      [ -f "$ipv6_backup_file" ] || return 0
+
+      base="/proc/sys/net/ipv6/conf"
+      while IFS='=' read -r key value; do
+        case "$key" in ''|\#*) continue ;; esac
+        case "$value" in ''|unknown) continue ;; esac
+
+        case "$key" in
+          accept_ra|autoconf|forwarding) target="$base/all/$key" ;;
+          *) target="$base/$key/disable_ipv6" ;;
+        esac
+
+        [ -f "$target" ] && printf '%s\n' "$value" >"$target" 2>/dev/null || true
+      done < "$ipv6_backup_file"
+
+      rm -f "$ipv6_backup_file" 2>/dev/null || true
+      ;;
+  esac
+
+  return 0
+}
+
+apply_sysctl_network_tuning() {
   # TProxy/TUN (needed for TUN/TProxy)
   sysctl -q -w \
     net.ipv4.ip_forward=1 \
@@ -2783,17 +2839,12 @@ apply_sysctl_network_tuning() {
     net.ipv4.conf.lo.route_localnet=1 \
     net.ipv4.ip_nonlocal_bind=1
 
-  # IPv6 support
-  if [ -f /proc/net/if_inet6 ]; then
-    if [ "$NETWORK_IPV6" = "0" ]; then
-      sysctl -q -w net.ipv6.conf.all.disable_ipv6=1 net.ipv6.conf.default.disable_ipv6=1
-      for iface in /sys/class/net/lo /sys/class/net/t2s* /sys/class/net/ezcfg0; do
-        [ -e "$iface" ] && sysctl -q -w "net.ipv6.conf.${iface##*/}.disable_ipv6=0"
-      done
-    else
-      sysctl -q -w net.ipv6.conf.all.disable_ipv6=0 net.ipv6.conf.default.disable_ipv6=0 \
-        net.ipv6.conf.all.forwarding=1 net.ipv6.conf.default.forwarding=1
-    fi
+  if [ "${NETWORK_IPV6:-0}" != "1" ]; then
+    manage_ipv6 disable
+  else
+    local fwd6="/proc/sys/net/ipv6/conf/all/forwarding" fwd6_val=""
+    case "${FIREWALL_PROXY_IPV6:-0}" in 1) fwd6_val=1 ;; *) fwd6_val=0 ;; esac
+    [ -w "$fwd6" ] && printf '%s\n' "$fwd6_val" >"$fwd6" 2>/dev/null || true
   fi
 
   [ "$NETWORK_TUNING" = "1" ] || return 0
@@ -2898,9 +2949,9 @@ start() {
 
   create_skeen_group; [ $? -eq 2 ] && echo "$DELIMETER"
 
-  trace_cmd apply_sysctl_network_tuning
-
   trace_cmd prepare_firewall || { [ "$SKEEN_FIREWALL_MODE" != "none" ] && press_any_key_to_menu 1; }
+
+  trace_cmd apply_sysctl_network_tuning
 
   if [ "$CALLER" != "init" ] && [ "$SKEEN_FIREWALL_MODE" != "none" ]; then
     echo "$DELIMETER"
@@ -2961,6 +3012,7 @@ stop() {
     if ! trace_cmd check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
   fi
   if trace_cmd stop_singbox && trace_cmd clean_firewall; then
+    manage_ipv6 restore
     [ "$on_restart" = "1" ] && echo "$DELIMETER"
     return 0
   else
