@@ -1,5 +1,27 @@
 # Changelog
 
+## [5.25.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.24.1...SKeen-v5.25.0) (2026-12-21)
+
+
+### 🚀 Feat
+
+* **firewall:** gate IPv6 proxying behind firewall.proxy_ipv6 ([4b91335](https://github.com/jinndi/SKeen/commit/4b91335879d5e8e91015c97f0ad760fde2d2023f))
+
+
+### 🐛 Fix
+
+* **cleanup:** reset forwarding sysctls during firewall teardown ([1ec122f](https://github.com/jinndi/SKeen/commit/1ec122f4f966a279ca3aa76cb24d91b3bce84362))
+
+
+### 🛠 Refactor
+
+* **firewall:** persist runtime config to separate atomic file ([e2838c1](https://github.com/jinndi/SKeen/commit/e2838c13cb562e68d9c66fa4ec13653a1112e9d6))
+
+
+### 🧰 Chore
+
+* **docs:** document ipv6 stack disabling and proxy_ipv6 option ([6f0a716](https://github.com/jinndi/SKeen/commit/6f0a71669934846f1d9ae6e7d9e561aa14938408))
+
 ## [5.24.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.24.0...SKeen-v5.24.1) (2026-12-18)
 
 
