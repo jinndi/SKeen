@@ -14,7 +14,7 @@ local SKEEN_PID_FILE = "/tmp/run/skeen.pid"
 local SKEEN_RAM_SCRIPT = "/tmp/.skeen/skeen.sh"
 local SKEEN_OPT_SCRIPT = "/opt/bin/skeen"
 local SKEEN_VERSION_FILE = "/tmp/.skeen/version"
-local SKEEN_HOOK_FILE = "/opt/etc/ndm/netfilter.d/skeen_firewall.sh"
+local SKEEN_RUNTIME_CONFIG="/tmp/.skeen/runtime.conf"
 local REPO_BASE_URL = "https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/static/"
 local VERSION_URL = REPO_BASE_URL .. "api-version"
 local SCRIPT_URL = REPO_BASE_URL .. "skeen-api"
@@ -1240,24 +1240,44 @@ local function get_skeen_status()
       read_file(string.format("/proc/%d/stat", pid)) ~= nil
   end
 
-  local function get_skeen_hook_info()
-    local hook = read_file(SKEEN_HOOK_FILE)
-    if not hook then return "unknown", "unknown" end
+  local function parse_strict_env(content, allowed_keys)
+    local out = {}
+    if not content then return out end
 
-    local mode = "unknown"
-    local version = "unknown"
-    for line in hook:gmatch("[^\r\n]+") do
-      local parsed_version = line:match("^#%s*SKeen%s+v([%w%.%-]+)%s+firewall hook%s*$")
-      if parsed_version then
-        version = parsed_version
-      end
-
-      local value = line:match("^%s*export SKEEN_FIREWALL_MODE%s*=%s*(.-)%s*$")
-      if value then
-        value = value:gsub('^"(.*)"$', "%1"):gsub("^'(.*)'$", "%1")
-        if value:match("^[%w_.%-]+$") then mode = value end
+    for line in content:gmatch("[^\r\n]+") do
+      local trimmed = line:match("^%s*(.-)%s*$")
+      if trimmed ~= "" and trimmed:sub(1, 1) ~= "#" then
+        local key, value = trimmed:match('^([A-Z0-9_]+)="([^"]*)"$')
+        if key and (not allowed_keys or allowed_keys[key]) then
+          if value:match("^[%w_.%-]+$") then
+            out[key] = value
+          end
+        end
       end
     end
+
+    return out
+  end
+
+  local function get_skeen_hook_info()
+    local mode = "unknown"
+    local version = "unknown"
+
+    local runtime_cfg = SKEEN_RUNTIME_CONFIG and read_file(SKEEN_RUNTIME_CONFIG) or nil
+
+    if runtime_cfg then
+      local parsed = parse_strict_env(runtime_cfg, {
+        SKEEN_FIREWALL_MODE = true,
+        SKEEN_SCRIPT_VERSION = true,
+      })
+      if parsed.SKEEN_FIREWALL_MODE then
+        mode = parsed.SKEEN_FIREWALL_MODE
+      end
+      if parsed.SKEEN_SCRIPT_VERSION then
+        version = parsed.SKEEN_SCRIPT_VERSION:gsub("^v", "")
+      end
+    end
+
     return mode, version
   end
 
