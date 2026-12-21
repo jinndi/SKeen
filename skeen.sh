@@ -63,6 +63,7 @@ readonly FORK_LX_REPO="Leadaxe/sing-box-lx"
 readonly FORK_PDK_REPO="podkop-net/podkop-engine"
 readonly FORK_TCH_REPO="Dushnilin/tachyon-core"
 
+readonly FIREWALL_RUNTIME_CONFIG="${RUN_DIR}/runtime.conf"
 readonly FIREWALL_HOOK_FILE="${NETFILTER_DIR}/${SKEEN_PROC}_firewall.sh"
 readonly WAIT_ROUTE_FILE="/tmp/${SKEEN_PROC}_wait_route"
 readonly NET_EXCLUDE_SET="skeen_exclude_net"
@@ -205,6 +206,11 @@ if is_tty; then
   trap cleanup EXIT; trap 'exit 143' TERM
   trap 'printf "\n"; exit 130' INT
 fi
+
+import_runtime_config() {
+  # shellcheck disable=SC1090
+  [ -f "$FIREWALL_RUNTIME_CONFIG" ] && . "$FIREWALL_RUNTIME_CONFIG"
+}
 
 create_run_dir() { if [ ! -d "$RUN_DIR" ]; then mkdir -p "$RUN_DIR" && chmod 700 "$RUN_DIR"; fi }
 
@@ -2141,6 +2147,31 @@ refresh_skeen_run_script() {
   return 1
 }
 
+log_err_save_runtime_conf() { echoerr "--FAILED_TO_SAVE_RUNTIME_CONFIG_TO_FIREWALL_RUNTIME_CONFIG--"; }
+
+log_err_save_hook_file() { echoerr "--FAILED_TO_SAVE_NETFILTER_HOOK_TO_FIREWALL_HOOK_FILE--"; }
+
+emit_kv() { printf '%s="%s"\n' "$1" "$2"; }
+
+emit_vars() { local name; for name in "$@"; do eval "emit_kv \"\$name\" \"\${$name-}\""; done; }
+
+write_atomic_config() {
+  local target="$1" render_fn="$2" tmp_conf
+  tmp_conf="${target}.tmp.$$"
+  if "$render_fn" > "$tmp_conf" && mv -f "$tmp_conf" "$target"; then return 0; fi
+  rm -f "$tmp_conf"; log_err_save_runtime_conf; return 1
+}
+
+write_firewall_runtime_config_header() {
+  echo "# Runtime config (generated at $(date))"
+  emit_kv SKEEN_SCRIPT_VERSION "$SKEEN_VERSION"
+}
+
+write_firewall_dns_exports() {
+  emit_vars SKEEN_REDIRECT_DNS_ENABLED SKEEN_REDIRECT_DNS_PORT \
+    SKEEN_REDIRECT_DNS_USE_POLICY SKEEN_FAKEIP_RANGE4 SKEEN_FAKEIP_RANGE6
+}
+
 write_firewall_hook_header() {
   local tp="" x
   for x in ${1:-}; do tp="${tp:+$tp|}$x"; done
@@ -2151,14 +2182,6 @@ write_firewall_hook_header() {
     # shellcheck disable=SC2016
     printf 'case "$table" in %s) ;; *) exit 0 ;; esac\n' "$2"
   else printf 'exit 0\n'; fi
-}
-
-write_firewall_dns_exports() {
-  echo "export SKEEN_REDIRECT_DNS_ENABLED=\"$SKEEN_REDIRECT_DNS_ENABLED\""
-  echo "export SKEEN_REDIRECT_DNS_PORT=\"$SKEEN_REDIRECT_DNS_PORT\""
-  echo "export SKEEN_REDIRECT_DNS_USE_POLICY=\"$SKEEN_REDIRECT_DNS_USE_POLICY\""
-  echo "export SKEEN_FAKEIP_RANGE4=\"$SKEEN_FAKEIP_RANGE4\""
-  echo "export SKEEN_FAKEIP_RANGE6=\"$SKEEN_FAKEIP_RANGE6\""
 }
 
 write_firewall_skeen_run_script() {
@@ -2187,7 +2210,7 @@ ipset_cleanup() {
 }
 
 prepare_firewall() {
-  local complete_msg redirect_data tproxy_data has_opkgtun route_all exclude_ports
+  local complete_msg has_opkgtun route_all exclude_ports
 
   echomsg "--PREPARING_A_FIREWALL--"
 
@@ -2325,28 +2348,40 @@ EOF
   }
   trace_cmd detect_dns_mode
 
+  SKEEN_IPTABLES_LIST="$(trace_cmd get_iptables_list)"
+
+  if [ -z "$SKEEN_IPTABLES_LIST" ]; then
+    local msg_err="--NO_SUPPORTED_IPTABLES_FOUND--"
+    echoerr "$msg_err"; logger_error "$msg_err"; return 1
+  fi
+
+  # shellcheck disable=SC2329
+  render_firewall_runtime_config_0() {
+    write_firewall_runtime_config_header
+    emit_vars SKEEN_FIREWALL_MODE SKEEN_IPTABLES_LIST
+    [ "$SKEEN_FIREWALL_MODE" = "tun" ] && emit_kv SKEEN_TUN_ENABLED "$SKEEN_TUN_ENABLED"
+    if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+      loading_modules xt_comment.ko || return 1
+      [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && SKEEN_MARK_POLICY="$(get_mark_policy)"
+      emit_kv SKEEN_MARK_POLICY "${SKEEN_MARK_POLICY:-}"
+      write_firewall_dns_exports
+    fi
+  }
+
   # shellcheck disable=SC2329
   write_firewall_hook_0() {
+    create_run_dir || return 1
+    write_atomic_config "$FIREWALL_RUNTIME_CONFIG" render_firewall_runtime_config_0
     {
       local tables="filter"
-      SKEEN_IPTABLES_LIST="$(get_iptables_list)"
       if [ "$SKEEN_FIREWALL_MODE" = "dns" ]; then
         tables="nat"
       elif [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
         tables="filter|nat"
       fi
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$tables"
-      echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
-      [ "$SKEEN_FIREWALL_MODE" = "tun" ] && echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
-      echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
-      if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
-        loading_modules xt_comment.ko || return 1
-        [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && SKEEN_MARK_POLICY="$(get_mark_policy)"
-        echo "export SKEEN_MARK_POLICY=\"${SKEEN_MARK_POLICY:-}\""
-        write_firewall_dns_exports
-      fi
       write_firewall_skeen_run_script
-    } >"$FIREWALL_HOOK_FILE"
+    } >"$FIREWALL_HOOK_FILE" || { log_err_save_hook_file; return 1; }
     chmod +x "$FIREWALL_HOOK_FILE"
   }
 
@@ -2383,13 +2418,6 @@ EOF
 
   SKEEN_PROXY_ROUTER="0"
   [ "$FIREWALL_PROXY_ROUTER" = "1" ] && SKEEN_PROXY_ROUTER="1"
-
-  SKEEN_IPTABLES_LIST="$(trace_cmd get_iptables_list)"
-
-  if [ -z "$SKEEN_IPTABLES_LIST" ]; then
-    local msg_err="--NO_SUPPORTED_IPTABLES_FOUND--"
-    echoerr "$msg_err"; logger_error "$msg_err"; return 1
-  fi
 
   # shellcheck disable=SC2329
   prepare_port_set() {
@@ -2538,7 +2566,20 @@ EOF
   [ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ] && trace_cmd prepare_fakeip_ipset
 
   # shellcheck disable=SC2329
+  render_firewall_runtime_config() {
+    write_firewall_runtime_config_header
+    emit_vars SKEEN_FIREWALL_MODE SKEEN_FIREWALL_NETWORK SKEEN_REDIRECT_PORT \
+      SKEEN_TPROXY_PORT SKEEN_TPROXY_NETWORK SKEEN_MARK_POLICY SKEEN_IPTABLES_LIST \
+      SKEEN_EXCLUDE_PORT SKEEN_INTERCEPT_FAKEIP SKEEN_INTERCEPT_DNS_ENABLED \
+      SKEEN_TUN_ENABLED SKEEN_PROXY_ROUTER
+    emit_kv SKEEN_POLICY_SEGMENT "$POLICY_SEGMENT"
+    write_firewall_dns_exports
+  }
+
+  # shellcheck disable=SC2329
   write_firewall_hook() {
+    create_run_dir || return 1
+    write_atomic_config "$FIREWALL_RUNTIME_CONFIG" render_firewall_runtime_config
     {
       local postfix_tables=""
       [ "$SKEEN_TUN_ENABLED" = "1" ] && postfix_tables="|filter"
@@ -2552,22 +2593,8 @@ EOF
         *) skip_hook=1 ;;
       esac
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables" "$skip_hook"
-      echo "export SKEEN_REDIRECT_PORT=\"$SKEEN_REDIRECT_PORT\""
-      echo "export SKEEN_TPROXY_PORT=\"$SKEEN_TPROXY_PORT\""
-      echo "export SKEEN_TPROXY_NETWORK=\"$SKEEN_TPROXY_NETWORK\""
-      echo "export SKEEN_FIREWALL_MODE=\"$SKEEN_FIREWALL_MODE\""
-      echo "export SKEEN_FIREWALL_NETWORK=\"$SKEEN_FIREWALL_NETWORK\""
-      echo "export SKEEN_POLICY_SEGMENT=\"$POLICY_SEGMENT\""
-      echo "export SKEEN_MARK_POLICY=\"$SKEEN_MARK_POLICY\""
-      echo "export SKEEN_IPTABLES_LIST=\"$SKEEN_IPTABLES_LIST\""
-      echo "export SKEEN_EXCLUDE_PORT=\"$SKEEN_EXCLUDE_PORT\""
-      echo "export SKEEN_INTERCEPT_FAKEIP=\"$SKEEN_INTERCEPT_FAKEIP\""
-      echo "export SKEEN_INTERCEPT_DNS_ENABLED=\"$SKEEN_INTERCEPT_DNS_ENABLED\""
-      write_firewall_dns_exports
-      echo "export SKEEN_TUN_ENABLED=\"$SKEEN_TUN_ENABLED\""
-      echo "export SKEEN_PROXY_ROUTER=\"$SKEEN_PROXY_ROUTER\""
       write_firewall_skeen_run_script
-    } >"$FIREWALL_HOOK_FILE"
+    } >"$FIREWALL_HOOK_FILE" || { log_err_save_hook_file; return 1; }
     chmod +x "$FIREWALL_HOOK_FILE"
   }
   trace_cmd write_firewall_hook
@@ -2585,6 +2612,8 @@ check_hook_table() {
 apply_firewall() {
   local hook_table="${1:-}" w
   local iptables eth_subnets set_name tables dns_rule_added apply_failed=0
+
+  if [ "$CALLER" = "netfilter" ]; then import_runtime_config || return 1; fi
 
   for w in $SKEEN_IPTABLES_LIST; do
     case "$w" in iptables|ip6tables) : ;;
@@ -2770,8 +2799,8 @@ clean_firewall() {
     ipset_cleanup "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
   fi
 
-  # 7. cleanup hook
-  rm -f "$FIREWALL_HOOK_FILE" 2>/dev/null
+  # 7. cleanup hook & runtime
+  rm -f "$FIREWALL_HOOK_FILE" "$FIREWALL_RUNTIME_CONFIG" 2>/dev/null
 
   echook "--FIREWALL_CLEANUP_COMPLETED--"
 }
@@ -3826,17 +3855,6 @@ check_updates() {
   fi
 }
 
-import_firewall_vars() {
-  if [ -f "$FIREWALL_HOOK_FILE" ]; then
-    set -a
-    eval "$(
-      grep -E '^export [A-Za-z_][A-Za-z0-9_]*=' "$FIREWALL_HOOK_FILE" |
-        sed 's/^export //'
-    )"
-    set +a
-  fi
-}
-
 fw_test() {
   local content
   # $1 — table
@@ -3935,13 +3953,13 @@ test_firewall() {
     echoerr "--TESTING_ARE_AVAILABLE_ONLY_WHEN_SKEEN_NA--"
     press_any_key_to_menu 1
   else
-    if [ ! -f "$FIREWALL_HOOK_FILE" ]; then
-      echoerr "--THE_FILE_AT_PATH_FIREWALL_HOOK_FILE_IS_M--"
-      echomsg "--PLEASE_REBOOT_SINGBOX_NAME--"
+    if [ ! -f "$FIREWALL_RUNTIME_CONFIG" ]; then
+      echoerr "--THE_FILE_AT_PATH_FIREWALL_RUNTIME_CONFIG_IS_M--"
+      echomsg "--PLEASE_REBOOT_SKEEN_NAME--"
       press_any_key_to_menu 1
     fi
 
-    import_firewall_vars
+    import_runtime_config
   fi
 
   if [ "$SKEEN_FIREWALL_MODE" = "hybrid" ]; then
@@ -4759,7 +4777,7 @@ show_menu() {
 
   check_tty
   check_skeen_config && printf "\033[1A\033[2K\033[1A\033[2K"
-  import_firewall_vars
+  import_runtime_config
   get_singbox_config
 
   if get_auto_start_config && [ "$AUTO_START_ENABLED" = "1" ]; then

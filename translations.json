@@ -511,6 +511,14 @@
     "en": "Failed to save new config, rollback executed!",
     "ru": "Не удалось сохранить файл конфигурации, выполнен откат!"
   },
+  "FAILED_TO_SAVE_RUNTIME_CONFIG_TO_FIREWALL_RUNTIME_CONFIG": {
+    "en": "Failed to save runtime config: {FIREWALL_RUNTIME_CONFIG}",
+    "ru": "Ошибка сохранения runtime-конфига в {FIREWALL_RUNTIME_CONFIG}"
+  },
+  "FAILED_TO_SAVE_NETFILTER_HOOK_TO_FIREWALL_HOOK_FILE": {
+    "en": "Failed to save netfilter hook: {FIREWALL_HOOK_FILE}",
+    "ru": "Ошибка сохранения хука netfilter в {FIREWALL_HOOK_FILE}"
+  },
   "FAILED_TO_SEND_STOP_SIGNAL_TO_SINGBOX_NA": {
     "en": "Could not signal {SINGBOX_NAME} to stop: process missing or already exited",
     "ru": "Сигнал остановки {SINGBOX_NAME} не отправлен: процесс не найден или завершён"
@@ -799,9 +807,9 @@
     "en": "Please install router component: «Kernel modules for Netfilter»",
     "ru": "Установите компонент роутера: «Модули ядра подсистемы Netfilter»"
   },
-  "PLEASE_REBOOT_SINGBOX_NAME": {
-    "en": "Please reboot {SINGBOX_NAME}",
-    "ru": "Пожалуйста, перезагрузите {SINGBOX_NAME}"
+  "PLEASE_REBOOT_SKEEN_NAME": {
+    "en": "Please reboot {SKEEN_NAME}",
+    "ru": "Пожалуйста, перезагрузите {SKEEN_NAME}"
   },
   "PLEASE_SPECIFY_THE_NAME_OF_THE_OPKGTUN_I": {
     "en": "Please specify the name of the OpkgTun interface to delete",
@@ -1083,9 +1091,9 @@
     "en": "Test {ref} {1} {2}",
     "ru": "Тест {ref} {1} {2}"
   },
-  "THE_FILE_AT_PATH_FIREWALL_HOOK_FILE_IS_M": {
-    "en": "The file at path {FIREWALL_HOOK_FILE} is missing!",
-    "ru": "Файл по пути {FIREWALL_HOOK_FILE} отсутствует!"
+  "THE_FILE_AT_PATH_FIREWALL_RUNTIME_CONFIG_IS_M": {
+    "en": "The file {FIREWALL_RUNTIME_CONFIG} is missing!",
+    "ru": "Файл {FIREWALL_RUNTIME_CONFIG} отсутствует!"
   },
   "THE_LATEST_NAME_VERSION_LATEST_VERSION_I": {
     "en": "The latest {name} version {latest_version} is already installed",
