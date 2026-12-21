@@ -106,6 +106,7 @@
     // "transport": {
     //   "type": "ws",
     //   "path": "/secret-path"
+    //   "headers": { "Host": "<ваш_домен.com>" }
     // },
     "multiplex": {
       "enabled": true,
@@ -138,7 +139,8 @@
     "packet_encoding": "xudp", // Оптимизация UDP-трафика (метод упаковки)
     "transport": {
       "type": "ws",
-      "path": "/secret-path" // Ваш секретный путь (совпадает с конфигурацией сервера)
+      "path": "/secret-path", // Ваш секретный путь (совпадает с конфигурацией сервера)
+      "headers": { "Host": "<ваш_домен.com>" }
     },
     "multiplex": {
       "enabled": true,
@@ -261,7 +263,8 @@
     },
     "transport": {
       "type": "ws",
-      "path": "/secret-path" // Ваш секретный путь (совпадает с конфигурацией сервера)
+      "path": "/secret-path", // Ваш секретный путь (совпадает с конфигурацией сервера)
+      "headers": { "Host": "<ваш_домен.com>" }
     },
     "multiplex": {
       "enabled": true,
