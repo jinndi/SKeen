@@ -2,6 +2,12 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.12.3](https://github.com/jinndi/SKeen/compare/c0bb24089384be3b71239cab8b1aeb2d9aea6547...a67d6bcf1f525aa6b4900088facf8502c206a805) (2026-12-21)
+
+* **api:** bump package version to 1.12.3 ([a67d6bc](https://github.com/jinndi/SKeen/commit/a67d6bcf1f525aa6b4900088facf8502c206a805))
+* **dashboard:** add IPv6 proxying toggle to firewall settings ([f46d66c](https://github.com/jinndi/SKeen/commit/f46d66cd391f727bc27f40110f84ec36cd837223))
+* **api:** read firewall hook info from runtime config ([074f4b4](https://github.com/jinndi/SKeen/commit/074f4b447f121355c0de558c5a2325d484a4c727))
+
 ## [1.12.2](https://github.com/jinndi/SKeen/compare/dc07ca6df13a5f65b7113266c43be1f993bc2e4f...c0bb24089384be3b71239cab8b1aeb2d9aea6547) (2026-12-17)
 
 * **api:** Bump API version to v1.12.2 ([c0bb240](https://github.com/jinndi/SKeen/commit/c0bb24089384be3b71239cab8b1aeb2d9aea6547))
