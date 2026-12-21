@@ -4498,7 +4498,8 @@ const translations = {
   secRedirectDns: { ru: "Редирект DNS", en: "DNS redirect" },
   secDnsPort: { ru: "Порт редиректа DNS", en: "DNS redirect port" },
   secUsePolicyDns: { ru: "Использовать политику DNS", en: "Use DNS policy" },
-  secProxyRouter: { ru: "Проксирование роутера", en: "Proxy router" },
+  secProxyRouter: { ru: "Проксирование роутера", en: "Router Proxying" },
+  secProxyIPv6: { ru: "Проксирование IPv6", en: "IPv6 Proxying" },
   secTraceTimings: { ru: "Трассировка", en: "Tracing" },
   secUpdates: { ru: "Обновления", en: "Updates" },
   secUpdateSingbox: { ru: "Обновления Sing-box", en: "Sing-box updates" },
@@ -4618,6 +4619,7 @@ const SKEEN_DEFAULT_SCHEMA = {
     },
     redirect_dns: { enabled: 0, to_port: "", use_policy: 1 },
     proxy_router: 1,
+    proxy_ipv6: 0,
     trace: 0
   },
   update: {
@@ -4640,8 +4642,8 @@ const helpTexts = {
     en: "Name of the segment interface (Bridge) whose policy will be used; starts with 'br', followed by a digit from 0 and above."
   },
   "network.ipv6": {
-    ru: "Включить поддержку IPv6. Рекомендуется отключать.",
-    en: "Enable IPv6 support. Recommended to disable."
+    ru: "Включить поддержку IPv6. Если выключено, принудительно отключает весь стек IPv6 (disable_ipv6=1 на всех интерфейсах с резервным копированием/восстановлением при остановке)",
+    en: "Enable IPv6 support. If disabled, forcefully disables the entire IPv6 stack (disable_ipv6=1 on all interfaces, with backup and restore on stop)"
   },
   "network.tuning": {
     ru: "Включить оптимизацию сети через sysctl. Если выключено, настройки sysctl сбросятся после перезагрузки.",
@@ -4770,6 +4772,10 @@ const helpTexts = {
   "firewall.proxy_router": {
     ru: "Проксировать все сервисы роутера. Доступно в режимах redirect, tproxy и hybrid; исключения подсетей и порты учитываются.",
     en: "Proxy all router services. Available in redirect, tproxy and hybrid modes; subnet and port exclusions are taken into account."
+  },
+  "firewall.proxy_ipv6": {
+    ru: "Управление проксированием IPv6 (при отключении стек IPv6 остается активным, но цепочки правил для IPv6 не будут созданы).",
+    en: "Control IPv6 proxying (when disabled, the IPv6 stack remains active, but IPv6 rule chains will not be created)."
   },
   "firewall.trace": {
     ru: "Включает подробный вывод выполняемых команд и таймингов шагов для диагностики и поиска узких мест. В обычном режиме рекомендуется оставлять выключенной.",
@@ -7239,6 +7245,7 @@ function renderFirewallAccordion(data) {
       renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
     ].join('')),
     renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router)),
+    renderSection(t('secProxyIPv6'), renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)),
     renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
   ].join('');
   return renderAccordion(3, t('secFirewall'), renderIcon('shield').outerHTML, sections);
@@ -7439,6 +7446,7 @@ function collectFormData() {
     result.firewall.redirect_dns.to_port = ($('f_firewall_redirect_dns_port')?.value || '').trim();
     result.firewall.redirect_dns.use_policy = $('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
     result.firewall.proxy_router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
+    result.firewall.proxy_ipv6 = $('f_firewall_proxy_ipv6')?.checked ? 1 : 0;
     result.firewall.trace = $('f_firewall_trace')?.checked ? 1 : 0;
 
     result.update.singbox.enabled = $('f_update_singbox_enabled')?.checked ? 1 : 0;
