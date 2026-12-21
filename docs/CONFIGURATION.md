@@ -21,7 +21,8 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
                        // Alternatively, use the command: skeen iface
   },
   "network": {         //// Network configuration
-    "ipv6": 1,         // Enable IPv6 support (0 = disabled)
+    "ipv6": 1,         // If 0, forcefully disables the entire IPv6 stack (disable_ipv6=1
+                       // on all interfaces, with backup and restore on stop)
     "tuning": 0        // Enable sysctl network optimization (1 = on).
                        // At 0, the profile is not applied; reboot to clear its changes.
   },
@@ -112,6 +113,8 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
     "proxy_router": 1, // If set to 1, all router services will be proxied.
                        // Available in redirect, tproxy, and hybrid modes;
                        // subnet exclusions, as well as port bypass and interception rules, are respected.
+    "proxy_ipv6": 0,   // Control IPv6 proxying:
+                       // 0 = disable proxy (IPv6 stack remains active), 1 = enable proxy.
     "trace": 0,        // When set to 1, enables verbose output of executed commands
                        // and step timings for diagnostics and bottleneck analysis.
                        // Recommended to keep disabled during normal operation. (SKeen v5.23.0+)
