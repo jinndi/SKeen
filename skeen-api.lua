@@ -1044,7 +1044,7 @@ local function get_cpu_temp()
   return temp_c
 end
 
--- Resolve default network interface
+-- Resolve default IPv4 network interface directly from /proc/net/route
 local default_interface_cache = { value = nil, expire = 0 }
 
 local function get_default_interface(now)
@@ -1052,20 +1052,54 @@ local function get_default_interface(now)
     return default_interface_cache.value
   end
 
-  local iface
-  local handle = io.popen("ip route show default 2>/dev/null")
-  if handle then
-    local result = handle:read("*line")
-    handle:close()
-    if result then
-      iface = result:match("dev%s+(%S+)")
+  local best_iface
+  local best_metric
+
+  local f = io.open("/proc/net/route", "r")
+  if f then
+    local is_header = true
+    for line in f:lines() do
+      if is_header then
+        is_header = false
+      else
+        local cols = {}
+        for tok in line:gmatch("%S+") do
+          cols[#cols + 1] = tok
+        end
+
+        local dev = cols[1]
+        local dest = cols[2]
+        local flags_hex = cols[4]
+        local metric_dec = cols[7]
+        local mask = cols[8]
+
+        if dev and dest == "00000000" and mask == "00000000" then
+          local flags = tonumber(flags_hex or "", 16) or 0
+          local metric = tonumber(metric_dec or "", 10) or 999999
+
+          -- RTF_UP (0x0001): accepts active routes such as lte_br0 (0001) and gateways (0003).
+          if flags == 0 or (flags % 2) == 1 then
+            if not best_iface or metric < best_metric then
+              best_iface = dev
+              best_metric = metric
+            end
+          end
+        end
+      end
     end
+    f:close()
   end
 
-  iface = (iface and iface ~= "") and iface or "br0"
-  default_interface_cache.value = iface
-  default_interface_cache.expire = now and now + 5 or 0
-  return iface
+  if best_iface and best_iface ~= "" then
+    default_interface_cache.value = best_iface
+    default_interface_cache.expire = now and (now + 5) or 0
+    return best_iface
+  end
+
+  -- Do not cache fallback for 5s so LTE reconnects take effect immediately.
+  default_interface_cache.value = nil
+  default_interface_cache.expire = 0
+  return "br0"
 end
 
 -- Cache for network RX/TX speed calculation
