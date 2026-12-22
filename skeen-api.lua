@@ -2248,12 +2248,11 @@ local function handle_client(client)
   -- Read the request body (if present) with a preliminary hard size limit check
   local body = ""
   if content_length > 0 then
-    local received_body = receive_body(request, content_length)
-    if not received_body or #received_body < content_length then
+    body = receive_body(request, content_length) or ""
+    if #body < content_length then
       client:send("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
       return
     end
-    body = received_body
   end
 
   local response_body, status, content_type, extra_headers
@@ -2274,6 +2273,60 @@ local function handle_client(client)
   send_http_response(client, response_body, status, content_type, current_cors, nil, extra_headers)
 end
 
+local GC_SOFT_LIMIT = 1536 -- KB: soft threshold (subject to cooldown and growth)
+local GC_HARD_LIMIT = 4096 -- KB: emergency threshold (bypasses cooldown)
+local GC_MIN_DELTA  = 512  -- KB: minimum heap growth since the last full collection
+local GC_COOLDOWN   = 30   -- sec: minimum interval between full collections
+
+local gc_state = {
+  last_time  = 0,
+  last_after = 0,
+}
+
+-- Log a fixed error description without exposing raw exception text or request data.
+local function log_client_error()
+  local message = "Unexpected error in handle_client"
+  if arg[2] == "--daemon" then
+    log_api("daemon.err", message)
+  else
+    io.stderr:write("[ERROR] " .. message .. "\n")
+  end
+end
+
+-- Run a full GC cycle only on spikes, sustained growth, or cooldown expiry;
+-- otherwise advance the incremental collector.
+local function manage_gc()
+  local before = collectgarbage("count")
+  local now = get_sys_uptime()
+  if not now then
+    if before >= GC_HARD_LIMIT then
+      collectgarbage("collect")
+      gc_state.last_after = collectgarbage("count")
+    else
+      collectgarbage("step", 100)
+    end
+    return
+  end
+
+  local grown_enough = gc_state.last_after == 0 or before >= gc_state.last_after + GC_MIN_DELTA
+  local cooldown_ok = (now - gc_state.last_time) >= GC_COOLDOWN
+
+  if before >= GC_HARD_LIMIT or (before > GC_SOFT_LIMIT and grown_enough and cooldown_ok) then
+    collectgarbage("collect")
+    gc_state.last_time = now
+    gc_state.last_after = collectgarbage("count")
+
+    local msg = string.format("GC full: %.1f KB -> %.1f KB", before, gc_state.last_after)
+    if arg[2] == "--daemon" then
+      log_api("daemon.debug", msg)
+    else
+      io.stderr:write("[DEBUG] " .. msg .. "\n")
+    end
+  else
+    collectgarbage("step", 100)
+  end
+end
+
 -- Infinite main server loop to accept incoming connections
 while true do
   local client = server:accept()
@@ -2281,21 +2334,9 @@ while true do
     -- Protected client processing execution via pcall with guaranteed socket closure
     local ok = pcall(handle_client, client)
     client:close()
-    -- If memory usage exceeds the normal working range (> 1.5 MB),
-    -- force a full collect; otherwise, run a regular lightweight incremental step.
-    if collectgarbage("count") > 1536 then
-      collectgarbage("collect")
-    else
-      collectgarbage("step", 100)
-    end
     if not ok then
-      -- Exception text may contain request data; log only a fixed description.
-      local message = "Unexpected error in handle_client"
-      if arg[2] == "--daemon" then
-        log_api("daemon.err", message)
-      else
-        io.stderr:write("[ERROR] " .. message .. "\n")
-      end
+      log_client_error()
     end
+    manage_gc()
   end
 end
