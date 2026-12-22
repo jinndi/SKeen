@@ -463,7 +463,7 @@ Saves or updates configuration file content. While the shared lock is held by an
 
 - `name` (*string*): Target file identifier.
 
-- `content` (*object|string*): New content. JSON object for `json` files, string for `text` files.
+- `content` (*string|object*): New content. Can be passed either as a raw string or as a JSON object. If a string is provided, the server writes it directly without re-encoding; if a JSON object is provided, it is serialized and saved on the server. For text files (`.list`), pass a string.
 
 #### Request Example (updating text file `pure_cidr`):
 
