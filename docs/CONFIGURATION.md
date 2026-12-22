@@ -192,6 +192,6 @@ Addresses for such connections can be pre-analyzed in the web panel under the "C
 
 Is this solution right for you? Everyone decides for themselves based on current constraints and personal requirements for network performance and security.
 
-**`firewall.proxy_router`** - Note that enabling this feature will force the use of sing-box DNS (if it is configured and enabled). Additionally, if you have not added the IP addresses or subnets (`ipv4_cidr` / `ipv6_cidr`) of your built-in router VPN servers to `firewall.exclude`, traffic to them will also route through sing-box, creating unnecessary overhead.
+**`firewall.proxy_router`** - Note that enabling this feature will force the use of sing-box DNS (if it is configured and enabled). Additionally, if you have not added the IP addresses or subnets (`ipv4_cidr` / `ipv6_cidr`) of your built-in router VPN servers to `firewall.exclude`, traffic to them will also route through sing-box, creating unnecessary overhead. The same applies to DNS addresses configured in the router's Internet Filter: exclude their IPs. In general, to filter out unnecessary traffic, group it by source IP (src), check where the router services' requests go (dst), and exclude only the addresses that are reachable without proxying.
 
 The **`update.singbox.channel`** setting selects the release source for the bundled `sing-box`. Available values and their projects are listed in the [channels and installation options table](SING-BOX-CHANNELS.md). Pre-release versions are controlled separately by `update.singbox.beta`.
