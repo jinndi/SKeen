@@ -14,7 +14,7 @@ local SKEEN_PID_FILE = "/tmp/run/skeen.pid"
 local SKEEN_RAM_SCRIPT = "/tmp/.skeen/skeen.sh"
 local SKEEN_OPT_SCRIPT = "/opt/bin/skeen"
 local SKEEN_VERSION_FILE = "/tmp/.skeen/version"
-local SKEEN_RUNTIME_CONFIG="/tmp/.skeen/runtime.conf"
+local SKEEN_RUNTIME_CONFIG = "/tmp/.skeen/runtime.conf"
 local REPO_BASE_URL = "https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/static/"
 local VERSION_URL = REPO_BASE_URL .. "api-version"
 local SCRIPT_URL = REPO_BASE_URL .. "skeen-api"
@@ -669,6 +669,18 @@ local json = (function()
   return json
 end)()
 
+
+local function decode_json_table(raw)
+  if type(raw) ~= "string" or raw == "" then
+    return nil
+  end
+  local ok, decoded = pcall(json.decode, raw)
+  if ok and type(decoded) == "table" then
+    return decoded
+  end
+  return nil
+end
+
 -------------------------------------------------------------------------------
 -- 3. HELPER FUNCTIONS (FILES, STATUS, AND API CONFIGURATION)
 -------------------------------------------------------------------------------
@@ -704,10 +716,8 @@ local function update_status_path(component)
 end
 
 local function read_update_status(component)
-  local raw = read_file(update_status_path(component)) or ""
-  local ok, status = pcall(json.decode, raw)
-  if not ok or type(status) ~= "table" then return { phase = "idle" } end
-  -- Status fields can be added when building the response.
+  local status = decode_json_table(read_file(update_status_path(component)))
+  if not status then return { phase = "idle" } end
   status.__order = nil
   return status
 end
@@ -908,10 +918,10 @@ local function get_allowed_files_map(refresh)
   local result_str = handle and handle:read("*a") or ""
   if handle then handle:close() end
 
-  local ok, cfg_info = pcall(json.decode, result_str)
-  local path = ok and type(cfg_info) == "table" and cfg_info.path or default_path
+  local cfg_info = decode_json_table(result_str)
+  local path = cfg_info and cfg_info.path or default_path
   if type(path) ~= "string" or path:find("[%c]") then path = default_path end
-  local is_dir = ok and type(cfg_info) == "table" and cfg_info.is_dir == true
+  local is_dir = cfg_info and cfg_info.is_dir == true
 
   if is_dir then
     local files = {}
@@ -1103,12 +1113,12 @@ local function get_connections_count()
   local f = io.open("/proc/net/nf_conntrack", "r")
   if not f then return 0 end
 
-  local count = 0
+  local total = 0
   for _ in f:lines() do
-    count = count + 1
+    total = total + 1
   end
   f:close()
-  return count
+  return total
 end
 
 -- Get monotonic time in seconds since boot, independent of wall-clock changes.
@@ -1120,7 +1130,6 @@ local function get_sys_uptime()
 
   return line and tonumber(line:match("^(%S+)")) or nil
 end
-
 
 -- Get the number of CPU cores from /proc/cpuinfo
 local function get_cpu_cores()
@@ -1248,7 +1257,7 @@ local function get_skeen_status()
       local trimmed = line:match("^%s*(.-)%s*$")
       if trimmed ~= "" and trimmed:sub(1, 1) ~= "#" then
         local key, value = trimmed:match('^([A-Z0-9_]+)="([^"]*)"$')
-        if key and (not allowed_keys or allowed_keys[key]) then
+        if key and value and (not allowed_keys or allowed_keys[key]) then
           if value:match("^[%w_.%-]+$") then
             out[key] = value
           end
@@ -1320,8 +1329,8 @@ local function get_skeen_status()
       handle:close()
     end
 
-    local success, data = pcall(json.decode, out)
-    if success and type(data) == "table" then
+    local data = decode_json_table(out)
+    if data then
       data.__order = nil
       return data
     end
@@ -1409,8 +1418,8 @@ local function load_api_config()
     handle:close()
   end
 
-  local success, data = pcall(json.decode, out)
-  if success and type(data) == "table" then
+  local data = decode_json_table(out)
+  if data then
     return data
   end
 
@@ -1624,8 +1633,8 @@ local function handle_update_request(method, body, headers)
   if content_type ~= "application/json" or #body > 512 then
     return json_response({ error = "invalid_request" }, "400 Bad Request")
   end
-  local ok, request = pcall(json.decode, body)
-  if not ok or type(request) ~= "table" or
+  local request = decode_json_table(body)
+  if not request or
       (request.component ~= "skeen" and request.component ~= "singbox" and request.component ~= "api") or
       (request.operation ~= "check" and request.operation ~= "apply") then
     return json_response({ error = "invalid_request" }, "400 Bad Request")
@@ -1642,7 +1651,7 @@ local function handle_update_request(method, body, headers)
   if request.component == "api" then
     result = capture_line(api_update_command(request.operation, tag))
   else
-    local args = table.concat({request.operation, request.component, shell_quote(tag)}, " ")
+    local args = table.concat({ request.operation, request.component, shell_quote(tag) }, " ")
     local script = shell_quote(SKEEN_OPT_SCRIPT)
     result = capture_line(script .. " dashboard_update " .. args .. " 2>/dev/null")
   end
@@ -1686,8 +1695,8 @@ local function handle_backup_request(method, body, headers)
   if method == "GET" then
     local function read_backups()
       local raw = capture_line(script .. " backup list --json 2>/dev/null")
-      local ok, data = pcall(json.decode, raw)
-      if ok and type(data) == "table" and type(data.items) == "table" then
+      local data = decode_json_table(raw)
+      if data and type(data.items) == "table" then
         data.__order = nil
         return data
       end
@@ -1713,9 +1722,9 @@ local function handle_backup_request(method, body, headers)
   if content_type ~= "application/json" or #body > 1024 then
     return json_response({ error = "invalid_request" }, "400 Bad Request")
   end
-  local ok, request = pcall(json.decode, body)
-  local operation = ok and type(request) == "table" and request.operation
-  local id = operation and request.id
+  local request = decode_json_table(body)
+  local operation = request and request.operation or nil
+  local id = (operation and request) and tostring(request.id or "") or nil
   if (operation ~= "create" and operation ~= "restore" and operation ~= "delete") or
       (operation ~= "create" and not backup_id_valid(id)) then
     return json_response({ error = "invalid_request" }, "400 Bad Request")
@@ -1776,18 +1785,17 @@ local function handle_file_request(method, path, body)
   end
 
   local write_success = false
-  if target.type == "json" then
+  if type(req_json.content) == "string" then
+    write_success = write_raw_file(target.path, req_json.content)
+  elseif target.type == "json" then
     local ok_enc, encoded_json = pcall(json.encode, req_json.content, true)
     if ok_enc then
       write_success = write_raw_file(target.path, encoded_json)
     end
-  else
-    if type(req_json.content) == "string" then
-      write_success = write_raw_file(target.path, req_json.content)
-    end
   end
 
   if write_success then
+    req_json = nil
     return json_response({ success = true, message = "File updated" })
   end
   return json_response({ error = "Failed to write file" }, "500 Internal Server Error")
@@ -1795,13 +1803,13 @@ end
 
 -- Handle command execution API requests
 local function handle_exec_request(body)
-  local success, req_json = pcall(json.decode, body)
+  local req_json = decode_json_table(body)
   local param = ""
-  if success and type(req_json) == "table" and req_json.param then
+  if req_json and req_json.param ~= nil then
     param = tostring(req_json.param)
   end
 
-  if not success or type(req_json) ~= "table" or not is_allowed_param(param) then
+  if not req_json or not is_allowed_param(param) then
     return json_response({ error = "Invalid or unauthorized parameter" }, "400 Bad Request")
   end
 
@@ -1893,8 +1901,8 @@ local function route_request(method, path, body, request_headers)
     local handle = io.popen(cmd)
     local out = handle and handle:read("*a") or "[]"
     if handle then handle:close() end
-    local success, data = pcall(json.decode, out)
-    if success and type(data) == "table" then
+    local data = decode_json_table(out)
+    if data then
       return json_response({ success = true, data = data })
     end
     return json_response({ success = false, data = {} })
@@ -2136,7 +2144,7 @@ local function handle_client(client)
     end
 
     local key, value = line:match("^([^:]+):%s*(.*)$")
-    if not key or key:find("[%c]") or value:find("[%c]") then
+    if not key or not value or key:find("[%c]") or value:find("[%c]") then
       client:send("HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n")
       return
     end
@@ -2206,12 +2214,12 @@ local function handle_client(client)
     if is_authorized then
       limiter = method == "GET" and POLL_PATHS[path] and rate_limit_poll or rate_limit_auth
     end
-    local now = get_sys_uptime()
-    if not now then
+    local tick = get_sys_uptime()
+    if not tick then
       local body, status, content_type = json_response({ error = "Rate limiter unavailable" }, "503 Service Unavailable")
       return send_http_response(client, body, status, content_type, current_cors)
     end
-    local allowed, retry_after = consume_rate_limit(limiter, now)
+    local allowed, retry_after = consume_rate_limit(limiter, tick)
     if not allowed then
       local response_body, status, content_type =
           json_response({ error = "Too many requests" }, "429 Too Many Requests")
@@ -2273,6 +2281,13 @@ while true do
     -- Protected client processing execution via pcall with guaranteed socket closure
     local ok = pcall(handle_client, client)
     client:close()
+    -- If memory usage exceeds the normal working range (> 1.5 MB),
+    -- force a full collect; otherwise, run a regular lightweight incremental step.
+    if collectgarbage("count") > 1536 then
+      collectgarbage("collect")
+    else
+      collectgarbage("step", 100)
+    end
     if not ok then
       -- Exception text may contain request data; log only a fixed description.
       local message = "Unexpected error in handle_client"

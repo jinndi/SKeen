@@ -8255,16 +8255,22 @@ async function saveConfigFile() {
   }
 
   let contentToSend;
+  let parsedContentForBaseline = null;
   if (fileKey === 'skeen' && editorState.editorMode === 'form') {
     try {
-      contentToSend = collectFormData();
+      const formData = collectFormData();
+      contentToSend = JSON.stringify(formData, null, 2);
+      parsedContentForBaseline = formData;
     } catch (error) {
       showJsonError(error.message);
       return;
     }
   } else {
     try {
-      contentToSend = isTextFile ? editorText : JSON.parse(editorText);
+      if (!isTextFile) {
+        parsedContentForBaseline = JSON.parse(editorText);
+      }
+      contentToSend = editorText;
     } catch (e) {
       showJsonError(e.message, 'jsonErrorPrefix');
       return;
@@ -8283,12 +8289,12 @@ async function saveConfigFile() {
     if (!res.ok) throw await apiError(res);
 
     if (fileKey === 'skeen' && editorState.editorMode === 'form') {
-      editor.value = JSON.stringify(contentToSend, null, 2);
+      editor.value = contentToSend;
     }
     editorState.originalFileContent = editorFolds.size > 0 ? editorText : editor.value;
 
-    if (fileKey === 'skeen') {
-      editorState.baselineParsedJson = deepMerge(JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA)), contentToSend);
+    if (fileKey === 'skeen' && parsedContentForBaseline) {
+      editorState.baselineParsedJson = deepMerge(JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA)), parsedContentForBaseline);
     }
 
     showStatus('jsonStatus', t('statusSaved'));
