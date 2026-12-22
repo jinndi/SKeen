@@ -2639,7 +2639,7 @@ apply_firewall() {
       --dport $DNS_PORT -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
       -m comment --comment skeen_dns"
 
-    for ipt in $SKEEN_IPTABLES_LIST; do
+    for iptables in $SKEEN_IPTABLES_LIST; do
       dns_rule_added=0
       for proto in tcp udp; do
         # shellcheck disable=SC2086
