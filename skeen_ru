@@ -16,7 +16,7 @@ readonly de="$ap/lib/modules"
 readonly ec="--resolve release-assets.githubusercontent.com:443:185.199.108.133"
 readonly dl="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 readonly aa="SKeen"
-readonly bx="5.25.0"
+readonly bx="5.25.1"
 readonly ar="skeen"
 readonly ad="$ap/bin/$ar"
 readonly af="$bd/$ar.sh"
@@ -2291,7 +2291,7 @@ local mark_option=""
 local args="-i br+ $mark_option -m pkttype --pkt-type unicast \
       --dport $dr -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
       -m comment --comment skeen_dns"
-for ipt in $SKEEN_IPTABLES_LIST;do
+for iptables in $SKEEN_IPTABLES_LIST;do
 dj=0
 for proto in tcp udp;do
 if ! $iptables -w -t nat -C "$dv" -p "$proto" $args >/dev/null 2>&1;then
