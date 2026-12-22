@@ -170,3 +170,4 @@ curl -Ls https://raw.githubusercontent.com/jinndi/SKeen/static/install.sh | sh
 - [Разбор современного sing-box 1.14](https://www.qichiyu.com/1111.html) - китайский язык.
 - [Полный разбор Sub-Store](https://www.qichiyu.com/1119.html) - китайский язык.
 - [edgetunnel.ru](https://github.com/jinndi/edgetunnel.ru) - VLESS/Trojan/SS без VPS в т.ч. и без домена.
+- Claude Code и Codex: [регистрация по моей ссылке](https://teamorouter.com/?i=8c6d270ecd) в поддержку проекта.

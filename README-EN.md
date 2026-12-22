@@ -171,3 +171,4 @@ For the full list of commands, see [docs/COMMANDS.md](./docs/COMMANDS.md).
 - [Review of modern sing-box 1.14](https://www.qichiyu.com/1111.html) - in Chinese.
 - [Full Sub-Store review](https://www.qichiyu.com/1119.html) - in Chinese.
 - [edgetunnel.ru](https://github.com/jinndi/edgetunnel.ru) - serverless VLESS/Trojan/SS with no VPS or custom domain required.
+- Claude Code and Codex: [Sign up using my referral link](https://teamorouter.com/?i=8c6d270ecd) to support the project.

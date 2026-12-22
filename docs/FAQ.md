@@ -294,3 +294,20 @@ Selecting a specific version number for installation or automatic updates is int
 
 If you need to pin or test a specific build, you can skip installing the bundled core and configure your own binary through `singbox.external` in [`skeen.json`](CONFIGURATION.md). In that case, you are responsible for installation, compatibility checks, and updates—including applying security fixes. Do not use this approach without understanding the implications, and check sing-box security guidance regularly.
 </details>
+
+<details>
+  <summary>21. AI Slop?</summary>
+<br>
+
+No. The main `skeen.sh` script was written entirely by me, with the exception of a couple of functions for handling backups and updates via the API. This is far from my first shell script. I've been interested in shell scripting for a long time and have been writing scripts for years. Linux is my primary and only operating system.
+
+The **SKeen API** (Lua script) was developed primarily with the help of GPT-6.2 Sol. Functions were implemented incrementally, one at a time, and tested along the way. I'm quite meticulous about this: if I don't understand how a piece of suggested code works or can't verify its correctness, I simply don't accept it. In other words, this isn't vibe coding.
+
+The frontend (Dashboard) was developed using a combination of manual work and AI assistance. I chose not to write it entirely by hand, even though I have sufficient experience with various technologies and tools, including Vue, Vite, TypeScript, Node.js, MongoDB (Mongoose), Nginx, and others. For my particular goal — building a small application embedded in Lua — a full-fledged frontend stack would have been overkill. Besides, the end result is still plain HTML, CSS, and JavaScript.
+
+On top of that, I continuously improve and optimize the code, conduct audits using various AI models, and handle numerous smaller technical tasks.
+
+**In short: no, this isn't AI slop.** Using AI doesn't automatically make code AI slop. The problem starts when someone vibe-codes thousands of lines of generated code and pushes them without understanding what's actually written or how it works. To me, that's an immediate red flag for a project. What's worse, the authors of such projects often don't even bother to disclose that a significant portion of their code was AI-generated, preferring to pass the AI's work off as their own. Unfortunately, there are far too many projects like this nowadays, and in my opinion, they don't deserve the amount of attention they receive.
+
+For me, AI is a development tool, not a substitute for understanding what's going on under the hood.
+</details>
