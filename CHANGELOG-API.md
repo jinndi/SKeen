@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.13.0](https://github.com/jinndi/SKeen/compare/a67d6bcf1f525aa6b4900088facf8502c206a805...164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef) (2026-12-22)
+
+* **api:** Bump API version to v1.13.0 ([164d2f1](https://github.com/jinndi/SKeen/commit/164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef))
+* **api:** api(network): improve default network interface resolution from /proc/net/route ([8c4c8fb](https://github.com/jinndi/SKeen/commit/8c4c8fb6bef7b959276d2ef4d78440e701fddd94))
+* **api:** api(gc): improve garbage collection management and error logging in client handling ([5cfe833](https://github.com/jinndi/SKeen/commit/5cfe833910a05724829fb0488f7a9e3bba3ef2e5))
+* **api, dashboard:** send raw editor text when saving config files ([8f3695e](https://github.com/jinndi/SKeen/commit/8f3695e7ead678df42b09f44e7dc8b2a9c568c96))
+
 ## [1.12.3](https://github.com/jinndi/SKeen/compare/c0bb24089384be3b71239cab8b1aeb2d9aea6547...a67d6bcf1f525aa6b4900088facf8502c206a805) (2026-12-21)
 
 * **api:** bump package version to 1.12.3 ([a67d6bc](https://github.com/jinndi/SKeen/commit/a67d6bcf1f525aa6b4900088facf8502c206a805))
