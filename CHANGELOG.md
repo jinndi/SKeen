@@ -1,5 +1,13 @@
 # Changelog
 
+## [5.25.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.25.0...SKeen-v5.25.1) (2026-12-22)
+
+
+### 🐛 Fix
+
+* **firewall:** use the selected iptables command for DNS redirect ([705b38d](https://github.com/jinndi/SKeen/commit/705b38d6a981d18f213ff4bfae626816b4f4812d))
+* **firewall:** use the selected iptables command for DNS redirect ([30a2120](https://github.com/jinndi/SKeen/commit/30a21201a7730f6b20f0bbb64c80ab71334c10f6))
+
 ## [5.25.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.24.1...SKeen-v5.25.0) (2026-12-21)
 
 
