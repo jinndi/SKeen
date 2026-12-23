@@ -3239,7 +3239,7 @@ print_aligned_table() {
 
 show_connstat() {
   local ct_count ct_max percent conntrack_report ct_summary mark_summary
-  local conntrack_stats tcp_summary
+  local conntrack_stats
 
   check_tty
 
@@ -4288,13 +4288,14 @@ start_dashboard_backup() (
 )
 
 backup_cli_locked() {
-  # archive_path is also referenced by the translated success message.
-  # shellcheck disable=SC2034
   local result archive_path
   if [ "$1" = create ]; then echomsg "--BACKUP_CREATING--"; fi
   if result="$(backup_operation "$1" "$2")"; then
     case "$result" in
-      created\ *) archive_path="${result#* }"; echook "--BACKUP_SUCCESSFULLY_CREATED_AT_ARCHIVE_P--" ;;
+      created\ *)
+        # archive_path is also referenced by the translated success message.
+        # shellcheck disable=SC2034
+        archive_path="${result#* }"; echook "--BACKUP_SUCCESSFULLY_CREATED_AT_ARCHIVE_P--" ;;
       restored) echook "--BACKUP_SUCCESSFULLY_RESTORED--" ;;
       deleted) echook "--BACKUP_DELETED--" ;;
     esac
