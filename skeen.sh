@@ -2428,19 +2428,18 @@ EOF
 
     setup_port_set() {
       local name_set="${1:-}" ports="${2:-}"
+      shift 2
 
-      ipset create "$name_set" bitmap:port range 0-65535 -exist
-      ipset flush "$name_set" 2>/dev/null || true
-
-      [ -n "$ports" ] || return 0
-      printf '%s\n' "$ports" | awk -v s="$name_set" '{for(i=1;i<=NF;i++) print "add "s" "$i}' | ipset restore
+      {
+        printf 'create %s bitmap:port range 0-65535\nflush %s\n' "$name_set" "$name_set"
+        [ -n "$ports" ] && printf '%s\n' "$ports" | awk -v s="$name_set" '{for(i=1;i<=NF;i++) print "add",s,$i}'
+        for p in "$@"; do printf 'del %s %s\n' "$name_set" "$p"; done
+      } | ipset restore -!
     }
 
     if [ -n "$exclude_ports" ]; then
       SKEEN_EXCLUDE_PORT="1"
-      setup_port_set "$PORT_EXCLUDE_SET" "$exclude_ports"
-      ipset del "$PORT_EXCLUDE_SET" 443 -! 2>/dev/null || true
-      ipset del "$PORT_EXCLUDE_SET" 80 -! 2>/dev/null || true
+      setup_port_set "$PORT_EXCLUDE_SET" "$exclude_ports" 80 443
     fi
   }
   trace_cmd prepare_port_set
@@ -2453,11 +2452,10 @@ EOF
       local ipver="${1:-}" family="${2:-}"
       local name_set="${NET_EXCLUDE_SET}${ipver}"
 
-      ipset create "$name_set" hash:net family "$family" -exist
-      ipset flush "$name_set" 2>/dev/null || true
-
-      get_exclude_addresses "$ipver" |
-        awk "{for(i=1;i<=NF;i++) print \"add $name_set \"\$i\" -exist\"}" | ipset restore
+      {
+        printf 'create %s hash:net family %s\nflush %s\n' "$name_set" "$family" "$name_set"
+        get_exclude_addresses "$ipver" | awk -v s="$name_set" '{for(i=1;i<=NF;i++) print "add",s,$i}'
+      } | ipset restore -!
     }
 
     for tool in $SKEEN_IPTABLES_LIST; do
@@ -2475,7 +2473,7 @@ EOF
   # shellcheck disable=SC2329
   prepare_fakeip_ipset() {
     setup_fakeip_ipset() {
-      local err_msg="" temp_file
+      local err_msg="" temp_file rc=0
 
       if [ ! -f "$FAKEIP_INTERCEPT_FILE" ]; then
         touch "$FAKEIP_INTERCEPT_FILE" || {
@@ -2490,19 +2488,19 @@ EOF
       }
 
       {
-        echo "create ${FAKEIP_INTERCEPT_SET}4 hash:net family inet maxelem 65536 -exist"
-        echo "add ${FAKEIP_INTERCEPT_SET}4 $SKEEN_FAKEIP_RANGE4 -exist"
+        printf 'create %s4 hash:net family inet maxelem 65536\n' "$FAKEIP_INTERCEPT_SET"
+        [ -n "${SKEEN_FAKEIP_RANGE4:-}" ] && printf 'add %s4 %s\n' "$FAKEIP_INTERCEPT_SET" "$SKEEN_FAKEIP_RANGE4"
         if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
-          echo "create ${FAKEIP_INTERCEPT_SET}6 hash:net family inet6 maxelem 65536 -exist"
-          echo "add ${FAKEIP_INTERCEPT_SET}6 $SKEEN_FAKEIP_RANGE6 -exist"
+          printf 'create %s6 hash:net family inet6 maxelem 65536\n' "$FAKEIP_INTERCEPT_SET"
+          [ -n "${SKEEN_FAKEIP_RANGE6:-}" ] && printf 'add %s6 %s\n' "$FAKEIP_INTERCEPT_SET" "$SKEEN_FAKEIP_RANGE6"
         fi
 
         if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
           awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$FIREWALL_PROXY_IPV6" '
             { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
             $0 == "" { next }
-            /:/  { if (V6 == "1") print "add " S "6 " $0 " -exist"; next }
-                { print "add " S "4 " $0 " -exist" }
+            /:/  { if (V6 == "1") print "add", S "6", $0; next }
+                { print "add", S "4", $0 }
           ' "$FAKEIP_INTERCEPT_FILE"
         fi
       } > "$temp_file" || {
@@ -2511,48 +2509,57 @@ EOF
         return 1
       }
 
-      ipset restore < "$temp_file"
-      rm -f "$temp_file"
-      return 0
+      ipset restore -! < "$temp_file"
+      rc=$?; rm -f "$temp_file"; return "$rc"
+    }
+
+    setup_fakeip_clients_mac_ipset() {
+      local clients_mac="${1:-}" ok_macs="" mac restore_rc=0 err_msg=""
+
+      clients_count=0; invalid_macs=""
+
+      { IFS= read -r ok_macs; IFS= read -r invalid_macs; IFS= read -r clients_count; } <<EOF
+      $(printf '%s\n' "$clients_mac" | LC_ALL=C awk '{
+        sub(/\r$/,"");sub(/#.*/,"");gsub(/[[:space:]]/,"");if($0=="")next;low=tolower($0)
+        if(low~/^[0-9a-f][0-9a-f](:[0-9a-f][0-9a-f]){5}$/){ok=ok?ok" "low:low;n++}else bad=bad?bad", "$0:$0
+      }END{printf "%s\n%s\n%d\n",ok,bad,n+0}')
+EOF
+      : "${clients_count:=0}"
+
+      {
+        printf 'create %s hash:mac maxelem 100 -!\nflush %s\n' "$FAKEIP_CLIENTS_MAC_SET" "$FAKEIP_CLIENTS_MAC_SET"
+        if [ -n "$ok_macs" ]; then for mac in $ok_macs; do printf 'add %s %s\n' "$FAKEIP_CLIENTS_MAC_SET" "$mac"; done; fi
+      } | ipset restore -! >/dev/null 2>&1
+      restore_rc=$?
+
+      if [ "$restore_rc" -ne 0 ]; then
+        echoerr "--FAILED_TO_RESTORE_FAKEIP_CLIENTS_MAC--"
+        ipset_cleanup "$FAKEIP_CLIENTS_MAC_SET"; return 2
+      fi
+
+      if [ "$clients_count" -gt 0 ]; then return 0; fi
+
+      ipset_cleanup "$FAKEIP_CLIENTS_MAC_SET"
+      return 1
     }
 
     if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       if setup_fakeip_ipset; then
         SKEEN_INTERCEPT_FAKEIP="1"
-
         local clients_mac
         clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
 
         if [ -n "$clients_mac" ]; then
-          ipset create "$FAKEIP_CLIENTS_MAC_SET" hash:mac maxelem 100 -exist
-          ipset flush "$FAKEIP_CLIENTS_MAC_SET" 2>/dev/null || true
-
-          local clients_count=0 invalid_macs="" restore_cmds="" clients_mac_count
-
-          for entry in $clients_mac; do
-            mac="$(printf '%s' "${entry%%#*}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
-            case "$mac" in
-              [0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f]:[0-9a-f][0-9a-f])
-                line="$(printf 'add %s %s -exist' "$FAKEIP_CLIENTS_MAC_SET" "$mac")"
-                restore_cmds="$(printf '%s\n%s' "$restore_cmds" "$line")"
-                clients_count=$((clients_count + 1))
-                ;;
-              "") ;;
-              *) invalid_macs="${invalid_macs:+$invalid_macs, }$mac" ;;
-            esac
-          done
-
-          [ -n "$restore_cmds" ] && printf '%s\n' "$restore_cmds" | ipset restore
+          local clients_count=0 invalid_macs="" mac_rc=0
           # shellcheck disable=SC2034
-          clients_mac_count="--FAKEIP_CLIENT_COUNT--"
+          local clients_mac_count="--FAKEIP_CLIENT_COUNT--"
 
-          if [ "$clients_count" -gt 0 ]; then
-            SKEEN_INTERCEPT_FAKEIP="2"
-          else
-            ipset_cleanup "$FAKEIP_CLIENTS_MAC_SET"
-          fi
+          setup_fakeip_clients_mac_ipset "$clients_mac"
+          mac_rc=$?
 
-          if [ -n "$invalid_macs" ]; then echowarn "--INVALID_MAC_ADDRESS--"; fi
+          case "$mac_rc" in 0) SKEEN_INTERCEPT_FAKEIP="2" ;; 1|2) ;; esac
+
+          [ -n "$invalid_macs" ] && echowarn "--INVALID_MAC_ADDRESS--"
         fi
         cyan "--FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC--"
       else
@@ -2695,7 +2702,10 @@ apply_firewall() {
       if [ -f "$WAIT_ROUTE_FILE" ]; then
         eth_subnets="$(get_all_wan_ips "$IP_VERSION")"
         set_name="${NET_EXCLUDE_SET}${IP_VERSION}"
-        for ip in $eth_subnets; do ipset add "$set_name" "$ip" -exist || apply_failed=1; done
+        if [ -n "$eth_subnets" ]; then
+          printf '%s\n' "$eth_subnets" | LC_ALL=C awk -v s="$set_name" '{for(i=1;i<=NF;i++)if(!a[$i]++)print "add",s,$i,"-!"}' |
+            ipset restore -! >/dev/null 2>&1 || apply_failed=1
+        fi
       fi
 
       for table in $tables; do trace_cmd apply_skeen_table "$iptables" "$table" "$hook_table" || apply_failed=1; done

@@ -507,6 +507,10 @@
     "en": "Failed to reset configuration!",
     "ru": "Не удалось сбросить конфигурацию!"
   },
+  "FAILED_TO_RESTORE_FAKEIP_CLIENTS_MAC": {
+    "en": "Failed to restore FakeIP client MAC ipset!",
+    "ru": "Не удалось восстановить ipset MAC-адресов клиентов FakeIP!"
+  },
   "FAILED_TO_SAVE_NEW_CONFIG_ROLLBACK_EXECU": {
     "en": "Failed to save new config, rollback executed!",
     "ru": "Не удалось сохранить файл конфигурации, выполнен откат!"
