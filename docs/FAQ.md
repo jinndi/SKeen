@@ -311,3 +311,29 @@ On top of that, I continuously improve and optimize the code, conduct audits usi
 
 For me, AI is a development tool, not a substitute for understanding what's going on under the hood.
 </details>
+
+<details>
+  <summary>22. A Copy of XKeen?</summary>
+<br>
+
+No. While I initially borrowed a few Keenetic-specific quirks when starting out, I later rewrote everything with a cleaner and more proper architecture.
+
+Yes, it gave me an initial understanding of how netfilter works on Keenetic routers—and for that, I say thank you here (just as I did on the forum back when my thread was still up)!
+
+But honestly, that's about it. If there's anywhere worth looking for inspiration, it's the Chinese community—specifically projects like `ShellCrash` and `AndroidTProxyShell`.
+
+Moreover, many of my best solutions were actually adopted into XKeen after I introduced them first. For example, here are a few of them:
+
+1. Using `ipset`.
+2. Properly using the `socket` rule via a chain for `tcp`.
+3. Using the `ctdir REPLY` rule.
+4. Code style, using `printf` instead of `echo`...
+
+So, who's copying whom? Right—everyone copies from each other!
+
+Not that I mind—I'm glad to contribute to the community. Just not so much to someone who rejects sing-box and even bans mentioning it.
+
+That's essentially why I wrote SKeen as a counterpoint to XKeen.
+
+All in all, the whole point of open source is to be copied, learned from, and used. So everyone—myself included—has every right to do just that.
+</details>
