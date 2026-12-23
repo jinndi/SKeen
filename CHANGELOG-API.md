@@ -2,6 +2,12 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [1.13.1](https://github.com/jinndi/SKeen/compare/164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef...e1a2659232e83601c099abf3c8ea445f723689c7) (2026-12-23)
+
+* **api:** Bump API version to v1.13.1 ([e1a2659](https://github.com/jinndi/SKeen/commit/e1a2659232e83601c099abf3c8ea445f723689c7))
+* **dashboard:** adjust min-height and padding for sk-select-option on small screens ([560b648](https://github.com/jinndi/SKeen/commit/560b648620405585e382bcfceb1532d1633980d5))
+* **dashboard:** add support for cutting, pasting, and dragging folded JSON selections in the editor ([cb3ec7f](https://github.com/jinndi/SKeen/commit/cb3ec7fd1d7398a5a9dc9aeaac1e038261b34e6a))
+
 ## [1.13.0](https://github.com/jinndi/SKeen/compare/a67d6bcf1f525aa6b4900088facf8502c206a805...164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef) (2026-12-22)
 
 * **api:** Bump API version to v1.13.0 ([164d2f1](https://github.com/jinndi/SKeen/commit/164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef))
