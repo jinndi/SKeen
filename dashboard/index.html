@@ -3791,7 +3791,9 @@ input[type="checkbox"].sk-checkbox:disabled {
               onkeydown="handleEditorKeydown(event)" onkeyup="updateActiveEditorLine()"
               onclick="updateActiveEditorLine()" onmouseup="updateActiveEditorLine()"
               onselect="updateActiveEditorLine()" onbeforeinput="guardFoldPlaceholderEdit(event)"
-              oncopy="copyFoldedJsonSelection(event)"></textarea>
+              oncopy="copyFoldedJsonSelection(event)" oncut="cutFoldedJsonSelection(event)"
+              onpaste="pasteFoldedJsonSelection(event)" ondragstart="guardFoldedDragStart(event)"
+              ondrop="guardFoldedDrop(event)"></textarea>
           </div>
         </div>
         <div id="jsonStatus" class="status"></div>
@@ -9422,6 +9424,98 @@ function copyFoldedJsonSelection(event) {
   }
 }
 
+function cutFoldedJsonSelection(event) {
+  const editor = event.currentTarget;
+  if (!editor || editor.selectionStart === editor.selectionEnd) return;
+
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const selectedText = editor.value.slice(start, end);
+  if (!foldedMarkerPattern.test(selectedText)) {
+    foldedMarkerPattern.lastIndex = 0;
+    return;
+  }
+  foldedMarkerPattern.lastIndex = 0;
+
+  // Verify that all markers within the selection are valid, to avoid placing broken links into the buffer
+  try {
+    expandFoldedJson(selectedText);
+  } catch {
+    return;
+  }
+
+  event.clipboardData.setData('text/plain', selectedText);
+  event.preventDefault();
+
+  // We intentionally do NOT clear editorFolds: if content is pasted into this editor, the block will remain collapsed.
+  editor.value = editor.value.slice(0, start) + editor.value.slice(end);
+  editor.setSelectionRange(start, start);
+  refreshJsonEditorAfterFold(editor);
+  updateActiveEditorLine();
+}
+
+function pasteFoldedJsonSelection(event) {
+  const editor = event.currentTarget;
+  if (!editor) return;
+
+  const clipboardText = event.clipboardData?.getData('text/plain') ?? '';
+  if (!foldedMarkerPattern.test(clipboardText)) {
+    foldedMarkerPattern.lastIndex = 0;
+    return;
+  }
+  foldedMarkerPattern.lastIndex = 0;
+
+  // If at least one marker is missing from editorFolds (for example, due to an external
+  // insertion or after a file reload), we expand it into standard JSON instead of throwing an error.
+  let textToInsert = clipboardText;
+  const markers = [...clipboardText.matchAll(foldedMarkerPattern)].map(m => m[0]);
+  foldedMarkerPattern.lastIndex = 0;
+  const allKnown = markers.every(token => editorFolds.has(token));
+  if (!allKnown) {
+    try {
+      textToInsert = expandFoldedJson(clipboardText);
+    } catch {
+      return;
+    }
+  }
+
+  event.preventDefault();
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  editor.value = editor.value.slice(0, start) + textToInsert + editor.value.slice(end);
+  const nextPos = start + textToInsert.length;
+  editor.setSelectionRange(nextPos, nextPos);
+  refreshJsonEditorAfterFold(editor);
+  updateActiveEditorLine();
+}
+
+function selectionHasFoldMarker(editor) {
+  if (!editor || editor.selectionStart === editor.selectionEnd) return false;
+  const selectedText = editor.value.slice(editor.selectionStart, editor.selectionEnd);
+  const hasMarker = foldedMarkerPattern.test(selectedText);
+  foldedMarkerPattern.lastIndex = 0;
+  return hasMarker;
+}
+
+function guardFoldedDragStart(event) {
+  const editor = event.currentTarget;
+  if (!selectionHasFoldMarker(editor)) return;
+  event.preventDefault();
+  showStatus('jsonStatus', t('foldEditHint'), true);
+}
+
+function guardFoldedDrop(event) {
+  const editor = event.currentTarget;
+  const droppedText = event.dataTransfer?.getData('text/plain') ?? '';
+  const hasMarker = foldedMarkerPattern.test(droppedText);
+  foldedMarkerPattern.lastIndex = 0;
+
+  if (hasMarker || selectionHasFoldMarker(editor)) {
+    event.preventDefault();
+    showStatus('jsonStatus', t('foldEditHint'), true);
+  }
+}
+
 function captureEditorScroll(editor) {
   const lineHeight = Number.parseFloat(getComputedStyle(editor).lineHeight) || 18;
   const line = Math.floor(editor.scrollTop / lineHeight);
@@ -9556,6 +9650,14 @@ function guardFoldPlaceholderEdit(event) {
   const editor = event.currentTarget;
   const selectionStart = editor.selectionStart;
   const selectionEnd = editor.selectionEnd;
+
+  if (event.inputType === 'deleteByCut' && selectionStart !== selectionEnd) {
+    return;
+  }
+  if (event.inputType === 'insertFromPaste') {
+    return;
+  }
+
   for (const token of editorFolds.keys()) {
     const tokenPosition = editor.value.indexOf(token);
     if (tokenPosition === -1) continue;
@@ -9564,8 +9666,7 @@ function guardFoldPlaceholderEdit(event) {
     if (selectionStart <= tokenEnd && selectionEnd >= tokenPosition) {
       event.preventDefault();
       if (event.inputType === 'deleteContentBackward' ||
-        event.inputType === 'deleteContentForward' ||
-        event.inputType === 'deleteByCut') {
+        event.inputType === 'deleteContentForward') {
         deleteFoldedJsonBlock(editor, token);
       } else {
         showStatus('jsonStatus', t('foldEditHint'), true);
