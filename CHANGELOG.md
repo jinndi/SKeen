@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.26.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.25.1...SKeen-v5.26.0) (2026-12-24)
+
+
+### 🚀 Feat
+
+* **netfilter:** implement event-driven rule processing loop ([fa1fcfa](https://github.com/jinndi/SKeen/commit/fa1fcfa71f8487bb2c09cd7db5c0cd5a12616e84))
+* **perf:** switch to iptables-restore for rule application ([4a8b0f4](https://github.com/jinndi/SKeen/commit/4a8b0f4e6d829dad63dd3d855976a46d25eb4ab3))
+
+
+### ⚡ Perf
+
+* **ipset:** optimize ipset operations ([bf33797](https://github.com/jinndi/SKeen/commit/bf3379758e544a2710168fd0680f340fd293d459))
+
+
+### 🧰 Chore
+
+* improve variable declaration and comments in backup_cli_locked function ([fb0ccdb](https://github.com/jinndi/SKeen/commit/fb0ccdbcfa74351b04945e5e1c11bcd93044dd4b))
+
 ## [5.25.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.25.0...SKeen-v5.25.1) (2026-12-22)
 
 
