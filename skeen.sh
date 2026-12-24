@@ -2201,7 +2201,7 @@ write_firewall_skeen_run_script() {
     printf 'if [ -f "%s" ] && [ -r "%s" ] && [ -x "%s" ]; then\n  skeen_script="%s"\nfi\n' \
       "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT"
   fi
-  printf '"%s" apply_firewall netfilter "%s"\nexit 0\n' "\$skeen_script" "\$table"
+  printf '"%s" apply_firewall netfilter "%s"\nexit $?\n' "\$skeen_script" "\$table"
 }
 
 ipset_cleanup() {
@@ -2724,7 +2724,7 @@ apply_firewall() {
 }
 
 netfilter_event() (
-  local table="${1:-}" pending_dir pending processing queued
+  local table="${1:-}" pending_dir pending processing queued failed=0
 
   case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
 
@@ -2750,11 +2750,16 @@ netfilter_event() (
       mv -f "$pending" "$processing" || continue
       queued=1
 
-      apply_firewall "$table" || [ -f "$WAIT_ROUTE_FILE" ]
-
-      rm -f "$processing"
+      if ! apply_firewall "$table"; then
+        # Coalesce with any newer event and leave the table for the next
+        # dispatcher. Finish this batch, but never spin on a persistent error.
+        : > "$pending" || return 1
+        failed=1
+      fi
+      rm -f "$processing" || return 1
     done
 
+    [ "$failed" = "0" ] || return 1
     [ "$queued" = "1" ] || break
   done
 )
@@ -4938,7 +4943,7 @@ show_help() {
 }
 
 case "$CALLER:$ACTION" in
-  netfilter:apply_firewall) netfilter_event "$3"; exit 0 ;;
+  netfilter:apply_firewall) netfilter_event "$3"; exit $? ;;
   netfilter:*) exit 0 ;;
   update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
   update:start|update:stop) on_restart=1 ;;
