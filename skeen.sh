@@ -2723,6 +2723,42 @@ apply_firewall() {
   echook "--FIREWALL_RULES_APPLIED_SUCCESSFULLY--"
 }
 
+netfilter_event() (
+  local table="${1:-}" pending_dir pending processing queued
+
+  case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
+
+  create_run_dir || return 1
+  pending_dir="$RUN_DIR/netfilter-pending"
+  mkdir -p "$pending_dir" || return 1
+
+  : > "$pending_dir/$table" || return 1
+
+  exec 8>>"$RUN_DIR/netfilter-dispatch.lock" || return 1
+  flock -x 8 || return 1
+
+  while :; do
+    sleep 1
+    queued=0
+
+    for pending in "$pending_dir/nat" "$pending_dir/mangle" "$pending_dir/filter"; do
+      [ -f "$pending" ] || continue
+
+      table="${pending##*/}"
+      processing="$pending_dir/.processing-$table-$$"
+
+      mv -f "$pending" "$processing" || continue
+      queued=1
+
+      apply_firewall "$table" || [ -f "$WAIT_ROUTE_FILE" ]
+
+      rm -f "$processing"
+    done
+
+    [ "$queued" = "1" ] || break
+  done
+)
+
 clean_firewall() {
   if [ -n "$is_check_update" ] && [ "$is_check_update" -eq 1 ]; then
     if [ -x "$SKEEN_RUN_SCRIPT" ]; then
@@ -4902,7 +4938,7 @@ show_help() {
 }
 
 case "$CALLER:$ACTION" in
-  netfilter:apply_firewall) apply_firewall "$3"; exit 0 ;;
+  netfilter:apply_firewall) netfilter_event "$3"; exit 0 ;;
   netfilter:*) exit 0 ;;
   update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
   update:start|update:stop) on_restart=1 ;;
