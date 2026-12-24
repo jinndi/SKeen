@@ -1748,6 +1748,24 @@ chain_exists() {
   $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
 }
 
+# Generate and check the same terminal rules. A DNS-only TPROXY rule must
+# never satisfy the check for the catch-all rule.
+tproxy_rules() {
+  local chain="$1" protocols="$2" ipt="${3:-}" proto
+  for proto in $protocols; do
+    set -- -p "$proto"
+    if [ "$proto" = tcp ]; then
+      set -- "$@" -m connmark --mark "$TABLE_MARK"
+    fi
+    set -- "$@" -j TPROXY --on-ip "$PROXY_IP" --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK"
+    if [ -n "$ipt" ]; then
+      "$ipt" -w -t mangle -C "$chain" "$@" >/dev/null 2>&1 || return 1
+    else
+      add_restore_rule "$chain" "$@" || return 1
+    fi
+  done
+}
+
 add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
   local connmark_match_opt="" connmark_opt
@@ -1813,13 +1831,7 @@ add_skeen_rules() {
   "tproxy")
     case " $protocols " in *" tcp "*) add_conntrack_mark "$chain" || return 1 ;; esac
 
-    for proto in $protocols; do
-      connmark_opt=""; [ -n "$connmark_match_opt" ] && [ "$proto" = "tcp" ] &&
-        connmark_opt="$connmark_match_opt"
-      # shellcheck disable=SC2086
-      add_restore_rule "$chain" -p "$proto" $connmark_opt -j TPROXY --on-ip "$PROXY_IP" \
-        --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK" || return 1
-    done
+    tproxy_rules "$chain" "$protocols" || return 1
     ;;
 
   "redirect")
@@ -1933,6 +1945,7 @@ skeen_chain_ready() {
 
   if [ "$table" = "mangle" ]; then
     if [ "$chain" = "$CHAIN_PREROUTING" ]; then
+      tproxy_rules "$chain" "$protocols" "$ipt" || return 1
       case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
     elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
       pony="$CHAIN_DNS_OUT"
