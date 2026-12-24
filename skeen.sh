@@ -1713,14 +1713,27 @@ get_exclude_addresses() {
   printf '%s\n' "$all_list"
 }
 
-add_rule() {
-  local iptables="${1:-}"
-  local table="${2:-}"
-  local chain="${3:-}"
-  shift 3
+add_restore_rule() {
+  local chain="${1:-}" line
+  shift
 
-  $iptables -w -t "$table" -A "$chain" "$@" >/dev/null 2>&1 || return 1
+  line="-A $chain $*"
+  RESTORE_BUFFER="${RESTORE_BUFFER}${line}${SKEEN_NL}"
+
   if [ "$chain" = "${counted_chain:-}" ]; then rule_count=$((rule_count + 1)); fi
+}
+
+declare_restore_chain() {
+  local chain="${1:-}" declaration
+  [ -n "$chain" ] || return 1
+
+  declaration=":${chain} - [0:0]"
+  case "${SKEEN_NL}${RESTORE_CHAINS_BUFFER:-}${SKEEN_NL}" in
+    *"${SKEEN_NL}${declaration}${SKEEN_NL}"*) return 0 ;;
+  esac
+
+  RESTORE_CHAINS_BUFFER="${RESTORE_CHAINS_BUFFER}${declaration}${SKEEN_NL}"
+  RESTORE_BUFFER="${RESTORE_BUFFER}-F ${chain}${SKEEN_NL}"
 }
 
 get_protocols() {
@@ -1735,51 +1748,37 @@ chain_exists() {
   $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
 }
 
-create_or_flush_chain() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}"
-
-  if chain_exists "$iptables" "$table" "$chain"; then
-    $iptables -w -t "$table" -F "$chain" 2>/dev/null
-  else
-    $iptables -w -t "$table" -N "$chain" 2>/dev/null
-  fi
-}
-
 add_skeen_rules() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}" type="${4:-}" protocols="${5:-}"
+  local chain="${1:-}" type="${2:-}" protocols="${3:-}"
   local connmark_match_opt="" connmark_opt
 
   add_conntrack_mark() {
     local chain="${1:-}"
-
     connmark_match_opt="-m connmark --mark $TABLE_MARK"
-
-    add_rule "$iptables" "$table" "$chain" \
-      -p tcp -m conntrack --ctstate NEW -j CONNMARK --set-mark "$TABLE_MARK"
+    add_restore_rule "$chain" -p tcp -m conntrack --ctstate NEW -j CONNMARK --set-mark "$TABLE_MARK"
   }
 
   case "$type" in
   "ctdir_reply")
-    add_rule "$iptables" "$table" "$chain" -m conntrack --ctdir REPLY -j ACCEPT
+    add_restore_rule "$chain" -m conntrack --ctdir REPLY -j ACCEPT
     ;;
 
   "socket")
     case " $protocols " in *" tcp "*)
-      create_or_flush_chain "$iptables" "$table" "$CHAIN_DIVERT" || return 1
-      add_rule "$iptables" "$table" "$CHAIN_DIVERT" -j MARK --set-mark "$TABLE_MARK" || return 1
-      add_rule "$iptables" "$table" "$CHAIN_DIVERT" -j ACCEPT || return 1
-      add_rule "$iptables" "$table" "$chain" -p tcp -m socket --transparent -g "$CHAIN_DIVERT"
+      declare_restore_chain "$CHAIN_DIVERT" || return 1
+      add_restore_rule "$CHAIN_DIVERT" -j MARK --set-mark "$TABLE_MARK" || return 1
+      add_restore_rule "$CHAIN_DIVERT" -j ACCEPT || return 1
+      add_restore_rule "$chain" -p tcp -m socket --transparent -g "$CHAIN_DIVERT"
     ;; esac
     ;;
 
   "intercept_dns")
     for proto in $protocols; do
       if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
-        add_rule "$iptables" "$table" "$chain" \
-          -p "$proto" --dport "$DNS_PORT" -j TPROXY --on-ip "$PROXY_IP" \
+        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j TPROXY --on-ip "$PROXY_IP" \
           --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK" || return 1
       else
-        add_rule "$iptables" "$table" "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
+        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
       fi
     done
     ;;
@@ -1787,8 +1786,7 @@ add_skeen_rules() {
   "exclude_set")
     if [ "$SKEEN_EXCLUDE_PORT" = "1" ]; then
       for proto in $protocols; do
-        add_rule "$iptables" "$table" "$chain" \
-          -p "$proto" -m set --match-set "$PORT_EXCLUDE_SET" dst -j ACCEPT || return 1
+        add_restore_rule "$chain" -p "$proto" -m set --match-set "$PORT_EXCLUDE_SET" dst -j ACCEPT || return 1
       done
     fi
 
@@ -1800,17 +1798,14 @@ add_skeen_rules() {
 
     if [ -n "$fakeip_range" ]; then fakeip_opt="! -d $fakeip_range"; fi
     # shellcheck disable=SC2086
-    add_rule "$iptables" "$table" "$chain" \
-      $fakeip_opt -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst -j ACCEPT
+    add_restore_rule "$chain" $fakeip_opt -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst -j ACCEPT
     ;;
 
   "intercept_fakeip")
     if [ "$SKEEN_INTERCEPT_FAKEIP" = "1" ]; then
-      add_rule "$iptables" "$table" "$chain" \
-        -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
+      add_restore_rule "$chain" -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
     elif [ "$SKEEN_INTERCEPT_FAKEIP" = "2" ]; then
-      add_rule "$iptables" "$table" "$chain" \
-        -m set --match-set "$FAKEIP_CLIENTS_MAC_SET" src \
+      add_restore_rule "$chain" -m set --match-set "$FAKEIP_CLIENTS_MAC_SET" src \
         -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
     fi
     ;;
@@ -1822,26 +1817,8 @@ add_skeen_rules() {
       connmark_opt=""; [ -n "$connmark_match_opt" ] && [ "$proto" = "tcp" ] &&
         connmark_opt="$connmark_match_opt"
       # shellcheck disable=SC2086
-      add_rule "$iptables" "$table" "$chain" \
-        -p "$proto" $connmark_opt -j TPROXY --on-ip "$PROXY_IP" \
+      add_restore_rule "$chain" -p "$proto" $connmark_opt -j TPROXY --on-ip "$PROXY_IP" \
         --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK" || return 1
-    done
-    ;;
-
-  "keendns_accept")
-    local k_port
-
-    k_port="$($iptables -t mangle -L INPUT -v -n 2>/dev/null |
-      awk '/_NDM_HTTP_INPUT_TLS_/ { n=split($NF,a,":"); if (n>=2) { print a[n]; exit } }')"
-    [ -z "$k_port" ] && return 0
-
-    local rule="-m mark --mark $TABLE_MARK -j ACCEPT -m comment --comment skeen_keendns"
-
-    for proto in $protocols; do
-      # shellcheck disable=SC2086
-      if ! $iptables -w -t "$table" -C "$chain" -p "$proto" --dport "$k_port" $rule >/dev/null 2>&1; then
-        $iptables -w -t "$table" -I "$chain" -p "$proto" --dport "$k_port" $rule || return 1
-      fi
     done
     ;;
 
@@ -1849,61 +1826,59 @@ add_skeen_rules() {
     add_conntrack_mark "$chain" || return 1
     connmark_opt=""; [ -n "$connmark_match_opt" ] && connmark_opt="$connmark_match_opt"
     # shellcheck disable=SC2086
-    add_rule "$iptables" "$table" "$chain" \
-      -p "$protocols" $connmark_opt -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
+    add_restore_rule "$chain" -p "$protocols" $connmark_opt -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
     ;;
 
   "proxy_router_dns")
     if [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
-      create_or_flush_chain "$iptables" "$table" "$CHAIN_DNS_OUT" || return 1
-      add_rule "$iptables" "$table" "$CHAIN_DNS_OUT" -j MARK --set-mark "$TABLE_MARK" || return 1
-
+      declare_restore_chain "$CHAIN_DNS_OUT" || return 1
+      add_restore_rule "$CHAIN_DNS_OUT" -j MARK --set-mark "$TABLE_MARK" || return 1
       for proto in $protocols; do
-        add_rule "$iptables" "$table" "$chain" -p "$proto" --dport "$DNS_PORT" -g "$CHAIN_DNS_OUT" || return 1
+        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -g "$CHAIN_DNS_OUT" || return 1
       done
       chain="$CHAIN_DNS_OUT"
     fi
-    add_rule "$iptables" "$table" "$chain" -j ACCEPT
+    add_restore_rule "$chain" -j ACCEPT
     ;;
 
   "proxy_router_mark")
     for proto in $protocols; do
-      add_rule "$iptables" "$table" "$chain" -p "$proto" -j MARK --set-mark "$TABLE_MARK" || return 1
+      add_restore_rule "$chain" -p "$proto" -j MARK --set-mark "$TABLE_MARK" || return 1
     done
     ;;
   esac
 }
 
 set_chain_rules() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" kind
+  local table="${1:-}" chain="${2:-}" protocols="${3:-}" kind
 
   case "$chain" in
   "$CHAIN_PREROUTING")
     if [ "$table" = "mangle" ]; then
       for kind in ctdir_reply socket intercept_dns exclude_set intercept_fakeip tproxy; do
-        add_skeen_rules "$iptables" "$table" "$chain" "$kind" "$protocols" || return 1
+        add_skeen_rules "$chain" "$kind" "$protocols" || return 1
       done
-      add_skeen_rules "$iptables" "$table" "INPUT" "keendns_accept" "$protocols"
     elif [ "$table" = "nat" ]; then
       for kind in ctdir_reply exclude_set intercept_fakeip redirect; do
-        add_skeen_rules "$iptables" "$table" "$chain" "$kind" "$protocols" || return 1
+        add_skeen_rules "$chain" "$kind" "$protocols" || return 1
       done
     fi
     ;;
 
   "$CHAIN_OUTPUT")
-    add_skeen_rules "$iptables" "$table" "$chain" "ctdir_reply" "$protocols" || return 1
-
+    add_skeen_rules "$chain" "ctdir_reply" "$protocols" || return 1
     if [ "$table" = "mangle" ]; then
-      add_skeen_rules "$iptables" "$table" "$chain" "proxy_router_dns" "$protocols" || return 1
-      add_skeen_rules "$iptables" "$table" "$chain" "exclude_set" "$protocols" || return 1
-      add_skeen_rules "$iptables" "$table" "$chain" "proxy_router_mark" "$protocols"
+      add_skeen_rules "$chain" "proxy_router_dns" "$protocols" || return 1
+      add_skeen_rules "$chain" "exclude_set" "$protocols" || return 1
+      add_skeen_rules "$chain" "proxy_router_mark" "$protocols" || return 1
     elif [ "$table" = "nat" ]; then
-      add_skeen_rules "$iptables" "$table" "$chain" "exclude_set" "$protocols" || return 1
-      add_skeen_rules "$iptables" "$table" "$chain" "redirect" "$protocols"
+      add_skeen_rules "$chain" "exclude_set" "$protocols" || return 1
+      add_skeen_rules "$chain" "redirect" "$protocols" || return 1
     fi
     ;;
   esac
+
+  add_restore_rule "$chain" -m comment --comment "skeen_ready:$rule_count" -j RETURN
 }
 
 goto_chain_rules() {
@@ -1923,14 +1898,31 @@ goto_chain_rules() {
 
   for r in "$r1" "$r2"; do
     [ -z "$r" ] && continue
-
     # shellcheck disable=SC2086
     if ! $iptables -w -t "$table" -C "$chain" $r >/dev/null 2>&1; then
-      $iptables -w -t "$table" -A "$chain" $r >/dev/null 2>&1 || return 1
+      add_restore_rule "$chain" $r || return 1
       rules_changed=1
     fi
   done
   return 0
+}
+
+apply_keendns_rules() {
+  local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" k_port rule
+
+  k_port="$($iptables -t mangle -L INPUT -v -n 2>/dev/null |
+    awk '/_NDM_HTTP_INPUT_TLS_/ { n=split($NF,a,":"); if (n>=2) { print a[n]; exit } }')"
+  [ -z "$k_port" ] && return 0
+
+  rule="-m mark --mark $TABLE_MARK -j ACCEPT -m comment --comment skeen_keendns"
+
+  for proto in $protocols; do
+    # shellcheck disable=SC2086
+    if ! $iptables -w -t "$table" -C "$chain" -p "$proto" --dport "$k_port" $rule >/dev/null 2>&1; then
+      $iptables -w -t "$table" -I "$chain" -p "$proto" --dport "$k_port" $rule || return 1
+      rules_changed=1
+    fi
+  done
 }
 
 skeen_chain_ready() {
@@ -1952,51 +1944,61 @@ skeen_chain_ready() {
 }
 
 apply_skeen_chain() {
-  local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}" rebuild=1
+  local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}"
   local counted_chain="$chain" rule_count=0
-  if ! "$ipt" -w -t "$table" -N "$chain" >/dev/null 2>&1; then
-    if skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then
-      rebuild=0
-    else
-      "$ipt" -w -t "$table" -F "$chain" >/dev/null 2>&1 || return 1
-    fi
-  fi
-  if [ "$rebuild" = 1 ]; then
-    set_chain_rules "$ipt" "$table" "$chain" "$protocols" || return 1
-    # Store the expected count so a flush during assembly cannot validate a partial chain.
-    add_rule "$ipt" "$table" "$chain" -m comment --comment "skeen_ready:$rule_count" -j RETURN || return 1
-    skeen_chain_ready "$ipt" "$table" "$chain" "$protocols" || return 2
+
+  if ! chain_exists "$ipt" "$table" "$chain" ||
+    ! skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then
+    declare_restore_chain "$chain" || return 1
+    set_chain_rules "$table" "$chain" "$protocols" || return 1
     rules_changed=1
   fi
   goto_chain_rules "$ipt" "$table" "$parent" "$chain"
 }
 
 apply_skeen_table() (
-  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols failed_chain attempt rc rules_changed=0
+  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols restore_cmd
+  local attempt rc rules_changed=0
+
   protocols="$(get_protocols "$table")"
+  case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
 
   for attempt in 1 2; do
-    failed_chain="$CHAIN_PREROUTING"
-    rc=0
+    RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
+    rules_changed=0; rc=0
+SKEEN_NL='
+'
     trace_cmd apply_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols" || rc=$?
-    if [ "$rc" = 0 ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-      failed_chain="$CHAIN_OUTPUT"
+    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
       trace_cmd apply_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols" || rc=$?
-      if [ "$rc" = 0 ] && ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols"; then
-        failed_chain="$CHAIN_PREROUTING"; rc=2
+    fi
+
+    if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
+      if ! printf '*%s\n%s%sCOMMIT\n' "$table" "$RESTORE_CHAINS_BUFFER" "$RESTORE_BUFFER" |
+        trace_cmd "$restore_cmd" --noflush; then
+        rc=1
       fi
     fi
-    if [ "$rc" = 0 ]; then
-      [ "$rules_changed" = 0 ] || log_firewall_update "$ipt" "$hook_table"
+
+    if [ "$rc" = "0" ]; then
+      if ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" ||
+        { [ "$SKEEN_PROXY_ROUTER" = "1" ] && ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols"; }; then
+        rc=1
+      fi
+    fi
+
+    if [ "$table" = "mangle" ]; then
+      trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || rc=$?
+    fi
+
+    if [ "$rc" = "0" ]; then
+      [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
       return 0
     fi
-    [ "$attempt" = 1 ] || break
-    [ "$rc" = 2 ] && continue
-    if trace_cmd chain_exists "$ipt" "$table" "$failed_chain"; then
-      [ "$failed_chain" = "$CHAIN_PREROUTING" ] && break
-      trace_cmd chain_exists "$ipt" "$table" "$CHAIN_PREROUTING" && break
-    fi
+
+    [ "$attempt" = "1" ] && sleep 1
   done
+
   local msg="--FAILED_TO_APPLY_FIREWALL_RULES--"
   echoerr "$msg"; logger_error "$msg"; return 1
 )
@@ -2550,12 +2552,13 @@ EOF
         clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
 
         if [ -n "$clients_mac" ]; then
-          local clients_count=0 invalid_macs="" mac_rc=0
-          # shellcheck disable=SC2034
-          local clients_mac_count="--FAKEIP_CLIENT_COUNT--"
+          local mac_rc=0
 
           setup_fakeip_clients_mac_ipset "$clients_mac"
           mac_rc=$?
+
+          # shellcheck disable=SC2034
+          local clients_mac_count="--FAKEIP_CLIENT_COUNT--"
 
           case "$mac_rc" in 0) SKEEN_INTERCEPT_FAKEIP="2" ;; 1|2) ;; esac
 
@@ -2713,9 +2716,9 @@ apply_firewall() {
     ) 8>>"$RUN_DIR/firewall-$iptables.lock" || apply_failed=1
   done
 
-  if [ -f "$WAIT_ROUTE_FILE" ]; then rm -f "$WAIT_ROUTE_FILE"; fi
+  [ "$apply_failed" = "0" ] || return 1
 
-  [ "$apply_failed" = 0 ] || return 1
+  [ -f "$WAIT_ROUTE_FILE" ] && rm -f "$WAIT_ROUTE_FILE"
 
   echook "--FIREWALL_RULES_APPLIED_SUCCESSFULLY--"
 }
