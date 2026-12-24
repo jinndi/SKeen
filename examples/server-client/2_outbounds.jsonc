@@ -155,6 +155,34 @@
     }
   },
 
+  // 4.1. Vmess-WS за Cloudflare c Multiplex и Brutal BBR (без TLS).
+  {
+    "type": "vmess",
+    "tag": "vmess-cf80-brutal",
+    "server": "31.12.70.200", // любой IP из AS209242 (CLOUDFLARESPECTRUM)
+    "server_port": 80,
+    "uuid": "<ваш_uuid>",
+    "security": "aes-128-gcm",
+    "alter_id": 0,
+    "packet_encoding": "xudp",
+    "transport": {
+      "type": "ws",
+      "path": "/secret-path",
+      "headers": { "Host": "<ваш_домен.com>" }
+    },
+    "multiplex": {
+      "enabled": true,
+      "protocol": "h2mux",
+      "max_streams": 16,
+      "padding": true,
+      "brutal": {
+        "enabled": true,
+        "up_mbps": 15,
+        "down_mbps": 50
+      }
+    }
+  },
+
   // 5. Snell V6 | В версии 6 обфускация HTTP версии заменена на shaping трафика (mode).
   // Данную версию лучше всего использовать для построения приватного каскада (Proxy Chain)
   // поверх коммерческих подписок («аэропортов»):

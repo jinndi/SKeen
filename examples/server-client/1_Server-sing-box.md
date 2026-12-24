@@ -494,6 +494,35 @@ volumes:
       }
     },
 
+    // 4.1 Vmess-WS за Cloudflare с поддержкой Multiplex и Brutal BBR (без TLS).
+    {
+      "type": "vmess",
+      "tag": "vmess-cf80-in",
+      "listen": "::",
+      "listen_port": 80,
+      "reuse_addr": true,
+      "users": [
+        {
+          "name": "<ваше_имя_пользователя>",
+          "uuid": "<ваш_uuid>",
+          "alterId": 0
+        }
+      ],
+      "transport": {
+        "type": "ws",
+        "path": "/secret-path"
+      },
+      "multiplex": {
+        "enabled": true,
+        "padding": true,
+        "brutal": {
+          "enabled": true,
+          "up_mbps": 1000,
+          "down_mbps": 1000
+        }
+      }
+    },
+
     // 5. Snell V6 | Очень легкий и производительный протокол с компромиссами безопасности
     // и отсутствия полноценной маскировки под HTTPS.
     {
