@@ -116,7 +116,7 @@ skeen-api {start|stop|restart|run|status|update|version}
 
 ### Daemon Logs
 
-Look for the `SKeen-API` tag in the router's system log. `daemon.notice` records when the server starts listening or when `stop` or `restart` sends a stop signal. The latter confirms that the signal was sent, not that the process has exited. `daemon.err` records launch, stop, and port binding failures, as well as unexpected request handler errors. With `skeen-api run`, port binding and unexpected request handler errors are written to `stderr`.
+Look for the `SKeen-API` tag in the router's system log. `daemon.notice` records when the server starts listening or when `stop` or `restart` sends a stop signal. The latter confirms that the signal was sent, not that the process has exited. `daemon.err` records launch, stop, and port binding failures, as well as unexpected request handler errors in daemon mode. Port binding failures are logged in both modes and written to `stderr`. With `skeen-api run`, unexpected request handler errors are written to `stderr`.
 
 ## 4. API Configuration
 
@@ -135,13 +135,21 @@ Server settings are dynamically requested from the main CLI system by executing 
 
 - **port** (*number*): Port bound on socket `0.0.0.0` (default is `3000`).
 
-- **secret** (*string*): Secret authentication key (`X-API-Key` header). If empty, authentication is disabled.
+- **secret** (*string*): Secret authentication key (`services.api.secret` in `skeen.json`, sent in the `X-API-Key` header). An empty value disables key authentication; endpoints that explicitly require a key remain unavailable.
 
 - **cors_origin** (*array*): CORS (Cross-Origin Resource Sharing) configuration. Defines allowed origin sites/domains for browser requests.
   - `["*"]` — Allows access from any domain.
   - `["http://192.168.1.1:3000", "https://skeen-dash.web.app"]` — Restricts access strictly to specified origins.
 
 - **dashboard** (*number*): `1` — Enables serving the HTML Dashboard page at route `/`, `0` — returns `404 Not Found`.
+
+### API Secret Requirements
+
+A non-empty secret must be at least 8 characters long and contain at least one ASCII letter (`A-Z` or `a-z`) and one digit (`0-9`). Special characters are not required. Predictable patterns such as `Password123!`, `1234567z`, and `Ab3-Ab3-Ab3` are rejected. For actual use, choose a unique, randomly generated key of at least 16 characters. ASCII letters, digits, `-`, and `_` are a browser-compatible choice.
+
+The API checks the configured secret at startup, before opening the port. If the secret fails validation or the API configuration cannot be loaded, the server does not start and reports the error without printing the secret. Replace an existing weak secret before restarting with the updated API.
+
+The dashboard checks the secret when saving the API settings form and trims leading and trailing whitespace. The connection form does not enforce these strength rules, so it can still send an existing key to an older backend that accepts it.
 
 ## 5. Authentication & Security
 
@@ -219,6 +227,12 @@ Requests the main web interface page.
 - **Details**: Behavior depends on the `dashboard` parameter in the configuration:
   - If `dashboard: 1`, returns the interface HTML code (`text/html; charset=utf-8`) with optional gzip compression (when requested via `Accept-Encoding: gzip`). In production mode, if the client lacks gzip support, the server returns `406 Not Acceptable`.
   - If `dashboard: 0`, the dashboard and its PWA assets return `404 Not Found`.
+
+#### Dashboard Behavior
+
+Saved connections without a custom name are shown as `Router0`, `Router1`, and so on. Domain names are partially masked in the connection list; IP addresses, single-label hostnames, and `*.localhost` are shown as entered. Editing a connection shows its full URL. This is display-only masking, not protection for stored connection details.
+
+Selecting `skeen.json` in the file picker opens the settings form by default. The JSON editor is still available via the mode switch.
 
 #### Installing the dashboard as a PWA
 
