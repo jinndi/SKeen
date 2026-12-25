@@ -2,6 +2,31 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.0.0](https://github.com/jinndi/SKeen/compare/e1a2659232e83601c099abf3c8ea445f723689c7...e858c82126f5b2683469e85651b039668f9e7ced) (2026-12-25)
+
+⚠ BREAKING CHANGES
+
+* Configured API secrets must contain at least eight
+characters, including an ASCII letter and a digit. Secrets consisting
+of a word with only a numeric prefix or suffix, or of a repeated block,
+are rejected at startup.
+
+* Upgrade order: If your existing API secret does not meet the new requirements, replace services.api.secret in skeen.json before updating and restarting SKeen API. The running API continues to use the old key until it restarts. After the restart, update the key in the dashboard’s connection settings and verify access. If you intentionally leave the secret empty, no migration is needed.
+
+---
+RU:
+
+* Если секретный ключ API задан, он должен содержать не менее восьми символов, включая хотя бы одну латинскую букву и одну цифру. Ключи, состоящие из слова с цифрами только в начале или в конце, а также ключи из повторяющихся блоков отклоняются при запуске API.
+
+* Порядок обновления. Если текущий ключ не соответствует новым требованиям, замените services.api.secret в skeen.json до обновления и перезапуска SKeen API. До перезапуска работающий API продолжит использовать старый ключ. После перезапуска укажите новый ключ в настройках подключения панели и проверьте доступ. Если вы намеренно оставили ключ пустым, менять настройки не нужно.
+
+---
+
+* **api:** Bump API version to v2.0.0 ([e858c82](https://github.com/jinndi/SKeen/commit/e858c82126f5b2683469e85651b039668f9e7ced))
+* **dashboard:** flag weak API secrets in the settings form ([28daf2b](https://github.com/jinndi/SKeen/commit/28daf2bedb1b841c2639ccc1d45826c60419e886))
+* **api:** reject invalid startup configuration and weak secrets ([508c2d5](https://github.com/jinndi/SKeen/commit/508c2d513b46e82128acdb3613725e0b192598d2))
+* **dashboard:** add hostname masking for saved connection entries ([801e079](https://github.com/jinndi/SKeen/commit/801e0796059b2a515f8e1bbe2395e8752f183cf9))
+
 ## [1.13.1](https://github.com/jinndi/SKeen/compare/164d2f1ef07a5b3d850e8a9d14e4f5efdb3b9cef...e1a2659232e83601c099abf3c8ea445f723689c7) (2026-12-23)
 
 * **api:** Bump API version to v1.13.1 ([e1a2659](https://github.com/jinndi/SKeen/commit/e1a2659232e83601c099abf3c8ea445f723689c7))
