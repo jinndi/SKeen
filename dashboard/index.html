@@ -1388,8 +1388,13 @@ label {
 }
 
 .form-setting-input input[type="text"].sk-input,
-.form-setting-input input[type="number"].sk-input  {
+.form-setting-input input[type="number"].sk-input,
+.form-setting-input input[type="password"].sk-input {
   padding: 4px 10px;
+}
+
+.form-setting-input .password-wrapper input.sk-input {
+  padding-right: 36px;
 }
 
 .help-btn {
@@ -3343,7 +3348,7 @@ input.sk-input {
   padding: 4px 14px;
 }
 
-input[type="text"].sk-input.cursor-pointer {
+input.sk-input.cursor-pointer {
   cursor: pointer;
 }
 
@@ -4290,6 +4295,7 @@ const translations = {
   statusSaved: { ru: "Файл успешно сохранен. Перезапустите SKeen для применения изменений", en: "File successfully saved. Restart SKeen to apply changes" },
   statusFormatted: { ru: "JSON отформатирован", en: "JSON formatted" },
   noChangesNeeded: { ru: "Сохранение не требуется", en: "No changes needed" },
+  configNotLoaded: { ru: "Сначала загрузите файл с текущего роутера.", en: "Load the file from the current router first." },
   executing: { ru: "Выполнение...", en: "Executing..." },
   emptyOutput: { ru: "(Пустой вывод)", en: "(Empty output)" },
   alertNoUrl: { ru: "Укажите URL сервера!", en: "Specify the server URL!" },
@@ -4297,6 +4303,7 @@ const translations = {
   alertNeedSetup: { ru: "Сначала настройте подключение к роутеру!", en: "Configure the router connection first!" },
   confirmDelete: { ru: "Удалить это подключение?", en: "Delete this connection?" },
   pingError: { ru: "❌ Не удалось подключиться к серверу. Подключение не сохранено.\n\nДетали: ", en: "❌ Could not connect to the server. The connection was not saved.\n\nDetails: " },
+  switchConnError: { ru: "❌ Не удалось переключиться на выбранное подключение. Сервер недоступен или ошибка авторизации.\n\nДетали: ", en: "❌ Could not switch to the selected connection. Server unavailable or authorization error.\n\nDetails: " },
   confirmUnsaved: { ru: "Есть несохраненные изменения. Вы уверены, что хотите продолжить без сохранения?", en: "You have unsaved changes. Are you sure you want to proceed without saving?" },
   alertDuplicateUrl: { ru: "Подключение с таким URL уже существует!", en: "Connection with this URL already exists!" },
   confirmModalTitle: { ru: "Подтверждение", en: "Confirmation" },
@@ -4754,8 +4761,8 @@ const helpTexts = {
     en: "Include FakeIP address pool in Redirect/TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
   },
   "firewall.intercept.fakeip.clients": {
-    ru: "MAC адреса клиентов, которым необходимо применить FakeIP перехват. Для стабильной работы необходимо назначить указанным постоянный MAC-адрес.",
-    en: "MAC addresses of clients that require FakeIP interception. For stable operation, assign a static MAC address to the listed devices."
+    ru: "MAC-адреса клиентов, для которых применяется перехват FakeIP. Для стабильной работы используйте постоянные MAC-адреса на этих устройствах. Если список пуст, перехват FakeIP применяется ко всем клиентам.",
+    en: "MAC addresses of clients subject to FakeIP interception. For stable operation, use fixed MAC addresses on these devices. If the list is empty, FakeIP interception applies to all clients."
   },
   "firewall.exclude.port": {
     ru: "Порты, исключенные из Redirect/TProxy (80 и 443 порты не добавятся, исключайте только необходимые служебные).",
@@ -5077,6 +5084,9 @@ const editorState = {
   cachedLines: [],
   foldRanges: null,
   loadedConnectionKey: '',
+  loadedConfig: null,
+  fileListRequest: null,
+  fileRequest: null,
   // Filled by initStoredState() once IndexedDB has been read.
   editorMode: 'form'
 };
@@ -5098,6 +5108,7 @@ const modalState = {
 };
 const languageState = { currentLang: 'en' };
 const formState = {
+  config: {},
   activeAccordionIndex: -1,
   arrays: {
     apiCors: [],
@@ -5108,6 +5119,7 @@ const formState = {
   },
   arrayEditor: {
     target: null,
+    draft: [],
     displayInputId: null,
     validationType: 'text'
   }
@@ -5212,7 +5224,24 @@ function setModalState(modalId, isOpen) {
   if (modal) {
     modal.classList.toggle('open', isOpen);
   }
-  if (modalId === 'connModal') updateConnectionPingPolling();
+  if (modalId === 'connModal') {
+    updateConnModalCloseState();
+    updateConnectionPingPolling();
+  }
+}
+
+async function fetchApi(url, options) {
+  const conn = getActiveConnection();
+  const path = url.split(/[?#]/, 1)[0].replace(/\/+$/, '');
+  const apiIndex = path.lastIndexOf('/api/');
+  const checksAuth = conn && apiIndex !== -1 && path.slice(apiIndex) !== '/api/ping' &&
+    path.slice(0, apiIndex) === conn.url.replace(/\/$/, '') &&
+    (new Headers(options.headers).get('X-API-Key') || '') === (conn.apiKey || '');
+  const response = await fetch(url, options);
+  if (checksAuth && response.status === 401 && getActiveConnection() === conn) {
+    handleUnauthorized(conn);
+  }
+  return response;
 }
 
 async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
@@ -5224,7 +5253,7 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...options, signal: controller.signal });
+    return await fetchApi(url, { ...options, signal: controller.signal });
   } finally {
     clearTimeout(timeoutId);
     externalSignal?.removeEventListener('abort', abortRequest);
@@ -5858,7 +5887,10 @@ const connectionState = {
   pingController: null,
   pingRunId: 0,
   pingRunActive: false,
-  saveInProgress: false
+  saveInProgress: false,
+  switchInProgress: false,
+  urlAutofillPending: true,
+  authRequired: false
 };
 
 // Settings live in IndexedDB, so the state built from them is filled here
@@ -5867,9 +5899,11 @@ function initStoredState() {
   editorState.editorMode = prefGet('keen_editor_mode') === 'text' ? 'text' : 'form';
   connectionState.connections = loadStoredConnections();
 
-  const storedActiveIndex = Number.parseInt(prefGet('keen_active_index') || '0', 10);
-  connectionState.activeIndex =
-    Number.isInteger(storedActiveIndex) && storedActiveIndex >= 0 ? storedActiveIndex : 0;
+  const storedSelection = prefGet('keen_active_index') || '0';
+  const storedActiveIndex = Number.parseInt(storedSelection, 10);
+  connectionState.authRequired = storedActiveIndex === -1;
+  connectionState.activeIndex = storedSelection === 'none' || connectionState.authRequired
+    ? -1 : (Number.isInteger(storedActiveIndex) && storedActiveIndex >= 0 ? storedActiveIndex : 0);
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -5913,7 +5947,9 @@ window.addEventListener('DOMContentLoaded', async () => {
   const connUrlInput = $('connUrl');
   if (connUrlInput) {
     connUrlInput.addEventListener('focus', () => {
-      if (!connUrlInput.value.trim()) {
+      if (!connectionState.urlAutofillPending) return;
+      connectionState.urlAutofillPending = false;
+      if (!connUrlInput.value.trim() && $('editIndex').value === '-1') {
         const hostname = window.location.hostname.toLowerCase();
         const isLocal = /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
           /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
@@ -6041,22 +6077,59 @@ function getConnectionDisplayName(conn, index) {
 }
 
 function initConnections() {
-  if (connectionState.connections.length === 0) {
+  if (!getActiveConnection()) {
     openConnModal();
     return;
   }
   if (connectionState.activeIndex >= connectionState.connections.length) connectionState.activeIndex = 0;
 }
 
-function openConnModal() {
+function handleUnauthorized(conn) {
+  connectionState.authRequired = true;
+  connectionState.connections.splice(connectionState.connections.indexOf(conn), 1);
+  connectionState.activeIndex = -1;
+  connectionState.pingStatus.delete(conn.url);
+  void persistConnections().then(persisted => {
+    if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
+  });
+
+  resetDisconnectedStatus();
   clearConnForm();
+  $('connUrl').value = conn.url;
+  openConnModal();
+  restartConnectionPingPolling();
+  syncUpdatesPanel();
+}
+
+function updateConnModalCloseState() {
+  const closeBtns = document.querySelectorAll('#connModal button[data-i18n="btnClose"]');
+  closeBtns.forEach(btn => {
+    btn.style.display = connectionState.authRequired ? 'none' : '';
+  });
+}
+
+function openConnModal() {
+  if (connectionState.authRequired) {
+    switchModalTab('connectionsPane', document.querySelector('#connModal .modal-tab-btn'));
+  } else {
+    clearConnForm();
+  }
   renderConnList();
   setModalState('connModal', true);
+  if (connectionState.authRequired) $('connKey').focus();
 }
 
 function closeConnModal() {
+  if (connectionState.authRequired) {
+    showAlertModal(t('upd_unauthorized'));
+    return;
+  }
   if (connectionState.connections.length === 0) {
     showAlertModal(t('alertNoConn'));
+    return;
+  }
+  if (!getActiveConnection()) {
+    showAlertModal(t('alertNeedSetup'));
     return;
   }
   setModalState('connModal', false);
@@ -6127,6 +6200,7 @@ function renderConnList() {
 
     const editButton = document.createElement('button');
     editButton.type = 'button';
+    editButton.disabled = connectionState.authRequired;
     editButton.className = 'icon-btn-sm secondary';
     const isEditing = Number.parseInt($('editIndex').value, 10) === index;
     editButton.title = t(isEditing ? 'btnCancelEdit' : 'btnEdit');
@@ -6142,6 +6216,7 @@ function renderConnList() {
 
     const deleteButton = document.createElement('button');
     deleteButton.type = 'button';
+    deleteButton.disabled = connectionState.authRequired;
     deleteButton.className = 'icon-btn-sm danger';
     deleteButton.title = t('btnDelete');
     deleteButton.appendChild(renderIcon('trash'));
@@ -6157,12 +6232,14 @@ function renderConnList() {
 }
 
 async function saveConnection() {
-  if (connectionState.saveInProgress) return;
-  const hadActiveConnection = Boolean(getBaseUrl());
+  if (connectionState.saveInProgress || connectionState.switchInProgress) return;
+  const wasAuthRequired = connectionState.authRequired;
+  const previousConnectionKey = getConfigConnectionKey();
   const name = $('connName').value.trim();
   const url = $('connUrl').value.trim().replace(/\/$/, '');
   const apiKey = $('connKey').value.trim();
   const editIndex = parseInt($('editIndex').value, 10);
+  const editedConn = connectionState.connections[editIndex];
 
   if (!url) {
     showAlertModal(t('alertNoUrl'));
@@ -6178,18 +6255,10 @@ async function saveConnection() {
   if (saveButton) saveButton.disabled = true;
 
   try {
-    const headers = { 'Content-Type': 'application/json' };
-    if (apiKey) headers['X-API-Key'] = apiKey;
-    const startedAt = performance.now();
-    const response = await fetchWithTimeout(`${url}/api/ping`, {
-      method: 'GET',
-      headers
-    }, 4000);
-    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
-    connectionState.pingStatus.set(url, {
-      available: true,
-      latencyMs: Math.max(0, Math.round(performance.now() - startedAt))
-    });
+    const pingStatus = await checkConnectionPing({ url, apiKey });
+    if (wasAuthRequired !== connectionState.authRequired ||
+      (editIndex >= 0 && connectionState.connections[editIndex] !== editedConn)) return;
+    connectionState.pingStatus.set(url, pingStatus);
   } catch (error) {
     showAlertModal(t('pingError') + (error instanceof Error ? error.message : String(error)));
     return;
@@ -6203,20 +6272,25 @@ async function saveConnection() {
   if (editIndex === -1) {
     connectionState.connections.push(newConn);
     connectionState.activeIndex = connectionState.connections.length - 1;
+  } else if (editedConn.url === url && editedConn.apiKey === apiKey) {
+    editedConn.name = name;
   } else {
     connectionState.connections[editIndex] = newConn;
   }
-  const persisted = await persistConnections();
-  if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
   if (previousUrl && previousUrl !== url) connectionState.pingStatus.delete(previousUrl);
+  connectionState.authRequired = false;
+  void persistConnections().then(persisted => {
+    if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
+  });
+  updateConnModalCloseState();
   clearConnForm();
   renderConnList();
   initConnections();
   syncUpdatesPanel();
   restartConnectionPingPolling();
-  fetchServiceStatus();
+  fetchServiceStatus().finally(startPolling);
   updateServiceFrameUrl();
-  if (!hadActiveConnection && $('configsTab').classList.contains('active')) {
+  if (previousConnectionKey !== getConfigConnectionKey() && $('configsTab').classList.contains('active')) {
     loadFileList({ refresh: true });
   }
 }
@@ -6232,15 +6306,17 @@ function editConnection(index) {
 }
 
 function deleteConnection(index) {
+  const conn = connectionState.connections[index];
   showConfirmModal(t('confirmDelete'), () => {
+    if (connectionState.authRequired || connectionState.connections[index] !== conn) return;
     const activeIndex = connectionState.activeIndex;
     connectionState.connections.splice(index, 1);
     if (index < activeIndex) {
       connectionState.activeIndex = activeIndex - 1;
     } else if (index === activeIndex) {
-      connectionState.activeIndex = Math.min(activeIndex, connectionState.connections.length - 1);
+      connectionState.activeIndex = -1;
+      resetDisconnectedStatus();
     }
-    connectionState.activeIndex = Math.max(0, connectionState.activeIndex);
     persistConnections().then(persisted => {
       if (!persisted) console.warn('Connection changes could not be saved to browser storage.');
     });
@@ -6255,6 +6331,7 @@ function deleteConnection(index) {
 }
 
 function clearConnForm() {
+  connectionState.urlAutofillPending = true;
   $('connUrl').value = '';
   $('connName').value = '';
   $('connKey').value = '';
@@ -6300,10 +6377,8 @@ async function pingConnectionsSequentially(runId) {
       let isAvailable = false;
       let latencyMs = null;
       try {
-        const headers = { 'Content-Type': 'application/json' };
-        if (conn.apiKey) headers['X-API-Key'] = conn.apiKey;
         const startedAt = performance.now();
-        const response = await fetchPollingStatus(conn.url.replace(/\/$/, ''), 'ping', headers, 3000, controller.signal);
+        const response = await fetchPollingStatus(conn.url.replace(/\/$/, ''), 'ping', getHeaders(conn), 3000, controller.signal);
         if (!response) continue;
         isAvailable = response.ok;
         if (isAvailable) latencyMs = Math.max(0, Math.round(performance.now() - startedAt));
@@ -6361,31 +6436,69 @@ function restartConnectionPingPolling() {
 }
 
 function getActiveConnection() {
-  if (connectionState.connections.length === 0) return null;
-  return connectionState.connections[connectionState.activeIndex] || connectionState.connections[0];
+  if (connectionState.authRequired || connectionState.activeIndex < 0) return null;
+  return connectionState.connections[connectionState.activeIndex] || connectionState.connections[0] || null;
 }
 
-function changeActiveConnection(indexStr) {
+async function checkConnectionPing(conn) {
+  const startedAt = performance.now();
+  const response = await fetchWithTimeout(`${conn.url.replace(/\/$/, '')}/api/ping`, {
+    headers: getHeaders(conn)
+  }, 4000);
+  if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText}`);
+  return { available: true, latencyMs: Math.max(0, Math.round(performance.now() - startedAt)) };
+}
+
+async function changeActiveConnection(indexStr) {
+  if (connectionState.switchInProgress || connectionState.saveInProgress) return;
   const nextIndex = Number.parseInt(indexStr, 10);
-  if (!Number.isInteger(nextIndex) || nextIndex < 0 ||
-    nextIndex >= connectionState.connections.length || nextIndex === connectionState.activeIndex) return;
-  if (hasUnsavedChanges()) {
-    showConfirmModal(t('confirmUnsaved'), () => {
-      editorState.originalFileContent = '';
-      executeChangeConnection(nextIndex);
+  const targetConn = connectionState.connections[nextIndex];
+  if (!targetConn || targetConn === getActiveConnection()) return;
+
+  connectionState.switchInProgress = true;
+  try {
+    const pingStatus = await checkConnectionPing(targetConn);
+    if (!connectionState.connections.includes(targetConn)) return;
+    connectionState.pingStatus.set(targetConn.url, pingStatus);
+  } catch (e) {
+    if (!connectionState.connections.includes(targetConn)) return;
+    connectionState.pingStatus.set(targetConn.url, {
+      available: false,
+      latencyMs: null
     });
+    renderConnList();
+    showAlertModal(t('switchConnError') + (e instanceof Error ? e.message : String(e)));
+    return;
+  } finally {
+    connectionState.switchInProgress = false;
+  }
+
+  const previousConn = getActiveConnection();
+  const applySwitch = (discardChanges = false) => {
+    const index = connectionState.connections.indexOf(targetConn);
+    if (index === -1 || getActiveConnection() !== previousConn || connectionState.saveInProgress) return;
+    if (discardChanges) editorState.originalFileContent = '';
+    executeChangeConnection(index);
+  };
+  if (hasUnsavedChanges()) {
+    showConfirmModal(t('confirmUnsaved'), () => applySwitch(true));
     return;
   }
-  executeChangeConnection(nextIndex);
+  applySwitch();
 }
 
 function executeChangeConnection(nextIndex) {
   connectionState.activeIndex = nextIndex;
+  if (connectionState.authRequired) {
+    connectionState.authRequired = false;
+    clearConnForm();
+    updateConnModalCloseState();
+  }
   prefSet('keen_active_index', connectionState.activeIndex);
   renderConnList();
   syncUpdatesPanel();
   showStatus('jsonStatus', t('statusSwitchedTo') + getConnectionDisplayName(getActiveConnection(), nextIndex));
-  fetchServiceStatus();
+  fetchServiceStatus().finally(startPolling);
   updateServiceFrameUrl();
   if ($('configsTab').classList.contains('active')) {
     loadFileList({ refresh: true });
@@ -6398,14 +6511,15 @@ async function apiError(res) {
 }
 
 function persistConnections() {
+  const activeIndex = connectionState.activeIndex < 0 && !connectionState.authRequired
+    ? 'none' : connectionState.activeIndex;
   return Promise.all([
     prefSet('keen_connections', JSON.stringify(connectionState.connections)),
-    prefSet('keen_active_index', connectionState.activeIndex)
+    prefSet('keen_active_index', activeIndex)
   ]).then(results => results.every(Boolean));
 }
 
-function getHeaders() {
-  const conn = getActiveConnection();
+function getHeaders(conn = getActiveConnection()) {
   const headers = { 'Content-Type': 'application/json' };
   if (conn && conn.apiKey) headers['X-API-Key'] = conn.apiKey;
   return headers;
@@ -6443,6 +6557,7 @@ function switchTab(tabId, btn, save = true) {
 }
 
 function executeSwitchTab(tabId, btn, save) {
+  const wasActive = $(tabId).classList.contains('active');
   document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
   $(tabId).classList.add('active');
@@ -6470,7 +6585,8 @@ function executeSwitchTab(tabId, btn, save) {
     updateServiceFrameUrl(true);
   } else if (tabId === 'configsTab') {
     const fileSelect = $('configFileSelect');
-    if (fileSelect && fileSelect.value === 'skeen' && editorState.editorMode !== 'form') {
+    if (!wasActive && fileSelect.value === 'skeen' && editorState.editorMode !== 'form' &&
+        editorState.loadedConfig?.conn === getActiveConnection() && editorState.loadedConfig?.fileKey === 'skeen') {
       switchEditorMode('form');
     }
     // The editor may have been measured while this tab was display:none.
@@ -7040,16 +7156,16 @@ async function fetchSystemTelemetryData() {
    Config & JSON Editor Operations
    ========================================================================== */
 function deepMerge(target, source) {
+  if (!source || typeof source !== 'object' || Array.isArray(source)) {
+    throw new TypeError('Expected a configuration object');
+  }
+  const merged = { ...target, ...source };
   for (const key of Object.keys(target)) {
-    if (source[key] !== undefined) {
-      if (typeof target[key] === 'object' && target[key] !== null && !Array.isArray(target[key])) {
-        deepMerge(target[key], source[key]);
-      } else {
-        target[key] = source[key];
-      }
+    if (Object.hasOwn(source, key) && target[key] && typeof target[key] === 'object' && !Array.isArray(target[key])) {
+      merged[key] = deepMerge(target[key], source[key]);
     }
   }
-  return target;
+  return merged;
 }
 
 function toggleAccordion(index) {
@@ -7070,6 +7186,7 @@ function toggleAccordion(index) {
 
 function syncFormToText() {
   if (editorState.editorMode !== 'form') return;
+  updateAccordionHeight();
   let formData;
   try {
     formData = collectFormData();
@@ -7082,12 +7199,6 @@ function syncFormToText() {
   editorState.cachedLines = textArea.value.split('\n');
   updateLineNumbers();
   updateEditorVisuals();
-
-  const activeItem = document.querySelector('#formEditorContainer .accordion-item.active');
-  if (activeItem) {
-    const body = activeItem.querySelector('.accordion-body');
-    body.style.maxHeight = (body.scrollHeight + 100) + 'px';
-  }
 }
 
 function switchEditorMode(mode) {
@@ -7113,33 +7224,24 @@ function switchEditorMode(mode) {
     }
   }
 
-  editorState.editorMode = mode;
-  prefSet('keen_editor_mode', mode);
-
   if (mode === 'form') {
     try {
-      let data = JSON.parse(textArea.value || '{}');
-      data = deepMerge(JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA)), data);
-      renderFormFields(data);
+      renderFormFields(deepMerge(SKEEN_DEFAULT_SCHEMA, JSON.parse(textArea.value || '{}')));
     } catch (e) {
       showAlertModal(t('alertInvalidJson'));
-      switchEditorMode('text');
-      return;
+      mode = 'text';
     }
+  }
+
+  editorState.editorMode = mode;
+  prefSet('keen_editor_mode', mode);
+  if (mode === 'form') {
     formContainer.style.display = 'flex';
     editorWrapper.style.display = 'none';
     btnForm.classList.add('active');
     btnText.classList.remove('active');
     formatBtn.style.display = 'none';
   } else {
-    let formData;
-    try {
-      formData = collectFormData();
-    } catch (error) {
-      showAlertModal(error.message);
-      return;
-    }
-    textArea.value = JSON.stringify(formData, null, 2);
     editorState.cachedLines = textArea.value.split('\n');
     updateLineNumbers();
     updateEditorVisuals();
@@ -7199,21 +7301,13 @@ function safeFormValue(value) {
 }
 
 function updateAccordionHeight() {
-  const activeItem = document.querySelector('#formEditorContainer .accordion-item.active');
-  if (activeItem) {
-    const body = activeItem.querySelector('.accordion-body');
-    if (body) {
-      body.style.maxHeight = (body.scrollHeight + 100) + 'px';
-    }
-  }
+  const body = document.querySelector('#formEditorContainer .accordion-item.active .accordion-body');
+  if (body) body.style.maxHeight = (body.scrollHeight + 100) + 'px';
 }
 
 function toggleSubfields(checkbox, subfieldsId) {
   const container = $(subfieldsId);
-  if (container) {
-    container.style.display = checkbox.checked ? '' : 'none';
-    updateAccordionHeight();
-  }
+  if (container) container.hidden = !checkbox.checked;
   syncFormToText();
 }
 
@@ -7225,42 +7319,40 @@ function renderCheckboxRow(label, helpKey, id, checked, subfieldsId = '') {
     `<input type="checkbox" class="sk-checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="${onchange}">`);
 }
 
-function renderSecretToggle(targetId) {
+function renderMaskedInput(id, inputHtml) {
   return `
-    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('${targetId}', this)" title="${escapeHtml(t('btnShowPassword'))}" data-i18n-title="btnShowPassword" aria-label="Toggle password visibility">
-      ${renderIcon('eye').outerHTML}
-    </button>
+    <div class="password-wrapper">
+      ${inputHtml}
+      <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('${id}', this)" title="${escapeHtml(t('btnShowPassword'))}" data-i18n-title="btnShowPassword" aria-label="Toggle password visibility">
+        ${renderIcon('eye').outerHTML}
+      </button>
+    </div>
   `;
 }
 
-function renderTextRow(label, helpKey, id, value, validation = '', type = 'text', masked = false) {
+function renderTextRow(label, helpKey, id, value, validation = '', type = 'text') {
   const validate = validation ? `validateField(this, '${validation}'); ` : '';
-  const inputType = masked ? 'password' : type;
-  const inputHtml = `<input type="${inputType}" class="sk-input" id="${id}" value="${safeFormValue(value)}" oninput="${validate}syncFormToText()">`;
-  const wrappedInput = masked
-    ? `<div class="password-wrapper">${inputHtml}${renderSecretToggle(id)}</div>`
-    : inputHtml;
-  return renderSettingRow(label, helpKey, wrappedInput);
+  const inputHtml = `<input type="${type}" class="sk-input" id="${id}" value="${safeFormValue(value)}" oninput="${validate}syncFormToText()">`;
+  return renderSettingRow(label, helpKey, type === 'password' ? renderMaskedInput(id, inputHtml) : inputHtml);
 }
 
 function renderArrayRow(label, helpKey, id, values, arrayName, validationType, masked = false) {
   const inputType = masked ? 'password' : 'text';
   const inputHtml = `<input type="${inputType}" class="sk-input cursor-pointer" id="${id}" readonly value="${safeFormValue(values.join(', '))}" onclick="openArrayModal('${id}', '${label}', formState.arrays.${arrayName}, '${validationType}')">`;
-  const wrappedInput = masked
-    ? `<div class="password-wrapper">${inputHtml}${renderSecretToggle(id)}</div>`
-    : inputHtml;
-  return renderSettingRow(label, helpKey, wrappedInput);
+  return renderSettingRow(label, helpKey, masked ? renderMaskedInput(id, inputHtml) : inputHtml);
+}
+
+function renderToggleGroup(label, helpKey, id, checked, ...rows) {
+  const subfieldsId = `${id}_subfields`;
+  return `${renderCheckboxRow(label, helpKey, id, checked, subfieldsId)}<div id="${subfieldsId}"${checked ? '' : ' hidden'}>${rows.join('')}</div>`;
 }
 
 function renderGeneralAccordion(data) {
   const sections = [
     renderSection(t('secAutoStart'), renderCheckboxRow(t('enabledLbl'), 'auto_start.enabled', 'f_auto_start_enabled', data.auto_start?.enabled)),
-    renderSection(t('secPolicy'), [
-      renderCheckboxRow(t('enabledLbl'), 'policy.enabled', 'f_policy_enabled', data.policy?.enabled, 'f_policy_subfields'),
-      `<div id="f_policy_subfields" style="${data.policy?.enabled ? '' : 'display: none;'}">`,
-      renderTextRow(t('secSegment'), 'policy.segment', 'f_policy_segment', data.policy?.segment, 'segment'),
-      `</div>`
-    ].join('')),
+    renderSection(t('secPolicy'), renderToggleGroup(t('enabledLbl'), 'policy.enabled', 'f_policy_enabled', data.policy?.enabled,
+      renderTextRow(t('secSegment'), 'policy.segment', 'f_policy_segment', data.policy?.segment, 'segment')
+    )),
     renderSection(t('secNetwork'), [
       renderCheckboxRow(t('secIpv6'), 'network.ipv6', 'f_network_ipv6', data.network?.ipv6),
       renderCheckboxRow(t('secTuning'), 'network.tuning', 'f_network_tuning', data.network?.tuning)
@@ -7279,22 +7371,19 @@ function renderSingboxAccordion(data) {
   const sections = [
     renderSection(t('secSingbox'), [
       renderCheckboxRow(t('secUseDir'), 'singbox.config.use_dir', 'f_singbox_config_use_dir', config?.use_dir),
-      renderTextRow(t('secConfigUrl'), 'singbox.config.url', 'f_singbox_config_url', config?.url, 'url', 'text', true),
+      renderTextRow(t('secConfigUrl'), 'singbox.config.url', 'f_singbox_config_url', config?.url, 'url', 'password'),
       renderCheckboxRow(t('secSplit'), 'singbox.config.split', 'f_singbox_config_split', config?.split),
       renderTextRow(t('secApiUrl'), 'singbox.api.url', 'f_singbox_api_url', api?.url, 'url'),
-      renderTextRow(t('secApiSecret'), 'singbox.api.secret', 'f_singbox_api_secret', api?.secret, '', 'text', true)
+      renderTextRow(t('secApiSecret'), 'singbox.api.secret', 'f_singbox_api_secret', api?.secret, '', 'password')
     ].join('')),
-    renderSection(t('secExtSingbox'), [
-      renderCheckboxRow(t('enabledLbl'), 'singbox.external.enabled', 'f_singbox_ext_enabled', external?.enabled, 'f_singbox_ext_subfields'),
-      `<div id="f_singbox_ext_subfields" style="${external?.enabled ? '' : 'display: none;'}">`,
+    renderSection(t('secExtSingbox'), renderToggleGroup(t('enabledLbl'), 'singbox.external.enabled', 'f_singbox_ext_enabled', external?.enabled,
       renderTextRow(t('secExtPath'), 'singbox.external.path', 'f_singbox_ext_path', external?.path),
       renderCheckboxRow(t('secUseDir'), 'singbox.external.config.use_dir', 'f_singbox_ext_cfg_use_dir', externalConfig?.use_dir),
-      renderTextRow(t('secConfigUrl'), 'singbox.external.config.url', 'f_singbox_ext_cfg_url', externalConfig?.url, 'url', 'text', true),
+      renderTextRow(t('secConfigUrl'), 'singbox.external.config.url', 'f_singbox_ext_cfg_url', externalConfig?.url, 'url', 'password'),
       renderCheckboxRow(t('secSplit'), 'singbox.external.config.split', 'f_singbox_ext_cfg_split', externalConfig?.split),
       renderTextRow(t('secApiUrl'), 'singbox.external.api.url', 'f_singbox_ext_api_url', externalApi?.url, 'url'),
-      renderTextRow(t('secApiSecret'), 'singbox.external.api.secret', 'f_singbox_ext_api_secret', externalApi?.secret, '', 'text', true),
-      `</div>`
-    ].join(''))
+      renderTextRow(t('secApiSecret'), 'singbox.external.api.secret', 'f_singbox_ext_api_secret', externalApi?.secret, '', 'password')
+    ))
   ].join('');
   return renderAccordion(1, t('secSingbox'), renderIcon('box').outerHTML, sections);
 }
@@ -7305,19 +7394,16 @@ function renderServicesAccordion(data) {
   const sections = [
     renderSection('SKeen API', [
       renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
-      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret', 'text', true),
+      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret', 'password'),
       renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text', true),
       renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
       renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
     ].join('')),
-    renderSection(t('secLocalProxy'), [
-      renderCheckboxRow(t('enabledLbl'), 'services.proxy.enabled', 'f_services_proxy_enabled', proxy?.enabled, 'f_services_proxy_subfields'),
-      `<div id="f_services_proxy_subfields" style="${proxy?.enabled ? '' : 'display: none;'}">`,
+    renderSection(t('secLocalProxy'), renderToggleGroup(t('enabledLbl'), 'services.proxy.enabled', 'f_services_proxy_enabled', proxy?.enabled,
       renderTextRow(t('secProxyPort'), 'services.proxy.port', 'f_services_proxy_port', proxy?.port, 'port'),
       renderTextRow(t('secProxyUser'), 'services.proxy.user', 'f_services_proxy_user', proxy?.user),
-      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass, '', 'password', true),
-      `</div>`
-    ].join(''))
+      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass, '', 'password')
+    ))
   ].join('');
   return renderAccordion(2, t('secServices'), renderIcon('services').outerHTML, sections);
 }
@@ -7330,23 +7416,19 @@ function renderFirewallAccordion(data) {
   const sections = [
     renderSection(t('secIntercept'), [
       renderCheckboxRow(t('secInterceptDns'), 'firewall.intercept.dns', 'f_firewall_intercept_dns', intercept?.dns),
-      renderCheckboxRow(t('secFakeip'), 'firewall.intercept.fakeip.enabled', 'f_firewall_fakeip_enabled', fakeip?.enabled, 'f_firewall_fakeip_subfields'),
-      `<div id="f_firewall_fakeip_subfields" style="${fakeip?.enabled ? '' : 'display: none;'}">`,
-      renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'mac'),
-      `</div>`
+      renderToggleGroup(t('secFakeip'), 'firewall.intercept.fakeip.enabled', 'f_firewall_fakeip_enabled', fakeip?.enabled,
+        renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'mac', true)
+      )
     ].join('')),
     renderSection(t('secExclude'), [
       renderArrayRow(t('secExcludePorts'), 'firewall.exclude.port', 'f_firewall_exclude_port_display', formState.arrays.excludePorts, 'excludePorts', 'portRange'),
       renderArrayRow(t('secExcludeV4'), 'firewall.exclude.ipv4_cidr', 'f_firewall_exclude_v4_display', formState.arrays.excludeV4, 'excludeV4', 'v4cidr'),
       renderArrayRow(t('secExcludeV6'), 'firewall.exclude.ipv6_cidr', 'f_firewall_exclude_v6_display', formState.arrays.excludeV6, 'excludeV6', 'v6cidr')
     ].join('')),
-    renderSection(t('secRedirectDns'), [
-      renderCheckboxRow(t('secRedirectDns'), 'firewall.redirect_dns.enabled', 'f_firewall_redirect_dns_enabled', redirectDns?.enabled, 'f_firewall_redirect_dns_subfields'),
-      `<div id="f_firewall_redirect_dns_subfields" style="${redirectDns?.enabled ? '' : 'display: none;'}">`,
+    renderSection(t('secRedirectDns'), renderToggleGroup(t('secRedirectDns'), 'firewall.redirect_dns.enabled', 'f_firewall_redirect_dns_enabled', redirectDns?.enabled,
       renderTextRow(t('secDnsPort'), 'firewall.redirect_dns.to_port', 'f_firewall_redirect_dns_port', redirectDns?.to_port, 'port'),
-      renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy),
-      `</div>`
-    ].join('')),
+      renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
+    )),
     renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router)),
     renderSection(t('secProxyIPv6'), renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)),
     renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
@@ -7370,11 +7452,10 @@ function renderUpdatesAccordion(data) {
     `<option value="${channel}" ${selected === channel ? 'selected' : ''}>${t(channelLabels[index])}</option>`
   ).join('');
   const section = renderSection(t('secUpdates'), [
-    renderCheckboxRow(t('secUpdateSingbox'), 'update.singbox.enabled', 'f_update_singbox_enabled', singbox?.enabled, 'f_update_singbox_subfields'),
-    `<div id="f_update_singbox_subfields" style="${singbox?.enabled ? '' : 'display: none;'}">`,
-    renderSettingRow(t('secUpdateSingboxChannel'), 'update.singbox.channel', `<select id="f_update_singbox_channel" onchange="syncFormToText()">${channelOptions}</select>`),
-    renderCheckboxRow(t('secBetaSingbox'), 'update.singbox.beta', 'f_update_singbox_beta', singbox?.beta),
-    `</div>`,
+    renderToggleGroup(t('secUpdateSingbox'), 'update.singbox.enabled', 'f_update_singbox_enabled', singbox?.enabled,
+      renderSettingRow(t('secUpdateSingboxChannel'), 'update.singbox.channel', `<select id="f_update_singbox_channel" onchange="syncFormToText()">${channelOptions}</select>`),
+      renderCheckboxRow(t('secBetaSingbox'), 'update.singbox.beta', 'f_update_singbox_beta', singbox?.beta)
+    ),
     renderCheckboxRow(t('secUpdateSkeen'), 'update.skeen.enabled', 'f_update_skeen_enabled', update?.skeen?.enabled),
     renderCheckboxRow(t('secUpdateSkeenApi'), 'update.skeen.api', 'f_update_skeen_api', update?.skeen?.api)
   ].join(''));
@@ -7383,6 +7464,7 @@ function renderUpdatesAccordion(data) {
 
 function renderFormFields(data) {
   const container = $('formEditorContainer');
+  formState.config = data;
   formState.arrays.apiCors = Array.isArray(data.services?.api?.cors_origin) ? [...data.services.api.cors_origin] : [];
   formState.arrays.fakeipClients = Array.isArray(data.firewall?.intercept?.fakeip?.clients) ? [...data.firewall.intercept.fakeip.clients] : [];
   formState.arrays.excludePorts = Array.isArray(data.firewall?.exclude?.port) ? [...data.firewall.exclude.port] : [];
@@ -7399,13 +7481,7 @@ function renderFormFields(data) {
   validateField($('f_services_api_secret'), 'apiSecret');
 
   if (formState.activeAccordionIndex !== -1) {
-    setTimeout(() => {
-      const activeItem = container.querySelector('.accordion-item.active');
-      if (activeItem) {
-        const body = activeItem.querySelector('.accordion-body');
-        body.style.maxHeight = (body.scrollHeight + 100) + 'px';
-      }
-    }, 50);
+    requestAnimationFrame(updateAccordionHeight);
   }
 }
 
@@ -7415,6 +7491,7 @@ function renderFormFields(data) {
 function openArrayModal(displayInputId, titleText, targetArrayRef, validationType = 'text') {
   $('arrayModalTitle').textContent = titleText;
   formState.arrayEditor.target = targetArrayRef;
+  formState.arrayEditor.draft = [...targetArrayRef];
   formState.arrayEditor.displayInputId = displayInputId;
   formState.arrayEditor.validationType = validationType;
 
@@ -7428,11 +7505,12 @@ function openArrayModal(displayInputId, titleText, targetArrayRef, validationTyp
 function renderArrayModalItems() {
   const listEl = $('arrayModalItemsList');
   listEl.innerHTML = '';
-  if (!formState.arrayEditor.target || formState.arrayEditor.target.length === 0) {
+  const { draft } = formState.arrayEditor;
+  if (draft.length === 0) {
     listEl.innerHTML = `<div style="color: var(--text-muted); font-size: 0.82rem; padding: 6px;">${t('emptyList')}</div>`;
     return;
   }
-  formState.arrayEditor.target.forEach((item, idx) => {
+  draft.forEach((item, idx) => {
     const row = document.createElement('div');
     row.className = 'array-item-row';
     const value = document.createElement('span');
@@ -7469,29 +7547,30 @@ function addArrayModalItem() {
   }
   input.classList.remove('invalid-input');
 
-  formState.arrayEditor.target.push(val);
+  formState.arrayEditor.draft.push(val);
   input.value = '';
   renderArrayModalItems();
 }
 
 function removeArrayModalItem(idx) {
-  formState.arrayEditor.target.splice(idx, 1);
+  formState.arrayEditor.draft.splice(idx, 1);
   renderArrayModalItems();
 }
 
 function saveArrayModal() {
-  if (formState.arrayEditor.displayInputId) {
-    $(formState.arrayEditor.displayInputId).value = formState.arrayEditor.target.join(', ');
-  }
-  setModalState('arrayEditModal', false);
-  formState.arrayEditor.target = null;
-  formState.arrayEditor.displayInputId = null;
+  const { target, draft, displayInputId } = formState.arrayEditor;
+  closeArrayModal();
+  const input = $(displayInputId);
+  if (!input || !Object.values(formState.arrays).includes(target)) return;
+  target.splice(0, target.length, ...draft);
+  input.value = target.join(', ');
   syncFormToText();
 }
 
 function closeArrayModal() {
   setModalState('arrayEditModal', false);
   formState.arrayEditor.target = null;
+  formState.arrayEditor.draft = [];
   formState.arrayEditor.displayInputId = null;
 }
 
@@ -7500,7 +7579,7 @@ function collectFormData() {
     return JSON.parse($('jsonEditor').value);
   }
 
-  let result = JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA));
+  const result = JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA));
 
   try {
     result.auto_start.enabled = $('f_auto_start_enabled')?.checked ? 1 : 0;
@@ -7511,7 +7590,6 @@ function collectFormData() {
     result.network.ipv6 = $('f_network_ipv6')?.checked ? 1 : 0;
     result.network.tuning = $('f_network_tuning')?.checked ? 1 : 0;
 
-    if (!result.services) result.services = {};
     result.services.api = {
       port: parseInt($('f_services_api_port')?.value) || 5000,
       secret: ($('f_services_api_secret')?.value || '').trim(),
@@ -7565,7 +7643,7 @@ function collectFormData() {
     throw err;
   }
 
-  return result;
+  return deepMerge(formState.config, result);
 }
 
 function validateWholeForm() {
@@ -7611,10 +7689,10 @@ function hasUnsavedChanges() {
     return true;
   }
 
-  if (fileKey === 'skeen' && editorState.baselineParsedJson) {
+  if (fileKey === 'skeen' && editorState.editorMode === 'form' && editorState.baselineParsedJson) {
     try {
-      const currentObj = editorState.editorMode === 'form' ? collectFormData() : JSON.parse(editorText);
-      return JSON.stringify(currentObj) !== JSON.stringify(editorState.baselineParsedJson);
+      const baseline = deepMerge(SKEEN_DEFAULT_SCHEMA, editorState.baselineParsedJson);
+      return JSON.stringify(collectFormData()) !== JSON.stringify(baseline);
     } catch {
       return true;
     }
@@ -8191,14 +8269,23 @@ function applyLanguage() {
 /* ==========================================================================
    API & Service Operations
    ========================================================================== */
+function updateConfigPreloader() {
+  const conn = getActiveConnection();
+  const list = editorState.fileListRequest;
+  togglePreloader(Boolean(conn && (editorState.fileRequest?.conn === conn ||
+    (list?.conn === conn && list.reloadConfig))));
+}
+
 async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
+  const conn = getActiveConnection();
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
   const select = $('configFileSelect');
   const prevSelected = select.value;
-  const wasSelectDisabled = select.disabled;
-
-  if (reloadConfig) togglePreloader(true);
+  const request = { conn, reloadConfig };
+  editorState.fileListRequest = request;
+  const isCurrent = () => editorState.fileListRequest === request && getActiveConnection() === conn;
+  updateConfigPreloader();
   closeCustomSelectById('configFileSelect');
   select.disabled = true;
   refreshCustomSelects(select);
@@ -8211,6 +8298,7 @@ async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
     });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     let files = await res.json();
+    if (!isCurrent()) return;
 
     if (!Array.isArray(files)) {
       throw new Error('Invalid file list response');
@@ -8218,7 +8306,6 @@ async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
     if (files.length === 0) {
       select.innerHTML = `<option value="">${t('noFilesAvailable')}</option>`;
       refreshCustomSelects(select);
-      if (reloadConfig) togglePreloader(false);
       return;
     }
 
@@ -8239,15 +8326,19 @@ async function loadFileList({ reloadConfig = true, refresh = false } = {}) {
 
     if (reloadConfig) await loadConfigFile();
   } catch (e) {
+    if (!isCurrent()) return;
     if (!refresh) {
       select.innerHTML = `<option value="">${t('errorLoadList')}</option>`;
       refreshCustomSelects(select);
     }
     showJsonError(e.message);
-    if (reloadConfig) togglePreloader(false);
   } finally {
-    select.disabled = wasSelectDisabled;
-    refreshCustomSelects(select);
+    if (editorState.fileListRequest === request) {
+      editorState.fileListRequest = null;
+      select.disabled = false;
+      refreshCustomSelects(select);
+      updateConfigPreloader();
+    }
   }
 }
 
@@ -8276,17 +8367,21 @@ function handleFileSelectChange() {
 
 async function loadConfigFile({ notifySuccess = false, successMessage = null } = {}) {
   if (hasUnsavedChanges()) {
+    const conn = getActiveConnection();
+    const fileKey = $('configFileSelect').value;
     showConfirmModal(t('confirmUnsaved'), () => {
+      if (getActiveConnection() !== conn || $('configFileSelect').value !== fileKey) return;
       editorState.originalFileContent = '';
       executeLoadConfigFile({ notifySuccess, successMessage });
     });
     return;
   }
 
-  executeLoadConfigFile({ notifySuccess, successMessage });
+  return executeLoadConfigFile({ notifySuccess, successMessage });
 }
 
 async function executeLoadConfigFile({ notifySuccess = false, successMessage = null } = {}) {
+  const conn = getActiveConnection();
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
   const fileSelect = $('configFileSelect');
@@ -8295,7 +8390,10 @@ async function executeLoadConfigFile({ notifySuccess = false, successMessage = n
 
   if (!fileKey) return;
 
-  togglePreloader(true);
+  const request = { conn };
+  editorState.fileRequest = request;
+  const isCurrent = () => editorState.fileRequest === request && getActiveConnection() === conn && fileSelect.value === fileKey;
+  updateConfigPreloader();
 
   try {
     const res = await fetchWithTimeout(`${baseUrl}/api/file?name=${encodeURIComponent(fileKey)}`, {
@@ -8304,6 +8402,7 @@ async function executeLoadConfigFile({ notifySuccess = false, successMessage = n
     });
     if (!res.ok) throw await apiError(res);
     const data = await res.json();
+    if (!isCurrent()) return;
     const editor = $('jsonEditor');
 
     editorFolds.clear();
@@ -8316,7 +8415,7 @@ async function executeLoadConfigFile({ notifySuccess = false, successMessage = n
 
     if (fileKey === 'skeen') {
       try {
-        editorState.baselineParsedJson = deepMerge(JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA)), JSON.parse(editor.value || '{}'));
+        editorState.baselineParsedJson = deepMerge(SKEEN_DEFAULT_SCHEMA, JSON.parse(editor.value || '{}'));
       } catch (e) {
         editorState.baselineParsedJson = null;
       }
@@ -8335,17 +8434,31 @@ async function executeLoadConfigFile({ notifySuccess = false, successMessage = n
     }
 
     editorState.loadedConnectionKey = getConfigConnectionKey();
+    editorState.loadedConfig = { conn, fileKey };
     if (notifySuccess) {
       showStatus('jsonStatus', successMessage || t('statusDataUpdated'));
     }
   } catch (e) {
-    showJsonError(e.message);
+    if (isCurrent()) showJsonError(e.message);
   } finally {
-    togglePreloader(false);
+    if (editorState.fileRequest === request) {
+      editorState.fileRequest = null;
+      updateConfigPreloader();
+    }
   }
 }
 
 async function saveConfigFile() {
+  const conn = getActiveConnection();
+  const fileSelect = $('configFileSelect');
+  const fileKey = fileSelect.value;
+  const loadedConfig = editorState.loadedConfig;
+  const isCurrent = () => getActiveConnection() === conn && fileSelect.value === fileKey &&
+    editorState.loadedConfig === loadedConfig;
+  if (!conn || loadedConfig?.conn !== conn || loadedConfig.fileKey !== fileKey) {
+    showStatus('jsonStatus', t('configNotLoaded'), true);
+    return;
+  }
   if (!hasUnsavedChanges()) {
     showStatus('jsonStatus', t('noChangesNeeded'), false);
     return;
@@ -8354,8 +8467,7 @@ async function saveConfigFile() {
   if (editorState.editorMode === 'form' && !validateWholeForm()) return;
 
   const editor = $('jsonEditor');
-  const fileSelect = $('configFileSelect');
-  const fileKey = fileSelect.value;
+  const submittedEditorValue = editor.value;
   const fileName = fileSelect.options[fileSelect.selectedIndex]?.text || '';
   const isTextFile = fileName.endsWith('.list') || fileName.endsWith('.txt');
 
@@ -8402,14 +8514,15 @@ async function saveConfigFile() {
       body: JSON.stringify({ name: fileKey, content: contentToSend })
     });
     if (!res.ok) throw await apiError(res);
+    if (!isCurrent()) return;
 
-    if (fileKey === 'skeen' && editorState.editorMode === 'form') {
+    if (fileKey === 'skeen' && editorState.editorMode === 'form' && editor.value === submittedEditorValue) {
       editor.value = contentToSend;
     }
-    editorState.originalFileContent = editorFolds.size > 0 ? editorText : editor.value;
+    editorState.originalFileContent = contentToSend;
 
     if (fileKey === 'skeen' && parsedContentForBaseline) {
-      editorState.baselineParsedJson = deepMerge(JSON.parse(JSON.stringify(SKEEN_DEFAULT_SCHEMA)), parsedContentForBaseline);
+      editorState.baselineParsedJson = parsedContentForBaseline;
     }
 
     showStatus('jsonStatus', t('statusSaved'));
@@ -8418,7 +8531,7 @@ async function saveConfigFile() {
       await loadFileList({ reloadConfig: false, refresh: true });
     }
   } catch (e) {
-    showJsonError(e.message);
+    if (isCurrent()) showJsonError(e.message);
   }
 }
 
@@ -8463,20 +8576,33 @@ function clearTerminalOutput() {
   $('cmdOutput').textContent = t('waitingOutput');
 }
 
+function resetDisconnectedStatus() {
+  closeSystemTelemetryModal();
+  serviceState.isServerConnected = false;
+  serviceState.isServiceRunning = false;
+  serviceState.statusLoaded = true;
+  $('sysTelemetryBtn').disabled = true;
+  updateStatusBadge(null, true);
+  renderDynamicActions();
+  updateConfigPreloader();
+}
+
 async function fetchServiceStatus() {
   if (document.hidden || !$('skeenTab').classList.contains('active')) {
     return;
   }
   const baseUrl = getBaseUrl();
   if (!baseUrl || serviceState.statusRequestInProgress) return;
+  const conn = getActiveConnection();
 
   serviceState.statusRequestInProgress = true;
   try {
     const res = await fetchPollingStatus(baseUrl, 'status', getHeaders());
-    if (!res) return;
+    if (!res || getActiveConnection() !== conn) return;
 
     if (res.ok) {
       const data = await res.json();
+      if (getActiveConnection() !== conn) return;
       serviceState.isServiceRunning = data.running;
       serviceState.statusLoaded = true;
       serviceState.isServerConnected = true;
@@ -8491,6 +8617,7 @@ async function fetchServiceStatus() {
       renderDynamicActions();
     }
   } catch (e) {
+    if (getActiveConnection() !== conn) return;
     serviceState.isServerConnected = false;
     serviceState.statusLoaded = true;
     $('sysTelemetryBtn').disabled = true;
@@ -9301,7 +9428,7 @@ async function downloadBackup(id) {
   session.error = '';
   renderBackupsPanel();
   try {
-    const response = await fetch(`${session.url}/api/backups/archive?id=${encodeURIComponent(id)}`, {
+    const response = await fetchApi(`${session.url}/api/backups/archive?id=${encodeURIComponent(id)}`, {
       headers: session.headers, signal: AbortSignal.timeout(backupTransferTimeout),
     });
     if (!response.ok) throw await apiError(response);
