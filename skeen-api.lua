@@ -1453,16 +1453,31 @@ local function load_api_config()
   end
 
   local data = decode_json_table(out)
-  if data then
-    return data
+  -- Do not start without authentication if the configured key could not be read.
+  if not data then daemon_error("Failed to load API configuration") end
+  ---@cast data -nil
+  return data
+end
+
+local function api_secret_error(secret)
+  if secret == "" then return end
+  if type(secret) ~= "string" or #secret:gsub("[\128-\191]", "") < 8 or
+      not secret:find("[A-Za-z]") or not secret:find("[0-9]") then
+    return "API secret must have at least 8 characters, including an ASCII letter and a digit"
   end
 
-  return {
-    port = 3000,
-    secret = "",
-    cors_origin = { "*" },
-    dashboard = 1
-  }
+  -- Ignore cosmetic punctuation around a word and its numeric prefix or suffix.
+  local core = secret:lower():gsub("^[%p%s]+", ""):gsub("[%p%s]+$", "")
+  if core:match("^[a-z]+[%p%s]*[0-9]+$") or core:match("^[0-9]+[%p%s]*[a-z]+$") then
+    return "API secret is too predictable; avoid a word with only a numeric prefix or suffix"
+  end
+
+  -- Ignore separators: a repeated block is unchanged by a non-trivial rotation.
+  local sequence = core:gsub("[%p%s]", "")
+  local repeat_at = (sequence .. sequence):find(sequence, 2, true)
+  if repeat_at and repeat_at <= #sequence then
+    return "API secret is too predictable; avoid repeating the same block"
+  end
 end
 
 -- Match incoming Origin header against allowed CORS policies
@@ -1499,7 +1514,12 @@ local PORT = tonumber(api_config.port)
 if not PORT or PORT % 1 ~= 0 or PORT < 1 or PORT > 65535 then
   PORT = 3000
 end
-local SECRET = type(api_config.secret) == "string" and api_config.secret or ""
+local SECRET = api_config.secret
+if SECRET == nil then SECRET = "" end
+do
+  local err = api_secret_error(SECRET)
+  if err then daemon_error(err) end
+end
 local DASHBOARD = (api_config.dashboard == 1)
 
 local MAX_BODY_SIZE = 1024 * 1024 -- Hard limit for incoming HTTP request body size: 1 MB
@@ -1549,10 +1569,7 @@ local rate_limit_unauth = new_limiter(RATE_LIMIT_UNAUTH)
 -- Let the socket report whether the address and port can be bound.
 local server, bind_error = socket.bind("0.0.0.0", PORT)
 if not server then
-  local message = string.format("Cannot listen on port %d: %s", PORT, bind_error or "unknown error")
-  if arg[2] == "--daemon" then daemon_error(message) end
-  io.stderr:write("[ERROR] " .. message .. "\n")
-  os.exit(1)
+  daemon_error(string.format("Cannot listen on port %d: %s", PORT, bind_error or "unknown error"))
 end
 local startup_message = "API server started on port " .. PORT
 if arg[2] == "--daemon" then log_api("daemon.notice", startup_message) end
