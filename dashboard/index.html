@@ -4325,6 +4325,8 @@ const translations = {
   alertCorruptConnections: { ru: "Сохраненные подключения повреждены или имеют неверный формат. Они не загружены; добавьте их заново.", en: "Saved connections are corrupted or have an invalid format. They were not loaded; please add them again." },
   alertInvalidJson: { ru: "Ошибка в формате JSON. Исправьте синтаксис в текстовом режиме.", en: "JSON syntax error. Fix it in text mode." },
   alertInvalidForm: { ru: "Исправьте подсвеченные ошибки в форме перед сохранением!", en: "Fix highlighted form errors before saving!" },
+  apiSecretRequirements: { ru: "Секрет API должен содержать минимум 8 символов, включая латинскую букву и цифру.", en: "The API secret must contain at least 8 characters, including an ASCII letter and a digit." },
+  apiSecretPredictable: { ru: "Секрет API слишком простой: не используйте слово с цифрами только в начале или конце либо повторяющиеся блоки.", en: "The API secret is too predictable: avoid a word with only a numeric prefix or suffix, or repeated blocks." },
   titleRestore: { ru: "Восстановить", en: "Restore" },
   titleFullscreen: { ru: "На весь экран", en: "Fullscreen" },
   cmdReload: { ru: "reload - Перезагрузка sing-box", en: "reload - Reload sing-box" },
@@ -5163,6 +5165,22 @@ function isValidPortRange(value) {
   return start <= 65535 && end <= 65535 && start <= end;
 }
 
+function getApiSecretError(secret) {
+  if (!secret) return '';
+  if ([...secret].length < 8 || !/[A-Za-z]/.test(secret) || !/[0-9]/.test(secret)) {
+    return 'apiSecretRequirements';
+  }
+
+  // Match the ASCII punctuation and whitespace ignored by the Lua validator.
+  const core = secret.replace(/[A-Z]/g, char => char.toLowerCase())
+    .replace(/[\x09-\x0d\x20-\x2f\x3a-\x40\x5b-\x60\x7b-\x7e]+/g,
+      (match, offset) => offset === 0 || offset + match.length === secret.length ? '' : ' ');
+  if (/^(?:[a-z]+ ?[0-9]+|[0-9]+ ?[a-z]+)$/.test(core)) return 'apiSecretPredictable';
+  const sequence = core.replaceAll(' ', '');
+  const repeatAt = (sequence + sequence).indexOf(sequence, 1);
+  return repeatAt !== -1 && repeatAt < sequence.length ? 'apiSecretPredictable' : '';
+}
+
 function validateField(inputElement, type) {
   if (!inputElement) return true;
   const val = inputElement.value.trim();
@@ -5177,6 +5195,7 @@ function validateField(inputElement, type) {
   else if (type === 'segment') isValid = VALIDATORS.segment.test(val);
   else if (type === 'mac') isValid = VALIDATORS.mac.test(val);
   else if (type === 'ip') isValid = VALIDATORS.ipv4.test(val) || VALIDATORS.ipv6.test(val);
+  else if (type === 'apiSecret') isValid = !getApiSecretError(val);
 
   inputElement.classList.toggle('invalid-input', !isValid);
   return isValid;
@@ -7234,7 +7253,7 @@ function renderServicesAccordion(data) {
   const sections = [
     renderSection('SKeen API', [
       renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
-      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret),
+      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret'),
       renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text'),
       renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
       renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
@@ -7317,6 +7336,7 @@ function renderFormFields(data) {
     renderFirewallAccordion(data),
     renderUpdatesAccordion(data)
   ].join('');
+  validateField($('f_services_api_secret'), 'apiSecret');
 
   if (formState.activeAccordionIndex !== -1) {
     setTimeout(() => {
@@ -7490,6 +7510,11 @@ function collectFormData() {
 
 function validateWholeForm() {
   if (editorState.editorMode !== 'form') return true;
+  const secretInput = $('f_services_api_secret');
+  if (!validateField(secretInput, 'apiSecret')) {
+    showAlertModal(t(getApiSecretError(secretInput.value.trim())));
+    return false;
+  }
   const invalidFields = document.querySelectorAll('#formEditorContainer .invalid-input');
   if (invalidFields.length > 0) {
     showAlertModal(t('alertInvalidForm'));
