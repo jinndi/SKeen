@@ -3366,7 +3366,9 @@ input[type="text"].sk-input.cursor-pointer {
   border: none;
   cursor: pointer;
   color: var(--text-muted);
-  padding: 6px;
+  padding: 4px;
+  width: 24px;
+  height: 24px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6467,6 +6469,10 @@ function executeSwitchTab(tabId, btn, save) {
     ensureServicesSelectorInitialized();
     updateServiceFrameUrl(true);
   } else if (tabId === 'configsTab') {
+    const fileSelect = $('configFileSelect');
+    if (fileSelect && fileSelect.value === 'skeen' && editorState.editorMode !== 'form') {
+      switchEditorMode('form');
+    }
     // The editor may have been measured while this tab was display:none.
     // Recompute its visible highlight window after the tab gets layout.
     requestAnimationFrame(() => {
@@ -7219,15 +7225,31 @@ function renderCheckboxRow(label, helpKey, id, checked, subfieldsId = '') {
     `<input type="checkbox" class="sk-checkbox" id="${id}" ${checked ? 'checked' : ''} onchange="${onchange}">`);
 }
 
-function renderTextRow(label, helpKey, id, value, validation = '', type = 'text') {
-  const validate = validation ? `validateField(this, '${validation}'); ` : '';
-  return renderSettingRow(label, helpKey,
-    `<input type="${type}" class="sk-input" id="${id}" value="${safeFormValue(value)}" oninput="${validate}syncFormToText()">`);
+function renderSecretToggle(targetId) {
+  return `
+    <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility('${targetId}', this)" title="${escapeHtml(t('btnShowPassword'))}" data-i18n-title="btnShowPassword" aria-label="Toggle password visibility">
+      ${renderIcon('eye').outerHTML}
+    </button>
+  `;
 }
 
-function renderArrayRow(label, helpKey, id, values, arrayName, validationType) {
-  return renderSettingRow(label, helpKey,
-    `<input type="text" class="sk-input cursor-pointer" id="${id}" readonly value="${safeFormValue(values.join(', '))}" onclick="openArrayModal('${id}', '${label}', formState.arrays.${arrayName}, '${validationType}')">`);
+function renderTextRow(label, helpKey, id, value, validation = '', type = 'text', masked = false) {
+  const validate = validation ? `validateField(this, '${validation}'); ` : '';
+  const inputType = masked ? 'password' : type;
+  const inputHtml = `<input type="${inputType}" class="sk-input" id="${id}" value="${safeFormValue(value)}" oninput="${validate}syncFormToText()">`;
+  const wrappedInput = masked
+    ? `<div class="password-wrapper">${inputHtml}${renderSecretToggle(id)}</div>`
+    : inputHtml;
+  return renderSettingRow(label, helpKey, wrappedInput);
+}
+
+function renderArrayRow(label, helpKey, id, values, arrayName, validationType, masked = false) {
+  const inputType = masked ? 'password' : 'text';
+  const inputHtml = `<input type="${inputType}" class="sk-input cursor-pointer" id="${id}" readonly value="${safeFormValue(values.join(', '))}" onclick="openArrayModal('${id}', '${label}', formState.arrays.${arrayName}, '${validationType}')">`;
+  const wrappedInput = masked
+    ? `<div class="password-wrapper">${inputHtml}${renderSecretToggle(id)}</div>`
+    : inputHtml;
+  return renderSettingRow(label, helpKey, wrappedInput);
 }
 
 function renderGeneralAccordion(data) {
@@ -7257,20 +7279,20 @@ function renderSingboxAccordion(data) {
   const sections = [
     renderSection(t('secSingbox'), [
       renderCheckboxRow(t('secUseDir'), 'singbox.config.use_dir', 'f_singbox_config_use_dir', config?.use_dir),
-      renderTextRow(t('secConfigUrl'), 'singbox.config.url', 'f_singbox_config_url', config?.url, 'url'),
+      renderTextRow(t('secConfigUrl'), 'singbox.config.url', 'f_singbox_config_url', config?.url, 'url', 'text', true),
       renderCheckboxRow(t('secSplit'), 'singbox.config.split', 'f_singbox_config_split', config?.split),
       renderTextRow(t('secApiUrl'), 'singbox.api.url', 'f_singbox_api_url', api?.url, 'url'),
-      renderTextRow(t('secApiSecret'), 'singbox.api.secret', 'f_singbox_api_secret', api?.secret)
+      renderTextRow(t('secApiSecret'), 'singbox.api.secret', 'f_singbox_api_secret', api?.secret, '', 'text', true)
     ].join('')),
     renderSection(t('secExtSingbox'), [
       renderCheckboxRow(t('enabledLbl'), 'singbox.external.enabled', 'f_singbox_ext_enabled', external?.enabled, 'f_singbox_ext_subfields'),
       `<div id="f_singbox_ext_subfields" style="${external?.enabled ? '' : 'display: none;'}">`,
       renderTextRow(t('secExtPath'), 'singbox.external.path', 'f_singbox_ext_path', external?.path),
       renderCheckboxRow(t('secUseDir'), 'singbox.external.config.use_dir', 'f_singbox_ext_cfg_use_dir', externalConfig?.use_dir),
-      renderTextRow(t('secConfigUrl'), 'singbox.external.config.url', 'f_singbox_ext_cfg_url', externalConfig?.url, 'url'),
+      renderTextRow(t('secConfigUrl'), 'singbox.external.config.url', 'f_singbox_ext_cfg_url', externalConfig?.url, 'url', 'text', true),
       renderCheckboxRow(t('secSplit'), 'singbox.external.config.split', 'f_singbox_ext_cfg_split', externalConfig?.split),
       renderTextRow(t('secApiUrl'), 'singbox.external.api.url', 'f_singbox_ext_api_url', externalApi?.url, 'url'),
-      renderTextRow(t('secApiSecret'), 'singbox.external.api.secret', 'f_singbox_ext_api_secret', externalApi?.secret),
+      renderTextRow(t('secApiSecret'), 'singbox.external.api.secret', 'f_singbox_ext_api_secret', externalApi?.secret, '', 'text', true),
       `</div>`
     ].join(''))
   ].join('');
@@ -7283,8 +7305,8 @@ function renderServicesAccordion(data) {
   const sections = [
     renderSection('SKeen API', [
       renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
-      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret'),
-      renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text'),
+      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret', 'text', true),
+      renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text', true),
       renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
       renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
     ].join('')),
@@ -7293,7 +7315,7 @@ function renderServicesAccordion(data) {
       `<div id="f_services_proxy_subfields" style="${proxy?.enabled ? '' : 'display: none;'}">`,
       renderTextRow(t('secProxyPort'), 'services.proxy.port', 'f_services_proxy_port', proxy?.port, 'port'),
       renderTextRow(t('secProxyUser'), 'services.proxy.user', 'f_services_proxy_user', proxy?.user),
-      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass),
+      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass, '', 'password', true),
       `</div>`
     ].join(''))
   ].join('');
