@@ -241,12 +241,13 @@ body {
    3. Navigation & Header
    ========================================================================== */
 .navbar {
+  --nav-surface: color-mix(in oklab, var(--surface-inset-base) calc(15% + var(--dashboard-surface-opacity) * 59%), transparent);
+  --nav-control-surface: color-mix(in oklab, var(--nav-surface), var(--surface-inset-base) var(--control-tint-strength));
+  --nav-inset-strength: clamp(0%, calc((0.4 - var(--dashboard-surface-opacity)) * 100% / 0.3), 100%);
   --navbar-blur: calc(max(3px, var(--dashboard-background-blur, 0px)) + (1 - var(--dashboard-surface-opacity)) * 6px);
   --nav-hover-tint: rgb(255 255 255 / 0.06);
   --nav-outline: color-mix(in oklab, var(--border-color) 45%, transparent);
   --nav-rim: inset 0 1px 0 rgb(255 255 255 / 0.06);
-  --nav-surface: color-mix(in oklab, var(--surface-inset-base) calc(15% + var(--dashboard-surface-opacity) * 59%), transparent);
-  --nav-control-surface: color-mix(in oklab, var(--nav-surface), var(--surface-inset-base) var(--control-tint-strength));
 
   background-color: var(--navbar-bg);
   backdrop-filter: blur(var(--navbar-blur));
@@ -277,7 +278,7 @@ body {
   flex-shrink: 0;
   gap: 2px;
   padding: 2px;
-  background-color: var(--nav-control-surface);
+  background-color: color-mix(in oklab, var(--nav-control-surface), var(--surface-inset) var(--nav-inset-strength));
   border-radius: var(--radius-full);
   border: 1px solid var(--nav-outline);
 }
@@ -538,7 +539,8 @@ button.success-btn:active:not(:disabled) {
 .nav-controls .icon-btn {
   --nav-action-base: color-mix(in oklab, var(--nav-control-surface), var(--text-color) 4%);
   --nav-action-surface: var(--nav-action-base);
-  background-color: var(--nav-action-surface);
+  --nav-action-bg: color-mix(in oklab, var(--nav-action-surface), var(--surface-inset) var(--nav-inset-strength));
+  background-color: var(--nav-action-bg);
 }
 
 :root:not([data-theme="light"]) .nav-controls .icon-btn {
@@ -548,12 +550,12 @@ button.success-btn:active:not(:disabled) {
 
 @media (hover: hover) {
   .nav-controls .icon-btn:hover:not(:disabled) {
-    background-color: color-mix(in oklab, var(--nav-action-surface), var(--nav-hover-tint) 24%);
+    background-color: color-mix(in oklab, var(--nav-action-bg), var(--nav-hover-tint) 24%);
   }
 }
 
 .nav-controls .icon-btn:active:not(:disabled) {
-  background-color: color-mix(in oklab, var(--nav-action-surface), var(--nav-hover-tint) 36%);
+  background-color: color-mix(in oklab, var(--nav-action-bg), var(--nav-hover-tint) 36%);
 }
 
 .icon-btn-sm {
