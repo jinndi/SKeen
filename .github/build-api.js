@@ -9,28 +9,7 @@ const repositoryDir = path.resolve(__dirname, "..");
 const dashboardRequire = createRequire(path.join(dashboardDir, "package.json"));
 const luamin = dashboardRequire("luamin");
 
-const HTML_GZIP_PLACEHOLDER = "__HTML_GZIP_PLACEHOLDER__";
-
-// Keep the Lua source ASCII. Lua reconstructs the bytes while parsing the
-// literal, so serving the gzip payload needs no runtime decoding or copying.
-function luaByteString(bytes) {
-  const parts = ['"'];
-  for (let i = 0; i < bytes.length; i++) {
-    const byte = bytes[i];
-    if (byte === 0x22 || byte === 0x5c) { // quote or backslash
-      parts.push("\\", String.fromCharCode(byte));
-    } else if (byte >= 0x20 && byte <= 0x7e) {
-      parts.push(String.fromCharCode(byte));
-    } else {
-      const next = bytes[i + 1];
-      // Lua reads up to three digits per escape; pad only before a literal digit.
-      const digits = String(byte);
-      parts.push("\\", next >= 0x30 && next <= 0x39 ? digits.padStart(3, "0") : digits);
-    }
-  }
-  parts.push('"');
-  return parts.join("");
-}
+const HTML_GZIP_BASE64_PLACEHOLDER = "__HTML_GZIP_BASE64_PLACEHOLDER__";
 
 async function build() {
   console.log("Starting SKeen API build...");
@@ -68,8 +47,8 @@ async function build() {
     mtime: 0,
   });
 
-  // 3. Embed the precompressed HTML as a Lua byte string.
-  const gzipLuaString = luaByteString(gzipHtml);
+  // 3. Keep the Lua source ASCII without expanding gzip bytes into decimal escapes.
+  const gzipBase64 = gzipHtml.toString("base64");
 
   console.log(
     `HTML gzip (${minHtmlBuffer.length} -> ${gzipHtml.length} bytes, ` +
@@ -77,7 +56,7 @@ async function build() {
   );
 
   console.log(
-    `Gzip Lua literal (${gzipHtml.length} -> ${Buffer.byteLength(gzipLuaString)} bytes)`,
+    `Gzip Base64 (${gzipHtml.length} -> ${gzipBase64.length} bytes)`,
   );
 
   // Read Lua template and replace the API version placeholder.
@@ -127,7 +106,7 @@ async function build() {
     `["/${file}"]="${contents.toString("base64")}"`,
   ).join(",") + "}";
   const replacements = {
-    [HTML_GZIP_PLACEHOLDER]: gzipLuaString,
+    [HTML_GZIP_BASE64_PLACEHOLDER]: `"${gzipBase64}"`,
     __PWA_ASSETS_PLACEHOLDER__: pwaLuaTable,
   };
   for (const [placeholder, value] of Object.entries(replacements)) {

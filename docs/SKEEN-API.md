@@ -55,7 +55,7 @@ Run `npm --prefix dashboard run build:api` to produce the single `dist/skeen-api
 ### Disk Space Requirements
 
 Approximate installation footprint:
-- **SKeen API (backend, dashboard, and PWA assets)**: ~220 KiB
+- **SKeen API (backend, dashboard, and PWA assets)**: ~160 KiB
 - **Lua package (`opkg package: lua`)**: ~20 KB
 - **LuaSocket package (`opkg package: luasocket`)**: ~250 KB
 

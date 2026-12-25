@@ -1540,13 +1540,12 @@ local POLL_PATHS = {
   ["/api/backups"] = true,
 }
 
--- The build script replaces the placeholder with the gzip bytes during packaging.
--- Decimal escapes keep arbitrary binary bytes valid in this Lua string literal.
+-- Decode the packaged gzip once at startup; HTTP responses reuse the gzip bytes.
 local EMBEDDED_HTML_GZIP, PWA_ASSETS, decode_base64
 if DASHBOARD then
-  EMBEDDED_HTML_GZIP = "__HTML_GZIP_PLACEHOLDER__"
-  PWA_ASSETS = "__PWA_ASSETS_PLACEHOLDER__"
   decode_base64 = require("mime").unb64 -- part of LuaSocket
+  EMBEDDED_HTML_GZIP = decode_base64("__HTML_GZIP_BASE64_PLACEHOLDER__")
+  PWA_ASSETS = "__PWA_ASSETS_PLACEHOLDER__"
 end
 
 local PWA_CONTENT_TYPES = {
