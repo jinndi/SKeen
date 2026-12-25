@@ -1,5 +1,16 @@
 # Changelog
 
+## [6.0.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.26.0...SKeen-v6.0.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* Configured API secrets must contain at least eight characters, including an ASCII letter and a digit. Secrets consisting of a word with only a numeric prefix or suffix, or of a repeated block, are rejected at startup.
+
+### api
+
+* reject invalid startup configuration and weak secrets ([a01a92c](https://github.com/jinndi/SKeen/commit/a01a92cb2bbbcb2dc2de179880ea0a289658a961))
+
 ## [5.26.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.25.1...SKeen-v5.26.0) (2026-12-24)
 
 
