@@ -2,25 +2,18 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.1.0](https://github.com/jinndi/SKeen/compare/e858c82126f5b2683469e85651b039668f9e7ced...327091c8723a1a6f7a6a81f358bde7962a0f2882) (2026-12-25)
+
+* **api:** Bump API version to v2.1.0 ([327091c](https://github.com/jinndi/SKeen/commit/327091c8723a1a6f7a6a81f358bde7962a0f2882))
+* **dashboard:** improve navbar control contrast at low opacity ([847025d](https://github.com/jinndi/SKeen/commit/847025d40e2cf63166022bdfc00403b7f12c10ae))
+* **api:** embed gzipped dashboard HTML as base64 ([ab7cb2c](https://github.com/jinndi/SKeen/commit/ab7cb2c2249177c79fe852773a995a73802da528))
+* **dashboard:** refine transparency and interaction styles ([48b5d30](https://github.com/jinndi/SKeen/commit/48b5d305e6d17e9aad7ac577d10b18363dc69a36))
+* **dashboard:** improve connection recovery and config editing ([695da9e](https://github.com/jinndi/SKeen/commit/695da9eb3e65e1ecaff4c108593f61cbd267b5ea))
+* **dashboard:** mask sensitive configuration fields with visibility toggles ([e0b7d6e](https://github.com/jinndi/SKeen/commit/e0b7d6e2cc25040c58bbc4e7a20cc25ed0139b68))
+* **dashboard:** conditionally display nested configuration fields ([293644b](https://github.com/jinndi/SKeen/commit/293644b09155ecc0620357508eb0ab9be8ceb274))
+* **dashboard:** autofill connection url on input focus ([82cfde5](https://github.com/jinndi/SKeen/commit/82cfde56b719fa3438b6513c646aed18b163cec2))
+
 ## [2.0.0](https://github.com/jinndi/SKeen/compare/e1a2659232e83601c099abf3c8ea445f723689c7...e858c82126f5b2683469e85651b039668f9e7ced) (2026-12-25)
-
-⚠ BREAKING CHANGES
-
-* Configured API secrets must contain at least eight
-characters, including an ASCII letter and a digit. Secrets consisting
-of a word with only a numeric prefix or suffix, or of a repeated block,
-are rejected at startup.
-
-* Upgrade order: If your existing API secret does not meet the new requirements, replace services.api.secret in skeen.json before updating and restarting SKeen API. The running API continues to use the old key until it restarts. After the restart, update the key in the dashboard’s connection settings and verify access. If you intentionally leave the secret empty, no migration is needed.
-
----
-RU:
-
-* Если секретный ключ API задан, он должен содержать не менее восьми символов, включая хотя бы одну латинскую букву и одну цифру. Ключи, состоящие из слова с цифрами только в начале или в конце, а также ключи из повторяющихся блоков отклоняются при запуске API.
-
-* Порядок обновления. Если текущий ключ не соответствует новым требованиям, замените services.api.secret в skeen.json до обновления и перезапуска SKeen API. До перезапуска работающий API продолжит использовать старый ключ. После перезапуска укажите новый ключ в настройках подключения панели и проверьте доступ. Если вы намеренно оставили ключ пустым, менять настройки не нужно.
-
----
 
 * **api:** Bump API version to v2.0.0 ([e858c82](https://github.com/jinndi/SKeen/commit/e858c82126f5b2683469e85651b039668f9e7ced))
 * **dashboard:** flag weak API secrets in the settings form ([28daf2b](https://github.com/jinndi/SKeen/commit/28daf2bedb1b841c2639ccc1d45826c60419e886))
