@@ -5908,6 +5908,23 @@ window.addEventListener('DOMContentLoaded', async () => {
   renderExtraParamOptions();
   setupCustomSelects();
 
+  const connUrlInput = $('connUrl');
+  if (connUrlInput) {
+    connUrlInput.addEventListener('focus', () => {
+      if (!connUrlInput.value.trim()) {
+        const hostname = window.location.hostname.toLowerCase();
+        const isLocal = /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+          /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
+          /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname);
+        const isKeenDomain = /\.(keenetic\.(net|com|pro|link)|netcraze\.(io|club|link|pro|ru))$/.test(hostname);
+        if (isLocal || isKeenDomain) {
+          connUrlInput.value = window.location.origin;
+          connUrlInput.select();
+        }
+      }
+    });
+  }
+
   const storedTab = prefGet('keen_active_tab');
   const savedTab = ['skeenTab', 'configsTab', 'servicesTab'].includes(storedTab) ? storedTab : 'skeenTab';
   const tabIndex = savedTab === 'servicesTab' ? 2 : savedTab === 'configsTab' ? 1 : 0;
@@ -6236,20 +6253,7 @@ function deleteConnection(index) {
 }
 
 function clearConnForm() {
-  const connUrl = $('connUrl');
-  const hostname = window.location.hostname.toLowerCase();
-
-  const isLocal = /^192\.168\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
-    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname) ||
-    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(hostname);
-
-  const isKeenDomain = /\.(keenetic\.(net|com|pro|link)|netcraze\.(io|club|link|pro|ru))$/.test(hostname);
-
-  if (!connUrl.value.trim() && (isLocal || isKeenDomain)) {
-    connUrl.value = window.location.origin;
-  }else{
-    connUrl.value = ""
-  }
+  $('connUrl').value = '';
   $('connName').value = '';
   $('connKey').value = '';
   const connKeyInput = $('connKey');
