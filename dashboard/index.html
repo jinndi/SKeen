@@ -22,33 +22,23 @@
   /* Surfaces */
   --bg-color: #16161e;
   --dashboard-surface-opacity: 1;
+  --control-tint-strength: calc((1 - var(--dashboard-surface-opacity)) * 64%);
   --navbar-bg-base: #191926;
   --card-bg-base: #1e1e2e;
   --surface-2-base: #24243a;
   --card-hover-base: #232338;
   --surface-inset-base: #191926;
-  --control-surface-opacity: max(var(--dashboard-surface-opacity), 0.7);
   --tone-opacity-base: #050508;
   --tone-opacity-strength: 100%;
   --tone-opacity: color-mix(in oklab, var(--tone-opacity-base) var(--tone-opacity-strength), transparent);
-  --card-bg: color-mix(in oklab, color-mix(in oklab, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--dashboard-surface-opacity) * 100%), transparent);
-  --control-card-bg: color-mix(in oklab, color-mix(in oklab, var(--card-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --navbar-bg: color-mix(in oklab, color-mix(in oklab, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 120%), transparent);
-  --surface-2: color-mix(in oklab, color-mix(in oklab, var(--surface-2-base) calc(var(--dashboard-surface-opacity) * 100%)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --card-hover: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-inset: color-mix(in oklab, color-mix(in oklab, var(--surface-inset-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --code-bg: color-mix(in oklab, color-mix(in oklab, var(--code-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --pre-bg: color-mix(in oklab, color-mix(in oklab, var(--pre-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --editor-surface-bg: var(--surface-inset);
-  --control-bg: var(--code-bg);
+  --navbar-bg: color-mix(in oklab, color-mix(in oklab, var(--navbar-bg-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity)) calc(var(--control-surface-opacity) * 120% - (1 - var(--dashboard-surface-opacity)) * 8%), transparent);
   --tone-opacity-control: #12141d;
-  --control-bg-soft: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) calc(var(--dashboard-surface-opacity) * 100%), var(--tone-opacity-control)) calc(var(--control-surface-opacity) * 100%), transparent);
-  --surface-glass: var(--surface-inset);
-  --blur-glass: 5px;
+  --backdrop-blur: 5px;
 
   /* Text & accents */
   --text-color: #cdd6f4;
   --text-muted: #969ecd;
+  --card-title-shadow: #080810;
   --accent-default: #5d8edc;
   --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in oklab, var(--accent-color) 70%, #05070c);
@@ -77,7 +67,6 @@
   --folded-line-bg: rgba(69, 92, 140, 0.2);
   --fold-placeholder-fg: rgba(205, 214, 244, 0.4);
   --editor-line-height: 18px;
-  --modal-tab-bg: var(--control-bg);
   --code-color: var(--text-color);
   --syntax-number: #e3a15a;
   --syntax-boolean: #c4a5f7;
@@ -100,6 +89,7 @@
   --dur-fast: 0.16s;
   --dur-base: 0.24s;
   --transition-fast: background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+  --button-transition: var(--transition-fast), opacity var(--dur-fast) var(--ease-out), scale 220ms cubic-bezier(0.22, 1.24, 0.36, 1);
   --transition-base: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out);
 
   /* Btn */
@@ -107,10 +97,41 @@
   --btn-shadow-hover: none;
   --btn-bg-hover: color-mix(in oklab, var(--accent-fill) 92%, #fff);
   --btn-bg-active: color-mix(in oklab, var(--accent-fill) 88%, #000);
-  --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 7%, var(--control-bg-soft));
   --btn-border-soft-hover: color-mix(in oklab, var(--accent-color) 24%, var(--border-color));
-  --btn-bg-soft-active: color-mix(in oklab, var(--accent-color) 5%, var(--control-bg-soft));
   --btn-shine: rgb(255 255 255 / 0.12);
+}
+
+:is(:root, .modal, .sk-select-menu--modal) {
+  --surface-opacity: var(--dashboard-surface-opacity);
+  --control-surface-opacity: max(var(--surface-opacity), 0.7);
+  --surface-strength: calc(var(--surface-opacity) * 100%);
+  --control-strength: calc(var(--control-surface-opacity) * 100%);
+  --card-bg: color-mix(in oklab, color-mix(in oklab, var(--card-bg-base) var(--surface-strength), var(--tone-opacity)) var(--surface-strength), transparent);
+  --surface-2: color-mix(in oklab, var(--surface-2-base) var(--control-strength), transparent);
+  --card-hover: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) var(--surface-strength), var(--tone-opacity)) var(--control-strength), transparent);
+  --surface-inset: color-mix(in oklab, color-mix(in oklab, var(--surface-inset-base) var(--surface-strength), var(--tone-opacity)) var(--control-strength), transparent);
+  --code-bg: color-mix(in oklab, color-mix(in oklab, var(--code-bg-base) var(--surface-strength), var(--tone-opacity)) var(--control-strength), transparent);
+  --pre-bg: color-mix(in oklab, color-mix(in oklab, var(--pre-bg-base) var(--surface-strength), var(--tone-opacity)) var(--control-strength), transparent);
+  --editor-surface-bg: var(--surface-inset);
+  --control-bg: var(--code-bg);
+  --control-bg-soft: color-mix(in oklab, color-mix(in oklab, var(--card-hover-base) var(--surface-strength), var(--tone-opacity-control)) var(--control-strength), transparent);
+  --form-control-lift: 0%;
+  --form-control-tint: color-mix(in oklab, var(--surface-2-base) 89%, var(--text-color));
+  --form-field-bg: color-mix(in oklab, var(--control-bg), var(--form-control-tint) var(--form-control-lift));
+  --modal-tab-bg: var(--control-bg);
+  --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 7%, var(--control-bg-soft));
+  --btn-bg-soft-active: color-mix(in oklab, var(--accent-color) 5%, var(--control-bg-soft));
+}
+
+:root:not([data-theme="light"]) {
+  --form-control-lift: calc((1 - var(--dashboard-surface-opacity)) * 61%);
+  --select-option-highlight: color-mix(in oklab, var(--text-color) 6%, transparent);
+}
+
+:is(.modal, .sk-select-menu--modal) {
+  /* Map the full 0-90% slider range to 0-30% transparency. */
+  --surface-opacity: calc(1 - (1 - var(--dashboard-surface-opacity)) / 3);
+  --tone-opacity: var(--card-bg-base);
 }
 
 [data-theme="light"] {
@@ -125,16 +146,13 @@
   --tone-opacity-control: #fff;
   --text-color: #1a1d21;
   --text-muted: #3e3f44;
+  --card-title-shadow: #fff;
   --accent-default: #1971c2;
-  --accent-color: var(--accent-default);
   --accent-fill-base: color-mix(in oklab, var(--accent-color) 80%, #0b1220);
-  --accent-contrast: #fff;
   --success-color: #2b8a3e;
   --danger-color: #c92a2a;
   --warning-color: #e67700;
   --info-color: #0b7285;
-  --danger-ink: color-mix(in oklab, var(--danger-color) 55%, var(--text-color));
-  --success-ink: color-mix(in oklab, var(--success-color) 55%, var(--text-color));
   --border-color: rgba(0, 0, 0, 0.12);
   --border-strong: rgba(0, 0, 0, 0.2);
   --border-focus: rgba(183, 189, 199, 0.6);
@@ -146,16 +164,12 @@
   --active-line-bg: rgba(25, 113, 194, 0.08);
   --folded-line-bg: rgba(25, 71, 120, 0.14);
   --fold-placeholder-fg: rgba(94, 98, 125, 0.55);
-  --modal-tab-bg: var(--control-bg);
-  --code-color: var(--text-color);
   --syntax-number: #b45309;
   --syntax-boolean: #7c3aed;
-  --syntax-string: color-mix(in oklab, var(--success-color) 85%, var(--text-color));
   --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.06), 0 10px 28px -18px rgba(16, 24, 40, 0.28);
   --shadow-raised: 0 2px 6px rgba(16, 24, 40, 0.08), 0 14px 36px -20px rgba(16, 24, 40, 0.3);
   --shadow-overlay: 0 2px 8px rgba(16, 24, 40, 0.1), 0 28px 72px -32px rgba(16, 24, 40, 0.35);
-  --btn-shadow: none;
-  --btn-shadow-hover: none;
+  --select-option-highlight: rgb(0 0 0 / 0.05);
   --btn-bg-hover: color-mix(in oklab, var(--accent-fill) 92%, #000);
   --btn-bg-active: color-mix(in oklab, var(--accent-fill) 84%, #000);
   --btn-bg-soft-hover: color-mix(in oklab, var(--accent-color) 4%, var(--control-bg-soft));
@@ -227,9 +241,16 @@ body {
    3. Navigation & Header
    ========================================================================== */
 .navbar {
+  --navbar-blur: calc(max(3px, var(--dashboard-background-blur, 0px)) + (1 - var(--dashboard-surface-opacity)) * 6px);
+  --nav-hover-tint: rgb(255 255 255 / 0.06);
+  --nav-outline: color-mix(in oklab, var(--border-color) 45%, transparent);
+  --nav-rim: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --nav-surface: color-mix(in oklab, var(--surface-inset-base) calc(15% + var(--dashboard-surface-opacity) * 59%), transparent);
+  --nav-control-surface: color-mix(in oklab, var(--nav-surface), var(--surface-inset-base) var(--control-tint-strength));
+
   background-color: var(--navbar-bg);
-  backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
-  -webkit-backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
+  backdrop-filter: blur(var(--navbar-blur));
+  -webkit-backdrop-filter: blur(var(--navbar-blur));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: clamp(4px, 0.8vh, 6px) clamp(6px, 1vw, 10px);
@@ -243,38 +264,68 @@ body {
   min-width: 0;
 }
 
+[data-theme="light"] .navbar {
+  --nav-hover-tint: rgb(24 54 86 / 0.07);
+}
+
 .nav-tabs {
+  --nav-indicator-motion: 420ms cubic-bezier(0.2, 0.82, 0.28, 1.14);
+
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-shrink: 0;
-  gap: 3px;
-  padding: 0;
-  background-color: var(--surface-glass);
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
+  gap: 2px;
+  padding: 2px;
+  background-color: var(--nav-control-surface);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--nav-outline);
 }
 
 .nav-tabs::before {
+  --nav-lens-fill: color-mix(in oklab, var(--accent-fill) 87%, #080f1c);
+
   content: "";
   position: absolute;
   z-index: 0;
-  top: 0;
-  bottom: 0;
+  top: 2px;
+  bottom: 2px;
   left: 0;
   width: var(--tab-indicator-width, 0px);
   transform: translateX(var(--tab-indicator-x, 0px));
-  border-radius: var(--radius-md);
-  background-color: color-mix(in oklab, var(--accent-fill) calc(80% + var(--dashboard-surface-opacity) * 20%), transparent);
-  box-shadow: var(--btn-shadow);
+  border-radius: var(--radius-full);
+  background-color: var(--nav-lens-fill);
   pointer-events: none;
 }
 
+.nav-tabs,
+.nav-tabs::before,
+.nav-controls .icon-btn {
+  box-shadow: var(--nav-rim);
+}
+
+@supports (backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px)) {
+  .nav-tabs::before {
+    background-color: color-mix(in oklab, var(--nav-lens-fill) calc(84% + var(--dashboard-surface-opacity) * 10%), transparent);
+    -webkit-backdrop-filter: blur(4px) saturate(1.35);
+    backdrop-filter: blur(4px) saturate(1.35);
+  }
+}
+
 .nav-tabs.indicator-ready::before {
-  transition: transform 280ms cubic-bezier(0.2, 0.8, 0.2, 1), width 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: transform var(--nav-indicator-motion), width var(--nav-indicator-motion),
+    scale 260ms cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-tabs.indicator-ready:has(.tab-btn:active)::before {
+    scale: 1.01 0.97;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-tabs.indicator-ready::before {
+  .nav-tabs.indicator-ready::before,
+  .nav-tabs .tab-btn {
     transition: none;
   }
 }
@@ -310,7 +361,17 @@ button {
   white-space: nowrap;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: var(--transition-fast);
+  transition: var(--button-transition);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:where(:not(
+    .tab-btn, .modal-tab-btn, .mode-btn, .theme-segment-btn,
+    .sk-select-trigger, .sk-select-option, .theme-picker-trigger, .theme-color-option,
+    :disabled, [aria-disabled="true"]
+  )):active {
+    scale: var(--button-press-scale, 0.97);
+  }
 }
 
 button svg {
@@ -351,7 +412,7 @@ button:not(:where(
   .help-btn, .password-toggle-btn, .terminal-clear-btn, .fullscreen-icon-btn,
   .fold-toggle, .theme-color-option, .theme-picker-trigger, .sk-select-trigger,
   #serviceDrawerToggleBtn
-)):not(:disabled),
+)),
 .sk-select-option:not(.disabled) {
   &:is(button) {
     background-image: linear-gradient(90deg, rgba(255, 255, 255, 0.035), rgba(0, 0, 0, 0.03));
@@ -370,7 +431,7 @@ button:not(:where(
       pointer-events: none;
     }
 
-    &:is(:hover, :focus-visible)::before {
+    &:not(:disabled):is(:hover, :focus-visible)::before {
       transform: translateX(100%);
       transition: transform var(--shine-duration, 1s) ease var(--shine-delay, 0.12s);
     }
@@ -445,7 +506,6 @@ button.success-btn:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: var(--transition-fast);
 }
 
 .icon-btn {
@@ -473,6 +533,27 @@ button.success-btn:active:not(:disabled) {
   height: 16px;
   stroke: var(--text-color);
   stroke-width: 1.75;
+}
+
+.nav-controls .icon-btn {
+  --nav-action-base: color-mix(in oklab, var(--nav-control-surface), var(--text-color) 4%);
+  --nav-action-surface: var(--nav-action-base);
+  background-color: var(--nav-action-surface);
+}
+
+:root:not([data-theme="light"]) .nav-controls .icon-btn {
+  --nav-action-dark-surface: color-mix(in oklab, var(--nav-action-base), var(--tone-opacity-base) calc((1 - var(--dashboard-surface-opacity)) * 18%));
+  --nav-action-surface: color-mix(in oklab, var(--navbar-bg), var(--nav-action-dark-surface) min(100%, calc((1 - var(--dashboard-surface-opacity)) * 300%)));
+}
+
+@media (hover: hover) {
+  .nav-controls .icon-btn:hover:not(:disabled) {
+    background-color: color-mix(in oklab, var(--nav-action-surface), var(--nav-hover-tint) 24%);
+  }
+}
+
+.nav-controls .icon-btn:active:not(:disabled) {
+  background-color: color-mix(in oklab, var(--nav-action-surface), var(--nav-hover-tint) 36%);
 }
 
 .icon-btn-sm {
@@ -537,7 +618,7 @@ button.success-btn:active:not(:disabled) {
   width: 30px;
   height: 30px;
   border-radius: var(--radius-sm);
-  backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--backdrop-blur));
 }
 
 .fold-all-btn {
@@ -585,6 +666,8 @@ button.success-btn:active:not(:disabled) {
 }
 
 .tab-btn {
+  --focus-offset: -3px;
+
   position: relative;
   z-index: 1;
   background: transparent;
@@ -592,22 +675,27 @@ button.success-btn:active:not(:disabled) {
   gap: 6px;
   height: 32px;
   padding: 0 12px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
   cursor: pointer;
   font-weight: 550;
-  transition: color 180ms ease, font-weight 180ms ease;
   font-size: 0.9rem;
 }
 
-.tab-btn:hover:not(.active) {
+@media (hover: hover) {
+  .tab-btn:hover:not(.active) {
+    background-color: var(--nav-hover-tint);
+    color: var(--text-color);
+  }
+}
+
+.tab-btn:active:not(.active) {
+  background-color: var(--nav-hover-tint);
   color: var(--text-color);
 }
 
 .tab-btn.active {
-  background-color: transparent;
+  --focus-color: var(--accent-contrast);
   color: var(--accent-contrast);
-  font-weight: 550;
-  box-shadow: none;
 }
 
 .tab-btn svg {
@@ -633,7 +721,7 @@ input {
   font-family: inherit;
   font-size: 0.88rem;
   width: 100%;
-  transition: var(--transition-fast);
+  transition: var(--transition-fast), opacity var(--dur-fast) var(--ease-out);
   outline: none;
   cursor: pointer;
   min-width: 0;
@@ -650,6 +738,19 @@ input[type="url"],
 input[type="password"] {
   padding-right: 10px;
   cursor: text;
+}
+
+:root:not([data-theme="light"]) :is(.form-setting-input, #connModal) {
+  --settings-control-tint: color-mix(in oklab, var(--surface-inset-base), var(--surface-2-base) 25%);
+  --settings-control-bg: color-mix(in oklab, var(--control-bg), var(--settings-control-tint) var(--control-tint-strength));
+}
+
+:where(.form-setting-input, .modal) input:is([type="text"], [type="number"], [type="url"], [type="password"]) {
+  background-color: var(--settings-control-bg, var(--form-field-bg));
+}
+
+:where(.form-setting-input, #connModal) select {
+  background-color: var(--settings-control-bg, var(--control-bg));
 }
 
 select:hover,
@@ -738,15 +839,6 @@ select:disabled,
 input:disabled {
   opacity: 0.85;
   cursor: not-allowed;
-  transform: none !important;
-  box-shadow: none !important;
-}
-
-button:disabled:hover,
-select:disabled:hover {
-  opacity: 0.85;
-  transform: none !important;
-  border-color: var(--border-color) !important;
 }
 
 /* ==========================================================================
@@ -820,6 +912,11 @@ select:disabled:hover {
   min-height: 0;
 }
 
+.tab-content > .card {
+  box-shadow: var(--shadow-soft),
+    0 0 8px rgb(0 0 0 / calc((1 - var(--dashboard-surface-opacity)) * 0.24));
+}
+
 h2,
 h3 {
   margin-top: 0;
@@ -841,6 +938,11 @@ h2::before {
   height: 13px;
   background-color: var(--accent-color);
   border-radius: var(--radius-full);
+}
+
+.tab-content .card h2,
+.setting-label-text {
+  text-shadow: 0 0 3px color-mix(in oklab, var(--card-title-shadow) calc((1 - var(--dashboard-surface-opacity)) * 85%), transparent);
 }
 
 .status-badge-panel {
@@ -1021,8 +1123,8 @@ label {
   visibility: hidden;
   z-index: 25;
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   border: 1px solid var(--border-color);
   pointer-events: none;
   width: max-content;
@@ -1041,13 +1143,13 @@ label {
 }
 
 .status.success {
-  background-color: color-mix(in oklab, var(--surface-glass) 90%, var(--card-bg));
+  background-color: color-mix(in oklab, var(--surface-inset) 90%, var(--card-bg));
   color: var(--success-ink);
   border-color: color-mix(in oklab, var(--success-color) 45%, var(--border-color));
 }
 
 .status.error {
-  background-color: color-mix(in oklab, var(--surface-glass) 90%, var(--card-bg));
+  background-color: color-mix(in oklab, var(--surface-inset) 90%, var(--card-bg));
   color: var(--danger-ink);
   border-color: color-mix(in oklab, var(--danger-color) 45%, var(--border-color));
 }
@@ -1108,59 +1210,40 @@ label {
 /* Scrollbar styling */
 .output-wrapper,
 .updates-panel,
-.code-editor-wrapper {
+.code-editor-wrapper,
+.array-items-list,
+#connList {
   scrollbar-width: auto;
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 /* Chrome, Edge, Safari */
-.output-wrapper::-webkit-scrollbar,
-.updates-panel::-webkit-scrollbar,
-.code-editor-wrapper::-webkit-scrollbar,
-.sk-select-menu::-webkit-scrollbar,
-#connList::-webkit-scrollbar {
-  width: 14px;
-  height: 14px;
+:is(.output-wrapper, .updates-panel, .code-editor-wrapper, .sk-select-menu, .array-items-list, [id="connList"]) {
+  &::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: var(--radius-full);
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
 }
 
 #formEditorContainer::-webkit-scrollbar {
   display: none;
-}
-
-.output-wrapper::-webkit-scrollbar-track,
-.updates-panel::-webkit-scrollbar-track,
-.code-editor-wrapper::-webkit-scrollbar-track,
-.sk-select-menu::-webkit-scrollbar-track,
-#connList::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.output-wrapper::-webkit-scrollbar-thumb,
-.updates-panel::-webkit-scrollbar-thumb,
-.code-editor-wrapper::-webkit-scrollbar-thumb,
-.sk-select-menu::-webkit-scrollbar-thumb,
-#connList::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  background-clip: content-box;
-  border: 3px solid transparent;
-  border-radius: var(--radius-full);
-  transition: background-color var(--dur-fast) var(--ease-out);
-}
-
-.output-wrapper::-webkit-scrollbar-thumb:hover,
-.updates-panel::-webkit-scrollbar-thumb:hover,
-.code-editor-wrapper::-webkit-scrollbar-thumb:hover,
-.sk-select-menu::-webkit-scrollbar-thumb:hover,
-#connList::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-}
-
-.output-wrapper::-webkit-scrollbar-corner,
-.updates-panel::-webkit-scrollbar-corner,
-.code-editor-wrapper::-webkit-scrollbar-corner,
-.sk-select-menu::-webkit-scrollbar-corner,
-#connList::-webkit-scrollbar-corner {
-  background: transparent;
 }
 
 
@@ -1190,7 +1273,6 @@ label {
   cursor: pointer;
   font-size: 0.82rem;
   font-weight: 550;
-  transition: var(--transition-fast);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1416,7 +1498,6 @@ label {
   flex-shrink: 0;
   padding: 0;
   line-height: 1;
-  transition: var(--transition-fast);
   box-sizing: border-box;
   margin: 4px 6px 0 0;
   vertical-align: middle;
@@ -1479,8 +1560,8 @@ label {
   width: 100%;
   height: 100%;
   background-color: var(--overlay-bg);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   transition: background-color 150ms ease, backdrop-filter 150ms ease;
   -webkit-transition: background-color 150ms ease, -webkit-backdrop-filter 150ms ease;
   justify-content: center;
@@ -1499,6 +1580,10 @@ label {
   display: flex;
 }
 
+.modal > :is(.modal-content, .tooltip-content) {
+  background-color: color-mix(in oklab, var(--card-bg-base) calc(var(--control-surface-opacity) * 100%), transparent);
+}
+
 .modal-content {
   width: 100%;
   max-width: 400px;
@@ -1508,7 +1593,6 @@ label {
   gap: 10px;
   max-height: 90vh;
   overflow: hidden;
-  background: var(--control-card-bg);
   backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
   -webkit-backdrop-filter: blur(max(3px, var(--dashboard-background-blur, 0px)));
   box-shadow: var(--shadow-overlay);
@@ -1533,7 +1617,6 @@ label {
   cursor: pointer;
   font-weight: 550;
   font-size: 0.85rem;
-  transition: var(--transition-fast);
 }
 
 .modal-tab-btn:hover {
@@ -1846,7 +1929,6 @@ label {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: var(--transition-fast);
   padding: 0;
 }
 
@@ -1882,8 +1964,6 @@ label {
   justify-content: flex-start;
   margin: 10px 0;
   border-radius: var(--radius-md);
-  scrollbar-width: auto;
-  scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
 .conn-list-empty {
@@ -2351,6 +2431,10 @@ label {
   border: none;
 }
 
+#headerApiVersion {
+  background-color: color-mix(in oklab, var(--surface-2), var(--surface-2-base) calc((1 - var(--dashboard-surface-opacity)) * 20%));
+}
+
 #headerApiVersion:empty {
   display: none;
 }
@@ -2412,10 +2496,6 @@ label {
 
 #skeenTab > .card:is(.updates-active, .backups-active) > :not(.updates-panel) {
   flex-shrink: 0;
-}
-
-[data-management-controls][inert] :is(button, select, a) {
-  opacity: 0.85;
 }
 
 .updates-panel {
@@ -2781,14 +2861,7 @@ label {
     font-size: 0.82rem;
   }
 
-  .nav-tabs {
-    gap: 12px;
-  }
-
   .tab-btn {
-    background-color: var(--card-hover);
-    border: 1px solid var(--border-color);
-    color: var(--text-color);
     padding: 0;
     width: 32px;
     min-width: 32px;
@@ -2865,6 +2938,7 @@ body.preload * {
    12. System Telemetry Modal Styles & Progress Bars
    ========================================================================== */
 .telemetry-section {
+  background-color: color-mix(in oklab, var(--surface-2-base) 48%, transparent);
   padding: 10px;
   display: flex;
   flex-direction: column;
@@ -2928,9 +3002,9 @@ body.preload * {
 
 #serviceDropdownPanel {
   display: none;
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background-color: var(--surface-inset);
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   border: 1px solid var(--border-color);
   border-top: none;
   border-radius: 0 0 var(--radius-md) var(--radius-md);
@@ -2966,9 +3040,9 @@ body.preload * {
 }
 
 #serviceDrawerToggleBtn {
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background-color: var(--surface-inset);
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   border: 1px solid var(--border-color);
   border-top: none;
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
@@ -3090,13 +3164,20 @@ body.preload * {
 }
 
 /* Accessible interaction states */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition-property: none !important;
+}
+
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  outline: 2px solid var(--focus-color, var(--accent-color));
+  outline-offset: var(--focus-offset, 2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -3170,7 +3251,7 @@ select.sk-select-source {
   justify-content: space-between;
   gap: 8px;
 
-  background: var(--control-bg);
+  background: var(--settings-control-bg, var(--control-bg));
   color: var(--text-color);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
@@ -3181,20 +3262,17 @@ select.sk-select-source {
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
-  transition: var(--transition-fast);
 }
 
 .sk-select-trigger:hover {
   border-color: var(--border-focus);
-  background: color-mix(in oklab, var(--accent-color) 6%, var(--control-bg));
+  background: color-mix(in oklab, var(--accent-color) 6%, var(--settings-control-bg, var(--control-bg)));
   opacity: 1;
   transform: none;
 }
 
 .sk-select-trigger:focus-visible {
-  outline: none;
   border-color: var(--accent-color);
-  box-shadow: var(--ring);
 }
 
 .sk-select-trigger[aria-expanded="true"] {
@@ -3246,9 +3324,9 @@ select.sk-select-source {
 
 .sk-select-menu {
   position: absolute;
-  background-color: var(--surface-glass);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  background-color: var(--surface-inset);
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   z-index: 10050;
   padding: 5px;
   overflow-x: hidden;
@@ -3262,6 +3340,11 @@ select.sk-select-source {
 
 .sk-select-menu[hidden] {
   display: none !important;
+}
+
+:root:not([data-theme="light"]) .sk-select-menu {
+  --select-menu-tint: color-mix(in oklab, var(--surface-2-base) var(--control-strength), transparent);
+  background-color: color-mix(in oklab, var(--surface-inset), var(--select-menu-tint) var(--form-control-lift));
 }
 
 [data-theme="light"] .sk-select-option {
@@ -3312,9 +3395,8 @@ select.sk-select-source {
   font-weight: 550;
 }
 
-.sk-select-option:hover,
-.sk-select-option.active{
-  background: var(--control-bg-soft);
+.sk-select-option:not(.disabled):is(:hover, .active) {
+  background-color: var(--select-option-highlight);
   color: var(--accent-color);
   opacity: 1;
   transform: none;
@@ -3378,7 +3460,6 @@ input.sk-input.cursor-pointer {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  transition: var(--transition-fast);
   z-index: 2;
   box-shadow: none !important;
   transform: none !important;
@@ -3417,7 +3498,7 @@ input[type="checkbox"].sk-checkbox {
   -moz-appearance: none;
   width: 40px;
   height: 24px;
-  background-color: var(--control-bg);
+  background-color: var(--settings-control-bg, var(--form-field-bg));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-full);
   position: relative;
@@ -3485,7 +3566,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 }
 
 .theme-picker-trigger {
-  background-color: var(--control-bg);
+  background-color: var(--settings-control-bg, var(--control-bg));
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 6px 10px;
@@ -3504,7 +3585,7 @@ input[type="checkbox"].sk-checkbox:disabled {
 
 .theme-picker-trigger:hover {
   border-color: var(--border-focus);
-  background-color: color-mix(in oklab, var(--accent-color) 6%, var(--control-bg));
+  background-color: color-mix(in oklab, var(--accent-color) 6%, var(--settings-control-bg, var(--control-bg)));
   opacity: 1;
   transform: initial;
 }
@@ -3540,7 +3621,7 @@ input[type="checkbox"].sk-checkbox:disabled {
   position: absolute;
   top: calc(100% + 6px);
   right: 0;
-  background-color: var(--surface-glass);
+  background-color: var(--surface-inset);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
   padding: 8px 12px;
@@ -3549,8 +3630,8 @@ input[type="checkbox"].sk-checkbox:disabled {
   gap: 6px;
   z-index: 1050;
   box-shadow: var(--shadow-overlay);
-  backdrop-filter: blur(var(--blur-glass));
-  -webkit-backdrop-filter: blur(var(--blur-glass));
+  backdrop-filter: blur(var(--backdrop-blur));
+  -webkit-backdrop-filter: blur(var(--backdrop-blur));
   white-space: nowrap;
 }
 
@@ -5350,6 +5431,7 @@ function setupCustomSelects(root = document) {
 
     menu.id = `sk-select-menu-${++customSelectId}`;
     menu.dataset.selectId = select.id;
+    if (select.closest('.modal')) menu.classList.add('sk-select-menu--modal');
     trigger.setAttribute('aria-controls', menu.id);
 
     const instance = {
@@ -7739,11 +7821,23 @@ function getSystemTheme() {
   return window.matchMedia?.('(prefers-color-scheme: light)')?.matches ? 'light' : 'dark';
 }
 
+let themeSwitchFrame;
+
 function applyTheme(mode) {
   const activeTheme = mode === 'auto' ? getSystemTheme() : mode;
-  document.documentElement.toggleAttribute('data-theme', activeTheme === 'light');
-  if (activeTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
-  else document.documentElement.removeAttribute('data-theme');
+  const root = document.documentElement;
+  const isLight = activeTheme === 'light';
+  if (isLight !== (root.getAttribute('data-theme') === 'light')) {
+    root.classList.add('theme-switching');
+    if (isLight) root.setAttribute('data-theme', 'light');
+    else root.removeAttribute('data-theme');
+
+    cancelAnimationFrame(themeSwitchFrame);
+    // Let the new palette paint before restoring transitions.
+    themeSwitchFrame = requestAnimationFrame(() => {
+      themeSwitchFrame = requestAnimationFrame(() => root.classList.remove('theme-switching'));
+    });
+  }
   applyAccentInk();
 
   ['auto', 'light', 'dark'].forEach(m => {
@@ -8848,7 +8942,7 @@ function handleTunSubChange() {
 }
 
 async function executeCommandParam(param) {
-  if (managementControlsLocked()) return;
+  if (serviceState.commandInProgress || managementControlsLocked()) return;
   const baseUrl = getBaseUrl();
   if (!baseUrl) { showAlertModal(t('alertNeedSetup'), openConnModal); return; }
 
@@ -8871,8 +8965,9 @@ async function executeCommandParam(param) {
   outputEl.replaceChildren(pendingOutput);
 
   serviceState.commandInProgress = true;
-  const disabledElements = document.querySelectorAll('button, select, input');
-  disabledElements.forEach(el => el.disabled = true);
+  const dashboard = outputEl.closest('.container');
+  closeCustomSelect(activeCustomSelect);
+  dashboard.inert = true;
   let shouldReload = false;
 
   try {
@@ -8903,7 +8998,7 @@ async function executeCommandParam(param) {
   } finally {
     if (!shouldReload) {
       serviceState.commandInProgress = false;
-      disabledElements.forEach(el => el.disabled = false);
+      dashboard.inert = false;
       if (updateSession) renderUpdatesPanel();
       if (!$('backupsPanel').hidden) renderBackupsPanel();
       await fetchServiceStatus();
