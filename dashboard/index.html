@@ -5134,7 +5134,7 @@ function loadStoredConnections() {
   }
 
   return storedConnections.map(conn => ({
-    name: conn.name || conn.url,
+    name: conn.name || '',
     url: conn.url,
     apiKey: conn.apiKey || ''
   }));
@@ -5968,6 +5968,40 @@ function togglePasswordVisibility(inputId, btnElement) {
 /* ==========================================================================
    Connections Management
    ========================================================================== */
+function maskHostDomain(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  try {
+    const hasScheme = /^[a-zA-Z][a-zA-Z\d+\-.]*:\/\//.test(trimmed);
+    const u = new URL(hasScheme ? trimmed : `http://${trimmed}`);
+    const host = u.hostname.replace(/\.+$/, '');
+    const isLocalName = host === 'localhost' || host.endsWith('.localhost');
+    const isIp = /^[\d.]+$/.test(host) || host.includes(':') || isLocalName;
+    if (!isIp && host.includes('.')) {
+      const labels = host.split('.');
+      const tld = labels[labels.length - 1];
+      const maskPrefix = name => `${name.length > 3 ? name.slice(0, 2) : name.slice(0, 1)}....`;
+      const maskedName = labels.length <= 2 || tld.length === 2
+        ? maskPrefix(labels[0])
+        : `${labels[0]}....`;
+      const maskedHost = `${maskedName}${tld}`;
+      const portPart = u.port ? `:${u.port}` : '';
+      const pathPart = u.pathname && u.pathname !== '/' ? u.pathname : '';
+      return hasScheme
+        ? `${u.protocol}//${maskedHost}${portPart}${pathPart}`
+        : `${maskedHost}${portPart}${pathPart}`;
+    }
+  } catch (e) {}
+  return trimmed;
+}
+
+function getConnectionDisplayName(conn, index) {
+  const name = conn && typeof conn.name === 'string' ? conn.name.trim() : '';
+  if (name && name !== conn.url) return name;
+  const safeIndex = Number.isInteger(index) && index >= 0 ? index : 0;
+  return `Router${safeIndex}`;
+}
+
 function initConnections() {
   if (connectionState.connections.length === 0) {
     openConnModal();
@@ -6010,7 +6044,8 @@ function renderConnList() {
     details.tabIndex = 0;
     details.setAttribute('role', 'button');
     details.setAttribute('aria-pressed', String(isActive));
-    details.setAttribute('aria-label', conn.name || conn.url);
+    const displayName = getConnectionDisplayName(conn, index);
+    details.setAttribute('aria-label', displayName);
     details.addEventListener('keydown', event => {
       if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault();
@@ -6032,8 +6067,8 @@ function renderConnList() {
     }
     const connectionName = document.createElement('span');
     connectionName.className = 'conn-item-name';
-    connectionName.textContent = conn.name || 'Router';
-    connectionName.title = conn.name || 'Router';
+    connectionName.textContent = displayName;
+    connectionName.title = displayName;
     name.appendChild(statusDot);
     name.appendChild(connectionName);
     if (knownStatus?.available && knownStatus.latencyMs !== null) {
@@ -6045,7 +6080,7 @@ function renderConnList() {
     }
     item.dataset.connectionUrl = conn.url;
     const url = document.createElement('label');
-    url.textContent = conn.url;
+    url.textContent = maskHostDomain(conn.url);
     details.append(name, url);
 
     const actions = document.createElement('div');
@@ -6125,7 +6160,7 @@ async function saveConnection() {
     if (saveButton) saveButton.disabled = false;
   }
 
-  const newConn = { name: name || url, url, apiKey };
+  const newConn = { name, url, apiKey };
   const previousUrl = editIndex >= 0 ? connectionState.connections[editIndex]?.url : null;
   if (editIndex === -1) {
     connectionState.connections.push(newConn);
@@ -6150,7 +6185,7 @@ async function saveConnection() {
 
 function editConnection(index) {
   const conn = connectionState.connections[index];
-  $('connName').value = conn.name;
+  $('connName').value = conn.name && conn.name !== conn.url ? conn.name : '';
   $('connUrl').value = conn.url;
   $('connKey').value = conn.apiKey || '';
   $('editIndex').value = index;
@@ -6324,7 +6359,7 @@ function executeChangeConnection(nextIndex) {
   prefSet('keen_active_index', connectionState.activeIndex);
   renderConnList();
   syncUpdatesPanel();
-  showStatus('jsonStatus', t('statusSwitchedTo') + (getActiveConnection().name || getActiveConnection().url));
+  showStatus('jsonStatus', t('statusSwitchedTo') + getConnectionDisplayName(getActiveConnection(), nextIndex));
   fetchServiceStatus();
   updateServiceFrameUrl();
   if ($('configsTab').classList.contains('active')) {
@@ -6550,24 +6585,7 @@ async function initServicesSelector() {
             const opt = document.createElement("option");
             const rawUrl = panel.url.trim();
             opt.value = rawUrl;
-            let displayUrl = rawUrl;
-            if (rawUrl.startsWith("https://")) {
-              try {
-                const u = new URL(rawUrl);
-                const host = u.hostname;
-                const isIp = /^[\d.]+$/.test(host) || host.includes(":");
-                if (!isIp) {
-                  const firstDot = host.indexOf(".");
-                  const lastDot = host.lastIndexOf(".");
-                  if (firstDot > 0 && lastDot >= firstDot) {
-                    const maskedHost = host.slice(0, firstDot) + "...." + host.slice(lastDot + 1);
-                    const portPart = u.port ? `:${u.port}` : "";
-                    const pathPart = u.pathname && u.pathname !== "/" ? u.pathname : "";
-                    displayUrl = `${u.protocol}//${maskedHost}${portPart}${pathPart}${u.search || ""}`;
-                  }
-                }
-              } catch (e) {}
-            }
+            const displayUrl = rawUrl.startsWith("https://") ? maskHostDomain(rawUrl) : rawUrl;
             const proto = rawUrl.startsWith("https://") ? "https" : "http";
             opt.textContent = `${displayUrl} (local,${proto},${panel.type})`;
             // Keep the same reverse insertion order as the previous prepend() implementation.
@@ -8152,19 +8170,23 @@ function handleFileSelectChange() {
   const select = $('configFileSelect');
   const newFile = select.value;
 
+  const applySelection = () => {
+    editorState.currentSelectedFile = newFile;
+    if (newFile === 'skeen') editorState.editorMode = 'form';
+    loadConfigFile();
+  };
+
   if (hasUnsavedChanges()) {
     showConfirmModal(t('confirmUnsaved'), () => {
       editorState.originalFileContent = '';
-      editorState.currentSelectedFile = newFile;
-      loadConfigFile();
+      applySelection();
     }, () => {
       select.value = editorState.currentSelectedFile;
       refreshCustomSelects(select);
     });
     return;
   }
-  editorState.currentSelectedFile = newFile;
-  loadConfigFile();
+  applySelection();
 }
 
 async function loadConfigFile({ notifySuccess = false, successMessage = null } = {}) {
