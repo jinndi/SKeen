@@ -78,7 +78,7 @@ readonly CHAIN_OUTPUT="skeen_mask"
 readonly CHAIN_DIVERT="skeen_divert"
 readonly CHAIN_TUN="skeen_tun"
 readonly CHAIN_DNS="_NDM_HOTSPOT_DNSREDIR"
-readonly CHAIN_DNS_OUT="skeen_dns_out"
+readonly CHAIN_DNS_OUT="skeen_dns_out" # Cleanup only, for rules installed by older versions.
 readonly TABLE_REDIRECT="nat"
 readonly TABLE_TPROXY="mangle"
 readonly TABLE_MARK="0x12"
@@ -1836,19 +1836,9 @@ add_skeen_rules() {
     ;;
 
   "proxy_router_dns")
-    if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
-      for proto in $protocols; do
-        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
-      done
-      return 0
-    fi
-
-    declare_restore_chain "$CHAIN_DNS_OUT" || return 1
-    add_restore_rule "$CHAIN_DNS_OUT" -j MARK --set-mark "$TABLE_MARK" || return 1
     for proto in $protocols; do
-      add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -g "$CHAIN_DNS_OUT" || return 1
+      add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
     done
-    add_restore_rule "$CHAIN_DNS_OUT" -j ACCEPT
     ;;
 
   "proxy_router_mark")
@@ -1876,15 +1866,13 @@ set_chain_rules() {
     ;;
 
   "$CHAIN_OUTPUT")
-    add_skeen_rules "$chain" "ctdir_reply" "$protocols" || return 1
-    if [ "$table" = "mangle" ]; then
-      add_skeen_rules "$chain" "proxy_router_dns" "$protocols" || return 1
-      add_skeen_rules "$chain" "exclude_set" "$protocols" || return 1
-      add_skeen_rules "$chain" "proxy_router_mark" "$protocols" || return 1
-    elif [ "$table" = "nat" ]; then
-      add_skeen_rules "$chain" "exclude_set" "$protocols" || return 1
-      add_skeen_rules "$chain" "redirect" "$protocols" || return 1
-    fi
+    for kind in ctdir_reply proxy_router_dns exclude_set; do
+      add_skeen_rules "$chain" "$kind" "$protocols" || return 1
+    done
+    case "$table" in
+      mangle) add_skeen_rules "$chain" "proxy_router_mark" "$protocols" || return 1 ;;
+      nat) add_skeen_rules "$chain" "redirect" "$protocols" || return 1 ;;
+    esac
     ;;
   esac
 
@@ -1942,12 +1930,8 @@ skeen_chain_ready() {
   "$ipt" -w -t "$table" -S "$chain" 2>/dev/null |
     awk -v p="-A $chain " 'index($0,p)==1{c++;l=$0} END{exit !(c>1 && index(l,"skeen_ready:"(c-1))>0)}' || return 1
 
-  if [ "$table" = "mangle" ]; then
-    if [ "$chain" = "$CHAIN_PREROUTING" ]; then
-      case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
-    elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
-      pony="$CHAIN_DNS_OUT"
-    fi
+  if [ "$table" = "mangle" ] && [ "$chain" = "$CHAIN_PREROUTING" ]; then
+    case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
   fi
 
   [ -n "$pony" ] || return 0
@@ -4010,18 +3994,12 @@ fw_test_chain() {
 
   fw_test "$1" "$2" "$content" "ctdir REPLY" "REPLY accept"
 
-  if [ "$1" = "mangle" ]; then
-    case "$2" in
-    "$CHAIN_PREROUTING")
-      [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] && fw_test "$1" "$2" "$content" "$CHAIN_DIVERT" "Socket accept"
-      [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] && comment="DNS intercept" || comment="DNS exclude"
-      fw_test "$1" "$2" "$content" "dpt:${DNS_PORT}" "$comment"
-      ;;
-    "$CHAIN_OUTPUT")
-      [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ] && comment="DNS mark" || comment="DNS exclude"
-      fw_test "$1" "$2" "$content" "dpt:${DNS_PORT}" "$comment"
-      ;;
-    esac
+  if [ "$2" = "$CHAIN_OUTPUT" ]; then
+    fw_test "$1" "$2" "$content" "ACCEPT .*dpt:$DNS_PORT( |$)" "DNS exclude"
+  elif [ "$1" = "mangle" ] && [ "$2" = "$CHAIN_PREROUTING" ]; then
+    [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] && fw_test "$1" "$2" "$content" "$CHAIN_DIVERT" "Socket accept"
+    [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] && comment="DNS intercept" || comment="DNS exclude"
+    fw_test "$1" "$2" "$content" "dpt:${DNS_PORT}( |$)" "$comment"
   fi
 
   if [ "$SKEEN_EXCLUDE_PORT" = "1" ]; then
