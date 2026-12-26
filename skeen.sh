@@ -1836,15 +1836,19 @@ add_skeen_rules() {
     ;;
 
   "proxy_router_dns")
-    if [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
-      declare_restore_chain "$CHAIN_DNS_OUT" || return 1
-      add_restore_rule "$CHAIN_DNS_OUT" -j MARK --set-mark "$TABLE_MARK" || return 1
+    if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       for proto in $protocols; do
-        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -g "$CHAIN_DNS_OUT" || return 1
+        add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
       done
-      chain="$CHAIN_DNS_OUT"
+      return 0
     fi
-    add_restore_rule "$chain" -j ACCEPT
+
+    declare_restore_chain "$CHAIN_DNS_OUT" || return 1
+    add_restore_rule "$CHAIN_DNS_OUT" -j MARK --set-mark "$TABLE_MARK" || return 1
+    for proto in $protocols; do
+      add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -g "$CHAIN_DNS_OUT" || return 1
+    done
+    add_restore_rule "$CHAIN_DNS_OUT" -j ACCEPT
     ;;
 
   "proxy_router_mark")
