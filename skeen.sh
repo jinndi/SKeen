@@ -2260,7 +2260,7 @@ ipset_cleanup() {
 }
 
 prepare_firewall() {
-  local complete_msg has_opkgtun route_all exclude_ports
+  local complete_msg msg_opkgtun route_all exclude_ports
 
   echomsg "--PREPARING_A_FIREWALL--"
 
@@ -2298,14 +2298,9 @@ prepare_firewall() {
         tun)
           if [ "$SKEEN_TUN_ENABLED" = "0" ]; then
             ifname=$(jsonfilter -s "$line" -e '$.interface_name' 2>/dev/null)
-            case "$ifname" in
-              *opkgtun*)
-                SKEEN_TUN_ENABLED=1
-                # Used by the detected-mode translation.
-                # shellcheck disable=SC2034
-                has_opkgtun=" + tun"
-                ;;
-            esac
+            # Used by the detected-mode translation.
+            # shellcheck disable=SC2034
+            case "$ifname" in *opkgtun*) SKEEN_TUN_ENABLED=1; msg_opkgtun=" + tun" ;; esac
           fi
           ;;
       esac
@@ -2315,10 +2310,9 @@ EOF
 
     if [ "$SKEEN_TUN_ENABLED" = "1" ]; then
       for i in /sys/class/net/opkgtun*; do
-        [ -e "$i" ] || continue
-        if [ "$(cat "$i/tx_queue_len" 2>/dev/null)" != "2000" ]; then
-          ip link set dev "${i##*/}" txqueuelen 2000
-        fi
+        [ -r "$i/tx_queue_len" ] || continue
+        read -r tx_queue_len < "$i/tx_queue_len" || continue
+        [ "$tx_queue_len" = "2000" ] || ip link set dev "${i##*/}" txqueuelen 2000
       done
     fi
 

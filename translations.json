@@ -328,8 +328,8 @@
     "ru": " - Обнаружена конфигурация DNS:"
   },
   "DETECTED_FIREWALL_MODE_SKEEN_FIREWALL_MO": {
-    "en": " - Detected firewall mode: {SKEEN_FIREWALL_MODE}{has_opkgtun}",
-    "ru": " - Обнаружен режим фаервола: {SKEEN_FIREWALL_MODE}{has_opkgtun}"
+    "en": " - Detected firewall mode: {SKEEN_FIREWALL_MODE}{msg_opkgtun}",
+    "ru": " - Обнаружен режим фаервола: {SKEEN_FIREWALL_MODE}{msg_opkgtun}"
   },
   "DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR": {
     "en": "DNS intercept does not work in '{SKEEN_FIREWALL_MODE}' mode",
