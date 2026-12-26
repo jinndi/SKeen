@@ -1,5 +1,23 @@
 # Changelog
 
+## [5.27.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.26.0...SKeen-v5.27.0) (2026-12-26)
+
+
+### 🚀 Feat
+
+* **perf:** add batched cleanup for rules and ipsets ([a56ad94](https://github.com/jinndi/SKeen/commit/a56ad942da3f04201f990c4bcafe63fcbdb66558))
+
+
+### 🐛 Fix
+
+* **firewall:** repair TUN rules and improve apply diagnostics ([6e4635e](https://github.com/jinndi/SKeen/commit/6e4635e92f97b39fe014c0f93053737f1779c1db))
+* **firewall:** restore DNS redirect bypass in TPROXY and Hybrid modes ([71e0032](https://github.com/jinndi/SKeen/commit/71e003279aefe73fe9e3c17baaa5b67dc8bd2341))
+
+
+### ⚡ Perf
+
+* **tun:** read interface queue length without spawning cat ([03ebe4e](https://github.com/jinndi/SKeen/commit/03ebe4e3343a40ee4af6faffa8b4bbaa068973cb))
+
 ## [5.26.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.25.1...SKeen-v5.26.0) (2026-12-24)
 
 
