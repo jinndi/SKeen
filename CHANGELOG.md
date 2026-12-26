@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.27.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.0...SKeen-v5.27.1) (2026-12-26)
+
+
+### 🐛 Fix
+
+* **firewall:** always bypass proxying for router DNS on port 53 to prevent loops ([47e1102](https://github.com/jinndi/SKeen/commit/47e11029f290f70ce0fb19306e88a01f7a27f463))
+
+
+### 🧰 Chore
+
+* **docs:** explain why router DNS bypasses the proxy ([cf0ead9](https://github.com/jinndi/SKeen/commit/cf0ead9002ea7b53f3ff90bfecddcc36c6ebf16d))
+
 ## [5.27.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.26.0...SKeen-v5.27.0) (2026-12-26)
 
 
