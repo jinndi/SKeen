@@ -428,8 +428,8 @@
     "ru": "Не удалось добавить правило IP для семейства {IP_VERSION}"
   },
   "FAILED_TO_APPLY_FIREWALL_RULES": {
-    "en": "Failed to apply firewall rules: {ipt}/{table}/{failed_chain}",
-    "ru": "Не удалось применить правила фаервола: {ipt}/{table}/{failed_chain}"
+    "en": "Failed to apply firewall rules",
+    "ru": "Не удалось применить правила фаервола"
   },
   "FAILED_TO_BACKUP_IPV6_SETTINGS": {
     "en": "Failed to backup IPv6 settings.",

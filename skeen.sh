@@ -201,6 +201,12 @@ log_firewall_update() {
   [ "$CALLER" = "netfilter" ] && logger_notice "--LOGGER_P_NOTICE_T_SKEEN_NAME_UPDATING_RULES--" || true
 }
 
+log_firewall_apply_error() {
+  local msg="--FAILED_TO_APPLY_FIREWALL_RULES--"
+  [ -z "${1:-}" ] || msg="[$1] $msg"; echoerr "$msg";
+  [ "$CALLER" = "netfilter" ] && logger_error "$msg"
+}
+
 if is_tty; then
   cleanup() { { stty sane </dev/tty; } 2>/dev/null || true; }
   trap cleanup EXIT; trap 'exit 143' TERM
@@ -1908,10 +1914,11 @@ goto_chain_rules() {
 }
 
 apply_keendns_rules() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" k_port rule
+  local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" input_rules k_port rule
 
-  k_port="$($iptables -t mangle -L INPUT -v -n 2>/dev/null |
-    awk '/_NDM_HTTP_INPUT_TLS_/ { n=split($NF,a,":"); if (n>=2) { print a[n]; exit } }')"
+  input_rules="$("$iptables" -w -t mangle -L INPUT -v -n)" || return 1
+  k_port="$(printf '%s\n' "$input_rules" |
+    awk '/_NDM_HTTP_INPUT_TLS_/ { n=split($NF,a,":"); if (n>=2) { print a[n]; exit } }')" || return 1
   [ -z "$k_port" ] && return 0
 
   rule="-m mark --mark $TABLE_MARK -j ACCEPT -m comment --comment skeen_keendns"
@@ -1958,16 +1965,15 @@ apply_skeen_chain() {
 
 apply_skeen_table() (
   local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols restore_cmd
-  local attempt rc rules_changed=0
+  local attempt rc keendns_rc failed="" rules_changed=0
 
   protocols="$(get_protocols "$table")"
   case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
-
-  for attempt in 1 2; do
-    RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
-    rules_changed=0; rc=0
 SKEEN_NL='
 '
+  for attempt in 1 2; do
+    RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
+    rules_changed=0; rc=0; keendns_rc=0
     trace_cmd apply_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols" || rc=$?
     if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
       trace_cmd apply_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols" || rc=$?
@@ -1988,10 +1994,10 @@ SKEEN_NL='
     fi
 
     if [ "$table" = "mangle" ]; then
-      trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || rc=$?
+      trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || keendns_rc=$?
     fi
 
-    if [ "$rc" = "0" ]; then
+    if [ "$rc" = "0" ] && [ "$keendns_rc" = "0" ]; then
       [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
       return 0
     fi
@@ -1999,8 +2005,10 @@ SKEEN_NL='
     [ "$attempt" = "1" ] && sleep 1
   done
 
-  local msg="--FAILED_TO_APPLY_FIREWALL_RULES--"
-  echoerr "$msg"; logger_error "$msg"; return 1
+  [ "$rc" = "0" ] || failed="$SKEEN_FIREWALL_MODE"
+  [ "$keendns_rc" = "0" ] || failed="${failed:+$failed+}keendns"
+  log_firewall_apply_error "$failed/$table/$ipt"
+  return 1
 )
 
 release_version_ge5() {
@@ -2129,13 +2137,49 @@ tun_list() {
   [ -z "$opkgtun_list" ] && echomsg "--NO_OPKGTUN_INTERFACES_FOUND--" || echo "$opkgtun_list"
 }
 
-set_tun_rules() {
-  iptables -w -t filter -S "$CHAIN_TUN" >/dev/null 2>&1 && return 2
-  iptables -w -t filter -N "$CHAIN_TUN" || return 1
-  iptables -w -t filter -A "$CHAIN_TUN" -i opkgtun+ -j ACCEPT || return 1
-  iptables -w -t filter -A "$CHAIN_TUN" -o opkgtun+ -j ACCEPT || return 1
-  iptables -w -t filter -A INPUT -i opkgtun+ -j "$CHAIN_TUN" || return 1
-  iptables -w -t filter -A OUTPUT -o opkgtun+ -j "$CHAIN_TUN" || return 1
+apply_dns_rules() {
+  local ipt="$1" mark_option="" args proto status=2
+
+  [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ] &&
+    mark_option="-m mark --mark $SKEEN_MARK_POLICY"
+
+  args="-i br+ $mark_option -m pkttype --pkt-type unicast \
+    --dport $DNS_PORT -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
+    -m comment --comment skeen_dns"
+
+  for proto in tcp udp; do
+    # shellcheck disable=SC2086
+    if ! "$ipt" -w -t nat -C "$CHAIN_DNS" -p "$proto" $args >/dev/null 2>&1; then
+      # shellcheck disable=SC2086
+      if "$ipt" -w -t nat -I "$CHAIN_DNS" -p "$proto" $args; then
+        [ "$status" = 1 ] || status=0
+      else
+        status=1
+      fi
+    fi
+  done
+  return "$status"
+}
+
+apply_tun_rules() {
+  local rules state links
+
+  rules="$(iptables -w -t filter -S)" || return 1
+  state="$(printf '%s\n' "$rules" | awk -v c="$CHAIN_TUN" '
+    $2 == c { if ($1 == "-N") exists = 1; else if ($1 == "-A") count++ }
+    $1 == "-A" && $(NF-1) == "-j" && $NF == c { linked[$2] = 1 }
+    END { printf "%s:%d%d\n", (!exists ? "-N" : (count != 2 ? "-F" : "keep")), linked["INPUT"], linked["OUTPUT"] }
+  ')" || return 1
+  links="${state#*:}"; state="${state%%:*}"
+
+  [ "$state/$links" != keep/11 ] || return 2
+  if [ "$state" != keep ]; then
+    iptables -w -t filter "$state" "$CHAIN_TUN" || return 1
+    iptables -w -t filter -A "$CHAIN_TUN" -i opkgtun+ -j ACCEPT || return 1
+    iptables -w -t filter -A "$CHAIN_TUN" -o opkgtun+ -j ACCEPT || return 1
+  fi
+  [ "${links%?}" = 1 ] || iptables -w -t filter -A INPUT -i opkgtun+ -j "$CHAIN_TUN" || return 1
+  [ "${links#?}" = 1 ] || iptables -w -t filter -A OUTPUT -o opkgtun+ -j "$CHAIN_TUN" || return 1
 }
 
 refresh_skeen_run_script() {
@@ -2223,7 +2267,7 @@ prepare_firewall() {
   # shellcheck disable=SC2329
   detect_firewall_mode() {
     local line inbound_type port network ifname
-    SKEEN_REDIRECT_PORT=""; SKEEN_TPROXY_PORT=""; SKEEN_TPROXY_NETWORK=""; tun_enabled="0"
+    SKEEN_REDIRECT_PORT=""; SKEEN_TPROXY_PORT=""; SKEEN_TPROXY_NETWORK=""; SKEEN_TUN_ENABLED=0
 
     while IFS= read -r line; do
       [ -n "$line" ] || continue
@@ -2248,9 +2292,16 @@ prepare_firewall() {
           fi
           ;;
         tun)
-          if [ "$tun_enabled" = "0" ]; then
+          if [ "$SKEEN_TUN_ENABLED" = "0" ]; then
             ifname=$(jsonfilter -s "$line" -e '$.interface_name' 2>/dev/null)
-            case "$ifname" in *opkgtun*) has_opkgtun=" + tun" ;; esac
+            case "$ifname" in
+              *opkgtun*)
+                SKEEN_TUN_ENABLED=1
+                # Used by the detected-mode translation.
+                # shellcheck disable=SC2034
+                has_opkgtun=" + tun"
+                ;;
+            esac
           fi
           ;;
       esac
@@ -2258,7 +2309,7 @@ prepare_firewall() {
 $(jsonfilter -i "$SINGBOX_CONFIG" -e '@.inbounds[*]' 2>/dev/null)
 EOF
 
-    if [ "$tun_enabled" = "1" ]; then
+    if [ "$SKEEN_TUN_ENABLED" = "1" ]; then
       for i in /sys/class/net/opkgtun*; do
         [ -e "$i" ] || continue
         if [ "$(cat "$i/tx_queue_len" 2>/dev/null)" != "2000" ]; then
@@ -2275,7 +2326,7 @@ EOF
       SKEEN_FIREWALL_MODE="hybrid"
     elif [ -n "$SKEEN_REDIRECT_PORT" ]; then
       SKEEN_FIREWALL_MODE="redirect"
-    elif [ -n "$has_opkgtun" ]; then
+    elif [ "$SKEEN_TUN_ENABLED" = "1" ]; then
       SKEEN_FIREWALL_MODE="tun"
     else
       SKEEN_FIREWALL_MODE="none"
@@ -2621,7 +2672,7 @@ check_hook_table() {
 
 apply_firewall() {
   local hook_table="${1:-}" w
-  local iptables eth_subnets set_name tables dns_rule_added apply_failed=0
+  local iptables eth_subnets set_name tables dns_status apply_failed=0
 
   if [ "$CALLER" = "netfilter" ]; then import_runtime_config || return 1; fi
 
@@ -2641,38 +2692,25 @@ apply_firewall() {
 
   # DNS redirect
   if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && check_hook_table "nat" "$hook_table"; then
-    local mark_option=""
-    [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ] &&
-      mark_option="-m mark --mark $SKEEN_MARK_POLICY"
-
-    local args="-i br+ $mark_option -m pkttype --pkt-type unicast \
-      --dport $DNS_PORT -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
-      -m comment --comment skeen_dns"
-
     for iptables in $SKEEN_IPTABLES_LIST; do
-      dns_rule_added=0
-      for proto in tcp udp; do
-        # shellcheck disable=SC2086
-        if ! $iptables -w -t nat -C "$CHAIN_DNS" -p "$proto" $args >/dev/null 2>&1; then
-          if $iptables -w -t nat -I "$CHAIN_DNS" -p "$proto" $args; then
-            dns_rule_added=1
-          else
-            apply_failed=1
-          fi
-        fi
-      done
-      [ "$dns_rule_added" = "1" ] && log_firewall_update "$iptables" "$hook_table"
+      dns_status=0
+      trace_cmd apply_dns_rules "$iptables" || dns_status=$?
+      case "$dns_status" in
+        0) log_firewall_update "$iptables" "$hook_table" ;;
+        2) ;; # No changes needed.
+        *) log_firewall_apply_error "dns/$iptables"; apply_failed=1 ;;
+      esac
     done
   fi
 
   # TUN
   if [ "$SKEEN_TUN_ENABLED" = "1" ] && check_hook_table "filter" "$hook_table"; then
     local tun_status=0
-    set_tun_rules || tun_status=$?
+    trace_cmd apply_tun_rules || tun_status=$?
     case "$tun_status" in
       0) log_firewall_update iptables "$hook_table" ;;
-      2) ;; # Chain already exists.
-      *) apply_failed=1 ;;
+      2) ;; # No changes needed.
+      *) log_firewall_apply_error tun; apply_failed=1 ;;
     esac
   fi
 
