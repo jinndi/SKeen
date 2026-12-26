@@ -1754,6 +1754,24 @@ chain_exists() {
   $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
 }
 
+# Generate and check the same terminal rules. A DNS-only TPROXY rule must
+# never satisfy the check for the catch-all rule.
+tproxy_rules() {
+  local chain="$1" protocols="$2" ipt="${3:-}" proto
+  for proto in $protocols; do
+    set -- -p "$proto"
+    if [ "$proto" = tcp ]; then
+      set -- "$@" -m connmark --mark "$TABLE_MARK"
+    fi
+    set -- "$@" -j TPROXY --on-ip "$PROXY_IP" --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK"
+    if [ -n "$ipt" ]; then
+      "$ipt" -w -t mangle -C "$chain" "$@" >/dev/null 2>&1 || return 1
+    else
+      add_restore_rule "$chain" "$@" || return 1
+    fi
+  done
+}
+
 add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
   local connmark_match_opt="" connmark_opt
@@ -1819,13 +1837,7 @@ add_skeen_rules() {
   "tproxy")
     case " $protocols " in *" tcp "*) add_conntrack_mark "$chain" || return 1 ;; esac
 
-    for proto in $protocols; do
-      connmark_opt=""; [ -n "$connmark_match_opt" ] && [ "$proto" = "tcp" ] &&
-        connmark_opt="$connmark_match_opt"
-      # shellcheck disable=SC2086
-      add_restore_rule "$chain" -p "$proto" $connmark_opt -j TPROXY --on-ip "$PROXY_IP" \
-        --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK" || return 1
-    done
+    tproxy_rules "$chain" "$protocols" || return 1
     ;;
 
   "redirect")
@@ -1944,6 +1956,7 @@ skeen_chain_ready() {
 
   if [ "$table" = "mangle" ]; then
     if [ "$chain" = "$CHAIN_PREROUTING" ]; then
+      tproxy_rules "$chain" "$protocols" "$ipt" || return 1
       case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
     elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
       pony="$CHAIN_DNS_OUT"
@@ -2249,7 +2262,7 @@ write_firewall_skeen_run_script() {
     printf 'if [ -f "%s" ] && [ -r "%s" ] && [ -x "%s" ]; then\n  skeen_script="%s"\nfi\n' \
       "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT" "$SKEEN_RUN_SCRIPT"
   fi
-  printf '"%s" apply_firewall netfilter "%s"\nexit 0\n' "\$skeen_script" "\$table"
+  printf '"%s" apply_firewall netfilter "%s"\nexit $?\n' "\$skeen_script" "\$table"
 }
 
 ipset_cleanup() {
@@ -2766,7 +2779,7 @@ apply_firewall() {
 }
 
 netfilter_event() (
-  local table="${1:-}" pending_dir pending processing queued
+  local table="${1:-}" pending_dir pending processing queued failed=0
 
   case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
 
@@ -2792,11 +2805,16 @@ netfilter_event() (
       mv -f "$pending" "$processing" || continue
       queued=1
 
-      apply_firewall "$table" || [ -f "$WAIT_ROUTE_FILE" ]
-
-      rm -f "$processing"
+      if ! apply_firewall "$table"; then
+        # Coalesce with any newer event and leave the table for the next
+        # dispatcher. Finish this batch, but never spin on a persistent error.
+        : > "$pending" || return 1
+        failed=1
+      fi
+      rm -f "$processing" || return 1
     done
 
+    [ "$failed" = "0" ] || return 1
     [ "$queued" = "1" ] || break
   done
 )
@@ -4980,7 +4998,7 @@ show_help() {
 }
 
 case "$CALLER:$ACTION" in
-  netfilter:apply_firewall) netfilter_event "$3"; exit 0 ;;
+  netfilter:apply_firewall) netfilter_event "$3"; exit $? ;;
   netfilter:*) exit 0 ;;
   update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
   update:start|update:stop) on_restart=1 ;;
