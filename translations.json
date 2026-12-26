@@ -435,6 +435,10 @@
     "en": "Failed to backup IPv6 settings.",
     "ru": "Не удалось сохранить резервную копию настроек IPv6."
   },
+  "FAILED_TO_CLEAN_FIREWALL_RULES": {
+    "en": "Failed to clean up firewall rules",
+    "ru": "Не удалось очистить правила фаервола"
+  },
   "FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION": {
     "en": "Failed to configure FakeIP interception",
     "ru": "Не удалось настроить FakeIP перехват"

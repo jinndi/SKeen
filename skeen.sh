@@ -2809,8 +2809,9 @@ clean_firewall() {
   echomsg "--CLEANING_FIREWALL_RULES--"
 
   clean_table() {
-    local ipt="$1" table="$2"
-    "$ipt" -w -t "$table" -S 2>/dev/null | awk \
+    local ipt="${1:-}" table="${2:-}" rules commands
+    rules="$("$ipt" -w -t "$table" -S 2>/dev/null)" || return 0
+    commands="$(printf '%s\n' "$rules" | awk \
       -v t="$table" -v pre="$CHAIN_PREROUTING" -v div="$CHAIN_DIVERT" \
       -v out="$CHAIN_OUTPUT" -v dnsout="$CHAIN_DNS_OUT" -v tun="$CHAIN_TUN" \
       -v dns="$CHAIN_DNS" '
@@ -2827,64 +2828,82 @@ clean_firewall() {
       $1 == "-N" && ($2 in managed) { chains[++n] = $2 }
       $1 == "-A" && NF >= 4 {
         if (($(NF-1) == "-j" || $(NF-1) == "-g") && (($NF, $2) in parent)) {
-          $1 = "-D"; print; next
+          sub(/^-A /, "-D "); print; next
         }
         if (!($2 in tags)) next
         tag = tags[$2]
         for (i = 3; i < NF; i++) {
           if ($i == "--comment" && ($(i+1) == tag || $(i+1) == "\"" tag "\"")) {
-            $1 = "-D"; $(i+1) = tag; print; break
+            sub(/^-A /, "-D "); print; break
           }
         }
       }
       END {
         for (i = 1; i <= n; i++) print "-F", chains[i]
         for (i = 1; i <= n; i++) print "-X", chains[i]
-      }' | (
-      # Only split the generated arguments; never evaluate rules as shell code.
-      set -f
-      while read -r action chain args; do
-        # shellcheck disable=SC2086
-        "$ipt" -w -t "$table" "$action" "$chain" $args 2>/dev/null
-      done
-    )
+      }')" || return 1
+    [ -n "$commands" ] || return 0
+    printf '*%s\n%s\nCOMMIT\n' "$table" "$commands" | trace_cmd "${ipt}-restore" --noflush
   }
 
-  clean_table iptables filter
-  for ipt_cmd in iptables ip6tables; do
-    clean_table "$ipt_cmd" nat
-    clean_table "$ipt_cmd" mangle
-  done
+  # 1. tables cleanup
+  clean_tables() {
+    local ipt_cmd cleanup_failed=0
+    clean_table iptables filter || cleanup_failed=1
+    for ipt_cmd in iptables ip6tables; do
+      clean_table "$ipt_cmd" nat || cleanup_failed=1
+      clean_table "$ipt_cmd" mangle || cleanup_failed=1
+    done
+    if [ "$cleanup_failed" != 0 ]; then
+      local msg="--FAILED_TO_CLEAN_FIREWALL_RULES--"
+      echoerr "$msg"; logger_error "$msg"; return 1
+    fi
+  }
+  trace_cmd clean_tables
 
-  # 5. routing cleanup
+  # 2. routing cleanup
   set_sysctl_if_diff() {
     local path="$1" val="$2" cur=""
     [ -w "$path" ] || return 0; read -r cur <"$path" 2>/dev/null || return 0
     [ "$cur" = "$val" ] && return 0; printf '%s\n' "$val" >"$path" 2>/dev/null || return 0
   }
-  for ip_ver in 4 6; do
-    ip -"$ip_ver" rule del fwmark "$TABLE_MARK" lookup "$TABLE_ID" >/dev/null 2>&1 || true
-    ip -"$ip_ver" route flush table "$TABLE_ID" 2>/dev/null
 
-    case "$ip_ver" in
-      4) set_sysctl_if_diff /proc/sys/net/ipv4/ip_forward 0 ;;
-      6) set_sysctl_if_diff /proc/sys/net/ipv6/conf/all/forwarding 0 ;;
-    esac
-  done
-
-  # 6. ipset cleanup
-  if command -v ipset >/dev/null 2>&1; then
+  clean_routing() {
     for ip_ver in 4 6; do
-      for name in $NET_EXCLUDE_SET $FAKEIP_INTERCEPT_SET; do
-        set_name="${name}${ip_ver}"
-        ipset_cleanup "$set_name"
-      done
-    done
+      ip -"$ip_ver" rule del fwmark "$TABLE_MARK" lookup "$TABLE_ID" >/dev/null 2>&1 || true
+      ip -"$ip_ver" route flush table "$TABLE_ID" 2>/dev/null
 
-    ipset_cleanup "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
+      case "$ip_ver" in
+        4) set_sysctl_if_diff /proc/sys/net/ipv4/ip_forward 0 ;;
+        6) set_sysctl_if_diff /proc/sys/net/ipv6/conf/all/forwarding 0 ;;
+      esac
+    done
+  }
+  trace_cmd clean_routing
+
+  # 3. ipset cleanup
+  clean_ipsets() {
+    local sets remaining set_name commands attempt
+
+    for attempt in batch fallback; do
+      sets="$(ipset list -n 2>/dev/null)" || { ipset_cleanup "$@"; return; }
+      remaining="$(printf '%s\n' "$sets" | awk -v managed="$*" '
+        BEGIN { n=split(managed, names, " "); for (i=1; i<=n; i++) wanted[names[i]]=1 }
+        $0 in wanted { print }
+      ')" || { ipset_cleanup "$@"; return; }
+      [ -n "$remaining" ] || return 0
+      # shellcheck disable=SC2086
+      if [ "$attempt" = fallback ]; then ipset_cleanup $remaining; return; fi
+      commands="$(printf '%s\n' "$remaining" | awk '{ print "destroy", $0 }')" || return 1
+      if printf '%s\n' "$commands" | ipset restore -! 2>/dev/null; then return 0; fi
+    done
+  }
+  if command -v ipset >/dev/null 2>&1; then
+    trace_cmd clean_ipsets "${NET_EXCLUDE_SET}4" "${FAKEIP_INTERCEPT_SET}4" \
+      "${NET_EXCLUDE_SET}6" "${FAKEIP_INTERCEPT_SET}6" "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
   fi
 
-  # 7. cleanup hook & runtime
+  # 4. cleanup hook & runtime
   rm -f "$FIREWALL_HOOK_FILE" "$FIREWALL_RUNTIME_CONFIG" 2>/dev/null
 
   echook "--FIREWALL_CLEANUP_COMPLETED--"
