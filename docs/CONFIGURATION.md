@@ -110,9 +110,10 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
       "to_port": "",   // The port to which DNS requests will be redirected
       "use_policy": 1  // Use defined policy if configured (0 = disabled)
     },
-    "proxy_router": 1, // If set to 1, all router services will be proxied.
+    "proxy_router": 1, // If set to 1, proxy traffic from the router's own services.
                        // Available in redirect, tproxy, and hybrid modes;
                        // subnet exclusions, as well as port bypass and interception rules, are respected.
+                       // the router's own DNS traffic to destination port 53 bypasses SKeen.
     "proxy_ipv6": 0,   // Control IPv6 proxying:
                        // 0 = disable proxy (IPv6 stack remains active), 1 = enable proxy.
     "trace": 0,        // When set to 1, enables verbose output of executed commands
@@ -192,6 +193,8 @@ Addresses for such connections can be pre-analyzed in the web panel under the "C
 
 Is this solution right for you? Everyone decides for themselves based on current constraints and personal requirements for network performance and security.
 
-**`firewall.proxy_router`** - Note that enabling this feature will force the use of sing-box DNS (if it is configured and enabled). Additionally, if you have not added the IP addresses or subnets (`ipv4_cidr` / `ipv6_cidr`) of your built-in router VPN servers to `firewall.exclude`, traffic to them will also route through sing-box, creating unnecessary overhead. The same applies to DNS addresses configured in the router's Internet Filter: exclude their IPs. In general, to filter out unnecessary traffic, group it by source IP (src), check where the router services' requests go (dst), and exclude only the addresses that are reachable without proxying.
+**`firewall.proxy_router`** - Note that the router's plain DNS traffic to destination port 53 bypasses SKeen regardless of `firewall.redirect_dns`. This prevents a DNS loop when Keenetic uses plain DNS upstream and sing-box sends queries back to the router through a `local` DNS server. DoH and DoT still follow the normal proxy rules. DNS interception and redirection for LAN clients are unaffected.
+
+Additionally, if you have not added the IP addresses or subnets (`ipv4_cidr` / `ipv6_cidr`) of your built-in router VPN servers to `firewall.exclude`, traffic to them will also route through sing-box, creating unnecessary overhead. The same applies to encrypted DNS endpoints configured in the router's Internet Filter if you want their traffic to bypass proxying. In general, to filter out unnecessary traffic, group it by source IP (src), check where the router services' requests go (dst), and exclude only the addresses that are reachable without proxying.
 
 The **`update.singbox.channel`** setting selects the release source for the bundled `sing-box`. Available values and their projects are listed in the [channels and installation options table](SING-BOX-CHANNELS.md). Pre-release versions are controlled separately by `update.singbox.beta`.
