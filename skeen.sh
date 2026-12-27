@@ -78,7 +78,6 @@ readonly CHAIN_OUTPUT="skeen_mask"
 readonly CHAIN_DIVERT="skeen_divert"
 readonly CHAIN_TUN="skeen_tun"
 readonly CHAIN_DNS="_NDM_HOTSPOT_DNSREDIR"
-readonly CHAIN_DNS_OUT="skeen_dns_out" # Cleanup only, for rules installed by older versions.
 readonly TABLE_REDIRECT="nat"
 readonly TABLE_TPROXY="mangle"
 readonly TABLE_MARK="0x12"
@@ -2797,14 +2796,14 @@ clean_firewall() {
     rules="$("$ipt" -w -t "$table" -S 2>/dev/null)" || return 0
     commands="$(printf '%s\n' "$rules" | awk \
       -v t="$table" -v pre="$CHAIN_PREROUTING" -v div="$CHAIN_DIVERT" \
-      -v out="$CHAIN_OUTPUT" -v dnsout="$CHAIN_DNS_OUT" -v tun="$CHAIN_TUN" \
+      -v out="$CHAIN_OUTPUT" -v tun="$CHAIN_TUN" \
       -v dns="$CHAIN_DNS" '
       BEGIN {
         if (t == "filter") {
           parent[tun, "INPUT"] = parent[tun, "OUTPUT"] = managed[tun] = 1
         } else {
           parent[pre, "PREROUTING"] = parent[div, "PREROUTING"] = managed[pre] = managed[div] = 1
-          parent[out, "OUTPUT"] = parent[dnsout, "OUTPUT"] = managed[out] = managed[dnsout] = 1
+          parent[out, "OUTPUT"] = managed[out] = 1
           if (t == "nat") tags[dns] = "skeen_dns"
           if (t == "mangle") tags["INPUT"] = "skeen_keendns"
         }
