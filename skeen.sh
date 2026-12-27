@@ -1799,7 +1799,9 @@ add_skeen_rules() {
 
   "intercept_fakeip")
     if [ "$SKEEN_INTERCEPT_FAKEIP" = "1" ]; then
-      add_restore_rule "$chain" -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
+      local io_opt=""; if [ "$table" = "mangle" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then io_opt="! -i lo"; fi
+      # shellcheck disable=SC2086
+      add_restore_rule "$chain" $io_opt -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT
     elif [ "$SKEEN_INTERCEPT_FAKEIP" = "2" ]; then
       add_restore_rule "$chain" -m set --match-set "$FAKEIP_CLIENTS_MAC_SET" src \
         -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst -j ACCEPT

@@ -178,6 +178,8 @@ The profile applies fixed values. Socket buffers and the conntrack limit (`nf_co
 * **Clean Architecture Without Third-Party Software:** To make GeoIP work alongside domains, alternative solutions require installing AdGuard Home or similar tools, linking them to ipset, and managing a mess of configuration files. Keep in mind that AdGuard Home is a heavyweight application that can rival the proxy core itself in terms of RAM usage and CPU load. Running such a "zoo" of services on a weak router makes little sense. In SKeen, the entire FakeIP functionality works right out of the box within a single compact sing-box binary, completely free of extra software or kludgy workarounds.
 </details>
 
+The FakeIP destination filter applies to client traffic. Traffic already selected by `firewall.proxy_router` in `OUTPUT` is not subject to that filter.
+
 This is an excellent solution, but use it with the understanding that you will need to manually configure the list of IP addresses for services that use direct IP connections (do not have a domain) but still need to be proxied. Such services include:
 
 * **Messenger IP pools** - many connections go directly to data centers via IP;

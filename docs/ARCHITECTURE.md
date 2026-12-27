@@ -99,6 +99,8 @@ This sends the marked packet back through the local `lo` interface, where the Si
 
 DNS interception is placed before the user exclusions intentionally: when DNS TProxy is enabled, DNS requests must be intercepted even if their port or destination network is included in the general exclusion list.
 
+When FakeIP proxying is enabled without a MAC client list and router proxying is enabled, the FakeIP bypass in `mangle/PREROUTING` matches only traffic arriving on interfaces other than `lo` (`! -i lo`). Router traffic marked with `0x12` in `OUTPUT` and routed back through `lo` can still reach TPROXY even if its destination is not a FakeIP address.
+
 > **Note:** Local subnets (listed in the source code) are already excluded from proxying. However, if you need to exclude specific, you must specify them manually in `skeen.json` or within the `sing-box` configuration itself.
 
 ### Recovery After an NDM Reset
