@@ -1748,11 +1748,6 @@ get_protocols() {
   esac
 }
 
-chain_exists() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}"
-  $iptables -w -t "$table" -S "$chain" >/dev/null 2>&1
-}
-
 add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
   local connmark_match_opt="" connmark_opt
@@ -1924,25 +1919,27 @@ apply_keendns_rules() {
 }
 
 skeen_chain_ready() {
-  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" pony=""
+  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" rules pony=""
 
-  "$ipt" -w -t "$table" -S "$chain" 2>/dev/null |
-    awk -v p="-A $chain " 'index($0,p)==1{c++;l=$0} END{exit !(c>1 && index(l,"skeen_ready:"(c-1))>0)}' || return 1
+  rules="$("$ipt" -w -t "$table" -S "$chain" 2>/dev/null)" || return 1
+  printf '%s\n' "$rules" | awk -v p="-A $chain " -v ready="skeen_ready:" '
+    index($0,p)==1 { c++; m=$(NF-2); gsub(/"/,"",m) } END { exit !(c>1 && m==(ready (c-1))) }
+  ' || return 1
 
   if [ "$table" = "mangle" ] && [ "$chain" = "$CHAIN_PREROUTING" ]; then
     case " $protocols " in *" tcp "*) pony="$CHAIN_DIVERT" ;; esac
   fi
 
   [ -n "$pony" ] || return 0
-  "$ipt" -w -t "$table" -S "$pony" 2>/dev/null | awk -v p="-A $pony " 'index($0,p)==1{c++} END{exit !(c==2)}'
+  rules="$("$ipt" -w -t "$table" -S "$pony" 2>/dev/null)" || return 1
+  printf '%s\n' "$rules" | awk -v p="-A $pony " 'index($0,p)==1{c++} END{exit !(c==2)}'
 }
 
 apply_skeen_chain() {
   local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}"
   local counted_chain="$chain" rule_count=0
 
-  if ! chain_exists "$ipt" "$table" "$chain" ||
-    ! skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then
+  if ! skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then
     declare_restore_chain "$chain" || return 1
     set_chain_rules "$table" "$chain" "$protocols" || return 1
     rules_changed=1
