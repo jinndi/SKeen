@@ -2740,7 +2740,7 @@ apply_firewall() {
 }
 
 netfilter_event() (
-  local table="${1:-}" pending_dir pending processing queued
+  local table="${1:-}" pending_dir pending processing queued debounce=1
 
   case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
 
@@ -2754,11 +2754,11 @@ netfilter_event() (
   flock -x 8 || return 1
 
   while :; do
-    sleep 1
     queued=0
 
     for pending in "$pending_dir/nat" "$pending_dir/mangle" "$pending_dir/filter"; do
       [ -f "$pending" ] || continue
+      if [ "$debounce" = 1 ]; then sleep 1; debounce=0; fi
 
       table="${pending##*/}"
       processing="$pending_dir/.processing-$table-$$"
@@ -2766,7 +2766,9 @@ netfilter_event() (
       mv -f "$pending" "$processing" || continue
       queued=1
 
-      apply_firewall "$table" || [ -f "$WAIT_ROUTE_FILE" ]
+      if ! apply_firewall "$table" && [ ! -f "$WAIT_ROUTE_FILE" ]; then
+        sleep 1; apply_firewall "$table" || true
+      fi
 
       rm -f "$processing"
     done
@@ -4967,7 +4969,7 @@ show_help() {
 }
 
 case "$CALLER:$ACTION" in
-  netfilter:apply_firewall) netfilter_event "$3"; exit 0 ;;
+  netfilter:apply_firewall) netfilter_event "${3:-}"; exit 0 ;;
   netfilter:*) exit 0 ;;
   update:clean_firewall) rm -f "$SKEEN_RUN_SCRIPT"; clean_firewall; exit 0 ;;
   update:start|update:stop) on_restart=1 ;;
