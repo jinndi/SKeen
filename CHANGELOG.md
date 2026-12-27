@@ -1,5 +1,17 @@
 # Changelog
 
+## [5.27.3](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.2...SKeen-v5.27.3) (2026-12-27)
+
+
+### 🐛 Fix
+
+* **firewall:** preserve router proxying with FakeIP and no MAC list ([aa4460d](https://github.com/jinndi/SKeen/commit/aa4460d528e24755560759b5d84133b8549a7d47))
+
+
+### 🛠 Refactor
+
+* centralize shell settings lookup ([6cf2ed6](https://github.com/jinndi/SKeen/commit/6cf2ed6577aa6419f42f3431b44fbb85c70236b3))
+
 ## [5.27.2](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.1...SKeen-v5.27.2) (2026-12-27)
 
 
