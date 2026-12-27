@@ -105,7 +105,7 @@ DNS interception is placed before the user exclusions intentionally: when DNS TP
 
 For Redirect, TProxy, and Hybrid modes, SKeen serializes policy routing setup and rule application per IP family. This prevents concurrent `nat` and `mangle` hook invocations from interleaving routing updates for the same family. NDM does not take this lock and can still reset the rules during or after application.
 
-SKeen checks the number of rules in `skeen` and `skeen_mask` against their final `skeen_ready:<count>` marker and checks applicable helper chains. It reuses complete chains, restores missing jumps without duplicating existing ones, and rebuilds incomplete chains. If a chain disappears or the completeness check detects a partial installation, SKeen retries the affected table and IP family once.
+SKeen checks the number of rules in `skeen` and `skeen_mask` against their final `skeen_ready:<count>` marker and checks applicable helper chains. It reuses complete chains, restores missing jumps without duplicating existing ones, and rebuilds incomplete chains. The netfilter dispatcher retries rule application for the affected table once if it fails, unless SKeen is waiting for a route. A regular service start does not retry the application.
 
 If application still fails, SKeen reports the error instead of printing a success message. A regular service start treats it as a failure, but the generated netfilter hook exits with status `0` for NDM even if the SKeen command fails. That status does not confirm that the rules are installed.
 
