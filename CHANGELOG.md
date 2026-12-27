@@ -1,5 +1,22 @@
 # Changelog
 
+## [5.27.2](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.1...SKeen-v5.27.2) (2026-12-27)
+
+
+### 🐛 Fix
+
+* **firewall:** remove redundant table-level retries ([7a8eca4](https://github.com/jinndi/SKeen/commit/7a8eca4e8fea89add331eea6b143bba7c84226c5))
+* **firewall:** retry failed netfilter events once ([2a126a5](https://github.com/jinndi/SKeen/commit/2a126a5226f6e1f0c5cc2dc317dde9d32da8639d))
+* **firewall:** validate chain readiness markers exactly ([82a01f3](https://github.com/jinndi/SKeen/commit/82a01f33fee76a702ad591fd6eb5f0426bd5dd63))
+* **firewall:** verify chain readiness only after rule changes ([1e34e3b](https://github.com/jinndi/SKeen/commit/1e34e3b1e70597d191caa5ed038a20b7b129d23d))
+
+
+### 🧰 Chore
+
+* **docs:** clarify when netfilter retries rule application ([fd4bbf4](https://github.com/jinndi/SKeen/commit/fd4bbf4b778e4a1e784b68b70be66fe931ec0235))
+* **firewall:** drop legacy skeen_dns_out cleanup ([58ed9fd](https://github.com/jinndi/SKeen/commit/58ed9fde105547ee85a293ded5d98ba9e315ed14))
+* **shell:** group local variable declarations in skeen.sh ([2142973](https://github.com/jinndi/SKeen/commit/2142973d70468bb8151e2a49b769703d0d2379aa))
+
 ## [5.27.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.0...SKeen-v5.27.1) (2026-12-26)
 
 
