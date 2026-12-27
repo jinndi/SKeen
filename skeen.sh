@@ -1945,45 +1945,40 @@ apply_skeen_chain() {
 
 apply_skeen_table() (
   local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols restore_cmd
-  local attempt rc keendns_rc failed="" rules_changed=0
+  local rc=0 keendns_rc=0 failed="" rules_changed=0
 
   protocols="$(get_protocols "$table")"
   case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
 SKEEN_NL='
 '
-  for attempt in 1 2; do
-    RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
-    rules_changed=0; rc=0; keendns_rc=0
-    trace_cmd apply_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols" || rc=$?
-    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-      trace_cmd apply_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols" || rc=$?
+  RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
+  trace_cmd apply_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols" || rc=$?
+  if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+    trace_cmd apply_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols" || rc=$?
+  fi
+
+  if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
+    if ! printf '*%s\n%s%sCOMMIT\n' "$table" "$RESTORE_CHAINS_BUFFER" "$RESTORE_BUFFER" |
+      trace_cmd "$restore_cmd" --noflush; then
+      rc=1
     fi
 
-    if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
-      if ! printf '*%s\n%s%sCOMMIT\n' "$table" "$RESTORE_CHAINS_BUFFER" "$RESTORE_BUFFER" |
-        trace_cmd "$restore_cmd" --noflush; then
-        rc=1
-      fi
-    fi
-
-    if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
+    if [ "$rc" = "0" ]; then
       if ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" ||
         { [ "$SKEEN_PROXY_ROUTER" = "1" ] && ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols"; }; then
         rc=1
       fi
     fi
+  fi
 
-    if [ "$table" = "mangle" ]; then
-      trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || keendns_rc=$?
-    fi
+  if [ "$table" = "mangle" ]; then
+    trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || keendns_rc=$?
+  fi
 
-    if [ "$rc" = "0" ] && [ "$keendns_rc" = "0" ]; then
-      [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
-      return 0
-    fi
-
-    [ "$attempt" = "1" ] && sleep 1
-  done
+  if [ "$rc" = "0" ] && [ "$keendns_rc" = "0" ]; then
+    [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
+    return 0
+  fi
 
   [ "$rc" = "0" ] || failed="$SKEEN_FIREWALL_MODE"
   [ "$keendns_rc" = "0" ] || failed="${failed:+$failed+}keendns"
