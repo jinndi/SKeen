@@ -336,11 +336,16 @@ get_skeen_config_path() {
 }
 
 json_get_array() {
-  local path="${1:-}" cfg out
+  local path="${1:-}" mode="${2:-}" cfg out
 
   cfg="$(get_skeen_config_path)"
-  out="$(jsonfilter -i "$cfg" -e "${path}[*]" 2>/dev/null)"
-  [ -z "$out" ] && out="$(jsonfilter -i "$cfg" -e "$path" 2>/dev/null)"
+  [ -n "$cfg" ] && [ -f "$cfg" ] || return 0
+  command -v jsonfilter >/dev/null 2>&1 || return 0
+
+  if [ "$mode" = "raw" ]; then out="$(jsonfilter -i "$cfg" -e "$path" 2>/dev/null)"; else
+    out="$(jsonfilter -i "$cfg" -e "${path}[*]" 2>/dev/null)"
+    [ -z "$out" ] && out="$(jsonfilter -i "$cfg" -e "$path" 2>/dev/null)"
+  fi
 
   case "$out" in '[ ]'|'[]'|'') return 0 ;; *) printf '%s\n' "$out" ;; esac
 }
@@ -385,57 +390,44 @@ check_and_kill_old_singbox_proc() {
   fi
 }
 
-get_auto_start_config() {
-  local config_path
+load_config_values() {
+  local config_path var json_path default filter_args=""
+
   config_path="$(get_skeen_config_path)"
 
-  [ -n "$config_path" ] && eval "$(
-    jsonfilter -i "$config_path" -e AUTO_START_ENABLED='@.auto_start.enabled'
-  )"
-  : "${AUTO_START_ENABLED:=1}"
+  while [ "$#" -ge 3 ]; do
+    var="${1:-}"; json_path="${2:-}";
+    # shellcheck disable=SC2034
+    default="${3:-}"; shift 3; eval ": \${$var:=\$default}"
+    filter_args="$filter_args -e '$var=$json_path'"
+  done
+
+  if [ -n "$config_path" ] && command -v jsonfilter >/dev/null 2>&1 && [ -n "$filter_args" ]; then
+    eval "$(eval "jsonfilter -i \"\$config_path\" $filter_args")"
+  fi
 }
 
-get_network_config() {
-  local config_path
-  config_path="$(get_skeen_config_path)"
-
-  [ -n "$config_path" ] && eval "$(
-    jsonfilter -i "$config_path" \
-      -e NETWORK_IPV6='@.network.ipv6' \
-      -e NETWORK_TUNING='@.network.tuning'
-  )"
-
-  : "${NETWORK_IPV6:=1}"
-  : "${NETWORK_TUNING:=0}"
+get_auto_start_config() {
+  load_config_values AUTO_START_ENABLED '@.auto_start.enabled' 1
 }
 
 get_singbox_config() {
-  local mode="${1:-}" config_path
-  config_path="$(get_skeen_config_path)"
+  local mode="${1:-}"
 
-  [ -n "$config_path" ] && eval "$(
-    jsonfilter -i "$config_path" \
-      -e sing_config_use_dir='@.singbox.config.use_dir' \
-      -e sing_config_url='@.singbox.config.url' \
-      -e sing_config_split='@.singbox.config.split' \
-      -e sing_api_url='@.singbox.api.url' \
-      -e sing_api_secret='@.singbox.api.secret' \
-      -e SINGBOX_EXTERNAL_ENABLED='@.singbox.external.enabled' \
-      -e sing_external_path='@.singbox.external.path' \
-      -e sing_external_config_use_dir='@.singbox.external.config.use_dir' \
-      -e sing_external_config_url='@.singbox.external.config.url' \
-      -e sing_external_config_split='@.singbox.external.config.split' \
-      -e sing_external_api_url='@.singbox.external.api.url' \
-      -e sing_external_api_secret='@.singbox.external.api.secret'
-  )"
+  load_config_values \
+    sing_config_use_dir '@.singbox.config.use_dir' 0 \
+    sing_config_url '@.singbox.config.url' '' \
+    sing_config_split '@.singbox.config.split' 1 \
+    sing_api_url '@.singbox.api.url' 'http://127.0.0.1:9999' \
+    sing_api_secret '@.singbox.api.secret' '' \
+    SINGBOX_EXTERNAL_ENABLED '@.singbox.external.enabled' 0 \
+    sing_external_path '@.singbox.external.path' '/opt/bin/sing-box' \
+    sing_external_config_use_dir '@.singbox.external.config.use_dir' '' \
+    sing_external_config_url '@.singbox.external.config.url' '' \
+    sing_external_config_split '@.singbox.external.config.split' '' \
+    sing_external_api_url '@.singbox.external.api.url' '' \
+    sing_external_api_secret '@.singbox.external.api.secret' ''
 
-  : "${sing_config_use_dir:=0}"
-  : "${sing_config_url:=}"
-  : "${sing_config_split:=1}"
-  : "${sing_api_url:=http://127.0.0.1:9999}"
-  : "${sing_api_secret:=}"
-  : "${SINGBOX_EXTERNAL_ENABLED:=0}"
-  : "${sing_external_path:=/opt/bin/sing-box}"
   : "${sing_external_config_use_dir:=$sing_config_use_dir}"
   : "${sing_external_config_url:=$sing_config_url}"
   : "${sing_external_config_split:=$sing_config_split}"
@@ -515,104 +507,53 @@ get_singbox_config() {
 }
 
 get_service_api_config() {
-  local mode="${1:-}" config_path
+  local mode="${1:-}"
 
-  config_path="$(get_skeen_config_path)"
-
-  if [ -n "$config_path" ]; then
-    eval "$(
-      jsonfilter -i "$config_path" \
-        -e SERVICE_API_AUTO_START='@.services.api.auto_start' \
-        -e SERVICE_API_PORT='@.services.api.port' \
-        -e SERVICE_API_SECRET='@.services.api.secret' \
-        -e SERVICE_API_DASHBOARD='@.services.api.dashboard'
-    )"
-    [ "$mode" = "--json" ] &&
-      SERVICE_API_CORS_ORIGIN="$(jsonfilter -i "$config_path" -e '@.services.api.cors_origin' 2>/dev/null)"
-  fi
-
-  : "${SERVICE_API_AUTO_START:=1}"
-  : "${SERVICE_API_PORT:=3000}"
-  : "${SERVICE_API_SECRET:=}"
-  : "${SERVICE_API_CORS_ORIGIN:='["*"]'}"
-  : "${SERVICE_API_DASHBOARD:=1}"
+  load_config_values \
+    SERVICE_API_AUTO_START '@.services.api.auto_start' 1 \
+    SERVICE_API_PORT '@.services.api.port' 3000 \
+    SERVICE_API_SECRET '@.services.api.secret' '' \
+    SERVICE_API_DASHBOARD '@.services.api.dashboard' 1
 
   if [ "$mode" = "--json" ]; then
+    SERVICE_API_CORS_ORIGIN="$(json_get_array '@.services.api.cors_origin' raw)"
+    : "${SERVICE_API_CORS_ORIGIN:='["*"]'}"
+
     printf '{"port":%s,"secret":"%s","cors_origin":%s,"dashboard":%s}\n' \
       "$SERVICE_API_PORT" "$SERVICE_API_SECRET" "$SERVICE_API_CORS_ORIGIN" "$SERVICE_API_DASHBOARD"
   fi
 }
 
 get_service_proxy_config() {
-  local config_path
-
-  if command -v jsonfilter >/dev/null 2>&1; then
-    config_path="$(get_skeen_config_path)"
-
-    [ -n "$config_path" ] && eval "$(
-      jsonfilter -i "$config_path" \
-        -e SERVICE_PROXY_ENABLED='@.services.proxy.enabled' \
-        -e SERVICE_PROXY_PORT='@.services.proxy.port' \
-        -e SERVICE_PROXY_USER='@.services.proxy.user' \
-        -e SERVICE_PROXY_PASS='@.services.proxy.pass' \
-        2>/dev/null
-    )"
-  fi
-
-  : "${SERVICE_PROXY_ENABLED:=0}"
-  : "${SERVICE_PROXY_PORT:=}"
-  : "${SERVICE_PROXY_USER:=}"
-  : "${SERVICE_PROXY_PASS:=}"
+  load_config_values \
+    SERVICE_PROXY_ENABLED '@.services.proxy.enabled' 0 \
+    SERVICE_PROXY_PORT '@.services.proxy.port' '' \
+    SERVICE_PROXY_USER '@.services.proxy.user' '' \
+    SERVICE_PROXY_PASS '@.services.proxy.pass' ''
 }
 
 get_firewall_config() {
-  local config_path
-  config_path="$(get_skeen_config_path)"
-
-  get_network_config
-
-  [ -n "$config_path" ] && eval "$(
-    jsonfilter -i "$config_path" \
-      -e POLICY_ENABLED='@.policy.enabled' \
-      -e POLICY_SEGMENT='@.policy.segment' \
-      -e FIREWALL_INTERCEPT_DNS='@.firewall.intercept.dns' \
-      -e FIREWALL_INTERCEPT_FAKEIP='@.firewall.intercept.fakeip.enabled' \
-      -e FIREWALL_REDIRECT_DNS_ENABLED='@.firewall.redirect_dns.enabled' \
-      -e FIREWALL_REDIRECT_DNS_PORT='@.firewall.redirect_dns.to_port' \
-      -e FIREWALL_REDIRECT_DNS_USE_POLICY='@.firewall.redirect_dns.use_policy' \
-      -e FIREWALL_PROXY_ROUTER='@.firewall.proxy_router' \
-      -e FIREWALL_PROXY_IPV6='@.firewall.proxy_ipv6'
-  )"
-
-  : "${POLICY_ENABLED:=0}"
-  : "${POLICY_SEGMENT:=br1}"
-  : "${FIREWALL_INTERCEPT_DNS:=1}"
-  : "${FIREWALL_INTERCEPT_FAKEIP:=0}"
-  : "${FIREWALL_REDIRECT_DNS_ENABLED:=0}"
-  : "${FIREWALL_REDIRECT_DNS_PORT:=}"
-  : "${FIREWALL_REDIRECT_DNS_USE_POLICY:=1}"
-  : "${FIREWALL_PROXY_ROUTER:=1}"
-  : "${FIREWALL_PROXY_IPV6:=0}"
+  load_config_values \
+    POLICY_ENABLED '@.policy.enabled' 0 \
+    POLICY_SEGMENT '@.policy.segment' br1 \
+    NETWORK_IPV6 '@.network.ipv6' 1 \
+    NETWORK_TUNING '@.network.tuning' 0 \
+    FIREWALL_INTERCEPT_DNS '@.firewall.intercept.dns' 1 \
+    FIREWALL_INTERCEPT_FAKEIP '@.firewall.intercept.fakeip.enabled' 0 \
+    FIREWALL_REDIRECT_DNS_ENABLED '@.firewall.redirect_dns.enabled' 0 \
+    FIREWALL_REDIRECT_DNS_PORT '@.firewall.redirect_dns.to_port' '' \
+    FIREWALL_REDIRECT_DNS_USE_POLICY '@.firewall.redirect_dns.use_policy' 1 \
+    FIREWALL_PROXY_ROUTER '@.firewall.proxy_router' 1 \
+    FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0
 }
 
 get_update_config() {
-  local config_path
-  config_path="$(get_skeen_config_path)"
-
-  [ -n "$config_path" ] && eval "$(
-    jsonfilter -i "$config_path" \
-      -e UPDATE_SINGBOX_ENABLED='@.update.singbox.enabled' \
-      -e UPDATE_SINGBOX_BETA='@.update.singbox.beta' \
-      -e UPDATE_SINGBOX_CHANNEL='@.update.singbox.channel' \
-      -e UPDATE_SKEEN_ENABLED='@.update.skeen.enabled' \
-      -e UPDATE_SKEEN_API='@.update.skeen.api'
-  )"
-
-  : "${UPDATE_SINGBOX_ENABLED:=1}"
-  : "${UPDATE_SINGBOX_BETA:=0}"
-  : "${UPDATE_SINGBOX_CHANNEL:=}"
-  : "${UPDATE_SKEEN_ENABLED:=1}"
-  : "${UPDATE_SKEEN_API:=0}"
+  load_config_values \
+    UPDATE_SINGBOX_ENABLED '@.update.singbox.enabled' 1 \
+    UPDATE_SINGBOX_BETA '@.update.singbox.beta' 0 \
+    UPDATE_SINGBOX_CHANNEL '@.update.singbox.channel' '' \
+    UPDATE_SKEEN_ENABLED '@.update.skeen.enabled' 1 \
+    UPDATE_SKEEN_API '@.update.skeen.api' 0
 }
 
 test_port_free() {
