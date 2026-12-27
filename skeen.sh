@@ -758,9 +758,7 @@ show_header() {
 }
 
 check_free_space() {
-  local required_mb="${1:-120}"
-  local path="${2:-$ENTWARE_DIR}"
-  local free_mb free_mb_display
+  local required_mb="${1:-120}" path="${2:-$ENTWARE_DIR}" free_mb free_mb_display
 
   free_mb="$(df -Pm "$path" 2>/dev/null | awk 'NR == 2 {print $4}')"
   # Referenced by the free-space message translations.
@@ -992,9 +990,8 @@ select_singbox_work_dir() {
 
 download_singbox() {
   local beta="${1:-}" version="${2:-$latest_version}" mode="${3:-}"
-  local channel variant repo api_url
+  local channel variant repo api_url dl_pkg_path="" dl_active=0
   local required_mb reserve_mb=2 opt_free_mb old_binary_kb=0 old_binary_mb path free_mb
-  local dl_pkg_path="" dl_active=0
 
   cleanup_download() { if [ "${dl_active:-0}" = "1" ] && [ -n "${dl_pkg_path:-}" ]; then rm -f "$dl_pkg_path"; fi }
   on_download_interrupt() { cleanup_download; trap - INT TERM HUP; exit 130; }
@@ -1253,8 +1250,7 @@ download_skeen_script() {
 }
 
 press_any_key_to_menu() {
-  local exit_code="${1:-0}"
-  local action="${2:-}"
+  local exit_code="${1:-0}" action="${2:-}"
 
   if [ "$CALLER" = "init" ] || [ "$CALLER" = "netfilter" ]; then
     exit 0
@@ -2649,8 +2645,7 @@ check_hook_table() {
 }
 
 apply_firewall() {
-  local hook_table="${1:-}" w
-  local iptables eth_subnets set_name tables dns_status apply_failed=0
+  local hook_table="${1:-}" w iptables eth_subnets set_name tables dns_status apply_failed=0
 
   if [ "$CALLER" = "netfilter" ]; then import_runtime_config || return 1; fi
 
@@ -2892,8 +2887,7 @@ clean_firewall() {
 }
 
 manage_ipv6() {
-  local action="${1:-}"
-  local ipv6_backup_file="$RUN_DIR/ipv6_backup.conf"
+  local action="${1:-}" ipv6_backup_file="$RUN_DIR/ipv6_backup.conf"
 
   [ -f /proc/net/if_inet6 ] || return 0
 
