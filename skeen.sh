@@ -1966,7 +1966,7 @@ SKEEN_NL='
       fi
     fi
 
-    if [ "$rc" = "0" ]; then
+    if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
       if ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" ||
         { [ "$SKEEN_PROXY_ROUTER" = "1" ] && ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols"; }; then
         rc=1
