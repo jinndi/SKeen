@@ -1,5 +1,29 @@
 # Changelog
 
+## [5.28.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.3...SKeen-v5.28.0) (2026-12-28)
+
+
+### 🚀 Feat
+
+* **fakeip:** allow bypassing client MAC filtering ([b540890](https://github.com/jinndi/SKeen/commit/b5408903557f1d39ed2dc887b581a4c2d78ab21d))
+
+
+### 🐛 Fix
+
+* **cache:** clear FakeIP connections when removing the  cache (skeen clean) ([0fc4c93](https://github.com/jinndi/SKeen/commit/0fc4c93fee2440ced591600b879c0b8ff687decd))
+
+
+### 🛠 Refactor
+
+* rename the SKeen settings loader ([548b030](https://github.com/jinndi/SKeen/commit/548b0303f289dbf40f435fc25b9ba438cf6890fd))
+
+
+### 🧰 Chore
+
+* **config:** exclude DNS servers from proxying ([7e2cf59](https://github.com/jinndi/SKeen/commit/7e2cf59eb5aa8fc64c4cce541d34beb77fb5fb8a))
+* **firewall:** remove KeenDNS from the reserved IPv4 list ([1c2eeb7](https://github.com/jinndi/SKeen/commit/1c2eeb7e3cd81a316b45f1d019be444589c9588d))
+* place firewall defaults before service defaults ([d7f622d](https://github.com/jinndi/SKeen/commit/d7f622db0c508edff6d40d9c83566706aeb55218))
+
 ## [5.27.3](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.2...SKeen-v5.27.3) (2026-12-27)
 
 
