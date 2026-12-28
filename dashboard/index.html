@@ -7477,26 +7477,6 @@ function renderSingboxAccordion(data) {
   return renderAccordion(1, t('secSingbox'), renderIcon('box').outerHTML, sections);
 }
 
-function renderServicesAccordion(data) {
-  const api = data.services?.api;
-  const proxy = data.services?.proxy;
-  const sections = [
-    renderSection('SKeen API', [
-      renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
-      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret', 'password'),
-      renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text', true),
-      renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
-      renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
-    ].join('')),
-    renderSection(t('secLocalProxy'), renderToggleGroup(t('enabledLbl'), 'services.proxy.enabled', 'f_services_proxy_enabled', proxy?.enabled,
-      renderTextRow(t('secProxyPort'), 'services.proxy.port', 'f_services_proxy_port', proxy?.port, 'port'),
-      renderTextRow(t('secProxyUser'), 'services.proxy.user', 'f_services_proxy_user', proxy?.user),
-      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass, '', 'password')
-    ))
-  ].join('');
-  return renderAccordion(2, t('secServices'), renderIcon('services').outerHTML, sections);
-}
-
 function renderFirewallAccordion(data) {
   const firewall = data.firewall;
   const intercept = firewall?.intercept;
@@ -7523,7 +7503,27 @@ function renderFirewallAccordion(data) {
     renderSection(t('secProxyIPv6'), renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)),
     renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
   ].join('');
-  return renderAccordion(3, t('secFirewall'), renderIcon('shield').outerHTML, sections);
+  return renderAccordion(2, t('secFirewall'), renderIcon('shield').outerHTML, sections);
+}
+
+function renderServicesAccordion(data) {
+  const api = data.services?.api;
+  const proxy = data.services?.proxy;
+  const sections = [
+    renderSection('SKeen API', [
+      renderTextRow(t('secApiPort'), 'services.api.port', 'f_services_api_port', api?.port ?? 5000, 'port', 'number'),
+      renderTextRow(t('secApiSecret'), 'services.api.secret', 'f_services_api_secret', api?.secret, 'apiSecret', 'password'),
+      renderArrayRow(t('secCorsOrigins'), 'services.api.cors_origin', 'f_services_api_cors_display', formState.arrays.apiCors, 'apiCors', 'text', true),
+      renderCheckboxRow(t('secDashboard'), 'services.api.dashboard', 'f_services_api_dashboard', api?.dashboard),
+      renderCheckboxRow(t('secAutoStart'), 'services.api.auto_start', 'f_services_api_autostart', api?.auto_start)
+    ].join('')),
+    renderSection(t('secLocalProxy'), renderToggleGroup(t('enabledLbl'), 'services.proxy.enabled', 'f_services_proxy_enabled', proxy?.enabled,
+      renderTextRow(t('secProxyPort'), 'services.proxy.port', 'f_services_proxy_port', proxy?.port, 'port'),
+      renderTextRow(t('secProxyUser'), 'services.proxy.user', 'f_services_proxy_user', proxy?.user),
+      renderTextRow(t('secProxyPass'), 'services.proxy.pass', 'f_services_proxy_pass', proxy?.pass, '', 'password')
+    ))
+  ].join('');
+  return renderAccordion(3, t('secServices'), renderIcon('services').outerHTML, sections);
 }
 
 function renderUpdatesAccordion(data) {
@@ -7564,8 +7564,8 @@ function renderFormFields(data) {
   container.innerHTML = [
     renderGeneralAccordion(data),
     renderSingboxAccordion(data),
-    renderServicesAccordion(data),
     renderFirewallAccordion(data),
+    renderServicesAccordion(data),
     renderUpdatesAccordion(data)
   ].join('');
   validateField($('f_services_api_secret'), 'apiSecret');
