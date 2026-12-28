@@ -4707,10 +4707,6 @@ const SKEEN_DEFAULT_SCHEMA = {
       api: { url: "", secret: "" }
     }
   },
-  services: {
-    api: { port: 3000, secret: "", cors_origin: ["*"], dashboard: 1, auto_start: 1 },
-    proxy: { enabled: 0, port: "", user: "", pass: "" }
-  },
   firewall: {
     intercept: {
       dns: 1,
@@ -4725,6 +4721,10 @@ const SKEEN_DEFAULT_SCHEMA = {
     proxy_router: 1,
     proxy_ipv6: 0,
     trace: 0
+  },
+  services: {
+    api: { port: 3000, secret: "", cors_origin: ["*"], dashboard: 1, auto_start: 1 },
+    proxy: { enabled: 0, port: "", user: "", pass: "" }
   },
   update: {
     singbox: { enabled: 1, beta: 0, channel: "official" },

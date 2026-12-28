@@ -269,21 +269,6 @@ create_skeen_config() {
       }
     }
   },
-  "services": {
-    "api": {
-      "auto_start": 1,
-      "port": 3000,
-      "secret": "",
-      "cors_origin": ["*"],
-      "dashboard": 1
-    },
-    "proxy": {
-      "enabled": 0,
-      "port": "",
-      "user": "",
-      "pass": ""
-    }
-  },
   "firewall": {
     "intercept": {
       "dns": 1,
@@ -306,6 +291,21 @@ create_skeen_config() {
     "proxy_router": 1,
     "proxy_ipv6": 0,
     "trace": 0
+  },
+  "services": {
+    "api": {
+      "auto_start": 1,
+      "port": 3000,
+      "secret": "",
+      "cors_origin": ["*"],
+      "dashboard": 1
+    },
+    "proxy": {
+      "enabled": 0,
+      "port": "",
+      "user": "",
+      "pass": ""
+    }
   },
   "update": {
     "singbox": {
