@@ -4592,6 +4592,7 @@ const translations = {
   secIntercept: { ru: "Перехват", en: "Intercept" },
   secInterceptDns: { ru: "Перехват DNS", en: "DNS intercept" },
   secFakeip: { ru: "FakeIP перехват", en: "FakeIP intercept" },
+  secFakeipUseClients: { ru: "По MAC клиентов", en: "By client MAC" },
   secFakeipClients: { ru: "Клиенты FakeIP", en: "FakeIP clients" },
   secExclude: { ru: "Исключения фаервола", en: "Firewall exclusions" },
   secExcludePorts: { ru: "Исключенные порты", en: "Excluded ports" },
@@ -4712,7 +4713,7 @@ const SKEEN_DEFAULT_SCHEMA = {
   firewall: {
     intercept: {
       dns: 1,
-      fakeip: { enabled: 0, clients: [] }
+      fakeip: { enabled: 0, use_clients: 1, clients: [] }
     },
     exclude: {
       port: ["137:139", 445, 500, 1900, 4500],
@@ -4842,6 +4843,10 @@ const helpTexts = {
   "firewall.intercept.fakeip.enabled": {
     ru: "Включить FakeIP-пул адресов в перехват Redirect/TProxy. Необходимо задействовать перехват или редирект DNS и настроить DNS-секцию в json конфигурации sing-box. Для чистых IP-адресов, не имеющих доменов, настраивается в файле pure_cidr.list.",
     en: "Include FakeIP address pool in Redirect/TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
+  },
+  "firewall.intercept.fakeip.use_clients": {
+    ru: "Использовать список MAC-адресов clients для фильтрации перехвата FakeIP. При отключении список игнорируется.",
+    en: "Use the clients MAC address list to filter FakeIP interception. When disabled, the list is ignored."
   },
   "firewall.intercept.fakeip.clients": {
     ru: "MAC-адреса клиентов, для которых применяется перехват FakeIP. Для стабильной работы используйте постоянные MAC-адреса на этих устройствах. Если список пуст, перехват FakeIP применяется ко всем клиентам.",
@@ -7501,8 +7506,9 @@ function renderFirewallAccordion(data) {
     renderSection(t('secIntercept'), [
       renderCheckboxRow(t('secInterceptDns'), 'firewall.intercept.dns', 'f_firewall_intercept_dns', intercept?.dns),
       renderToggleGroup(t('secFakeip'), 'firewall.intercept.fakeip.enabled', 'f_firewall_fakeip_enabled', fakeip?.enabled,
+        renderToggleGroup(t('secFakeipUseClients'), 'firewall.intercept.fakeip.use_clients', 'f_firewall_fakeip_use_clients', fakeip?.use_clients,
         renderArrayRow(t('secFakeipClients'), 'firewall.intercept.fakeip.clients', 'f_firewall_fakeip_clients_display', formState.arrays.fakeipClients, 'fakeipClients', 'mac', true)
-      )
+      ))
     ].join('')),
     renderSection(t('secExclude'), [
       renderArrayRow(t('secExcludePorts'), 'firewall.exclude.port', 'f_firewall_exclude_port_display', formState.arrays.excludePorts, 'excludePorts', 'portRange'),
@@ -7704,6 +7710,7 @@ function collectFormData() {
 
     result.firewall.intercept.dns = $('f_firewall_intercept_dns')?.checked ? 1 : 0;
     result.firewall.intercept.fakeip.enabled = $('f_firewall_fakeip_enabled')?.checked ? 1 : 0;
+    result.firewall.intercept.fakeip.use_clients = $('f_firewall_fakeip_use_clients')?.checked ? 1 : 0;
     result.firewall.intercept.fakeip.clients = [...formState.arrays.fakeipClients];
 
     result.firewall.exclude.port = formState.arrays.excludePorts.map(p => isNaN(p) ? p : Number(p));
