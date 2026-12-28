@@ -99,13 +99,12 @@ readonly RESERVED_IPV4="
 192.52.193.0/24    # AMT (RFC7450)
 192.88.99.0/24     # 6to4 Relay Anycast (RFC 3068, deprecated)
 192.168.0.0/16     # Private-Use (RFC 1918)
-198.18.0.0/15      # Benchmarking (RFC 2544) + sing-box fakeip
+198.18.0.0/15      # Benchmarking (RFC 2544)
 198.51.100.0/24    # Documentation (TEST-NET-2) (RFC 5737)
 203.0.113.0/24     # Documentation (TEST-NET-3) (RFC 5737)
 224.0.0.0/4        # Multicast (RFC 5771)
 240.0.0.0/4        # Reserved for Future Use (RFC 1112)
 255.255.255.255/32 # Direct Delegation AS112 Service (RFC7534)
-78.47.125.180/32   # KeenDNS
 "
 
 # IETF/IANA IPv6 Special-Purpose Address Registry
