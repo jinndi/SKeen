@@ -294,7 +294,7 @@ create_skeen_config() {
     },
     "exclude": {
       "port": ["137:139", 445, 500, 1900, 4500],
-      "ipv4_cidr": [],
+      "ipv4_cidr": ["77.88.8.8", "77.88.8.1"],
       "ipv6_cidr": []
     },
     "redirect_dns": {
