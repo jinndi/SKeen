@@ -327,9 +327,11 @@ Moreover, many of my best solutions were actually adopted into XKeen after I int
 1. Using `ipset`.
 2. Properly using the `socket` rule via a chain for `tcp`.
 3. Using the `ctdir REPLY` rule.
-4. Code style, using `printf` instead of `echo`...
+4. Proxy mode name from `Mixed` to `Hybrid`.
+5. Operation in `Hybrid` mode without moving port `443` (no `TProxy` (yet)).
+6. Code style, using `printf` instead of `echo`...
 
-So, who's copying whom? Right—everyone copies from each other!
+So, who's copying whom? Right — ~~everyone copies from each other~~!
 
 Not that I mind—I'm glad to contribute to the community. Just not so much to someone who rejects sing-box and even bans mentioning it.
 
