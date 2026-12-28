@@ -4601,6 +4601,7 @@ const translations = {
   secRedirectDns: { ru: "Редирект DNS", en: "DNS redirect" },
   secDnsPort: { ru: "Порт редиректа DNS", en: "DNS redirect port" },
   secUsePolicyDns: { ru: "Использовать политику DNS", en: "Use DNS policy" },
+  secProxying: { ru: "Проксирование", en: "Proxying" },
   secProxyRouter: { ru: "Проксирование роутера", en: "Router Proxying" },
   secProxyIPv6: { ru: "Проксирование IPv6", en: "IPv6 Proxying" },
   secTraceTimings: { ru: "Трассировка", en: "Tracing" },
@@ -7499,8 +7500,10 @@ function renderFirewallAccordion(data) {
       renderTextRow(t('secDnsPort'), 'firewall.redirect_dns.to_port', 'f_firewall_redirect_dns_port', redirectDns?.to_port, 'port'),
       renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
     )),
-    renderSection(t('secProxyRouter'), renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router)),
-    renderSection(t('secProxyIPv6'), renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)),
+    renderSection(t('secProxying'), [
+      renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router),
+      renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)
+    ].join('')),
     renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
   ].join('');
   return renderAccordion(2, t('secFirewall'), renderIcon('shield').outerHTML, sections);
