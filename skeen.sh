@@ -390,7 +390,7 @@ check_and_kill_old_singbox_proc() {
   fi
 }
 
-load_config_values() {
+load_skeen_config_values() {
   local config_path var json_path default filter_args=""
 
   config_path="$(get_skeen_config_path)"
@@ -408,13 +408,13 @@ load_config_values() {
 }
 
 get_auto_start_config() {
-  load_config_values AUTO_START_ENABLED '@.auto_start.enabled' 1
+  load_skeen_config_values AUTO_START_ENABLED '@.auto_start.enabled' 1
 }
 
 get_singbox_config() {
   local mode="${1:-}"
 
-  load_config_values \
+  load_skeen_config_values \
     sing_config_use_dir '@.singbox.config.use_dir' 0 \
     sing_config_url '@.singbox.config.url' '' \
     sing_config_split '@.singbox.config.split' 1 \
@@ -509,7 +509,7 @@ get_singbox_config() {
 get_service_api_config() {
   local mode="${1:-}"
 
-  load_config_values \
+  load_skeen_config_values \
     SERVICE_API_AUTO_START '@.services.api.auto_start' 1 \
     SERVICE_API_PORT '@.services.api.port' 3000 \
     SERVICE_API_SECRET '@.services.api.secret' '' \
@@ -525,7 +525,7 @@ get_service_api_config() {
 }
 
 get_service_proxy_config() {
-  load_config_values \
+  load_skeen_config_values \
     SERVICE_PROXY_ENABLED '@.services.proxy.enabled' 0 \
     SERVICE_PROXY_PORT '@.services.proxy.port' '' \
     SERVICE_PROXY_USER '@.services.proxy.user' '' \
@@ -533,7 +533,7 @@ get_service_proxy_config() {
 }
 
 get_firewall_config() {
-  load_config_values \
+  load_skeen_config_values \
     POLICY_ENABLED '@.policy.enabled' 0 \
     POLICY_SEGMENT '@.policy.segment' br1 \
     NETWORK_IPV6 '@.network.ipv6' 1 \
@@ -548,7 +548,7 @@ get_firewall_config() {
 }
 
 get_update_config() {
-  load_config_values \
+  load_skeen_config_values \
     UPDATE_SINGBOX_ENABLED '@.update.singbox.enabled' 1 \
     UPDATE_SINGBOX_BETA '@.update.singbox.beta' 0 \
     UPDATE_SINGBOX_CHANNEL '@.update.singbox.channel' '' \
@@ -4426,7 +4426,7 @@ clean_cache() {
 
   rm -f "$cache_path"
 
-  load_config_values FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0
+  load_skeen_config_values FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0
 
   if get_fakeip_ranges && command -v conntrack >/dev/null 2>&1; then
     for cidr in $SKEEN_FAKEIP_RANGE4 $SKEEN_FAKEIP_RANGE6; do
