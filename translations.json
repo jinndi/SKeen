@@ -156,8 +156,8 @@
     "ru": "Кэш файл отключен в конфигурации {SINGBOX_NAME}"
   },
   "CACHE_FILE_NOT_FOUND_AT_PATH": {
-    "en": "Cache file not found at path",
-    "ru": "Кэш файл не найден по пути"
+    "en": "Cache file not found at path: {cache_path}",
+    "ru": "Кэш файл не найден по пути: {cache_path}"
   },
   "CHAIN_CHAIN_DID_NOT_APPEAR_WITHIN_30_CHE": {
     "en": "Chain {chain} did not appear within 30 checks",

@@ -1349,14 +1349,30 @@ has_dns_servers() {
 }
 
 get_fakeip_ranges() {
-  local v4="" v6=""
+  local v4 v6
 
   eval "$(jsonfilter -i "$SINGBOX_CONFIG" -e v4='@.dns.servers[@.type="fakeip"].inet4_range' \
       -e v6='@.dns.servers[@.type="fakeip"].inet6_range' 2>/dev/null)"
 
-  FAKEIP_RANGE4="${v4%% *}"; FAKEIP_RANGE6="${v6%% *}"
+  v4="${v4%% *}"; v6="${v6%% *}"
 
-  [ -n "$FAKEIP_RANGE4" ] || [ -n "$FAKEIP_RANGE6" ]
+  [ -n "$v4" ] || [ -n "$v6" ] || return 1
+
+  pick_fakeip_range() {
+    local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
+    local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
+    if ! "is_valid_ipv$family" "$range"; then
+      echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
+      printf '%s' "$default_range"
+    fi
+    printf '%s' "$range"
+  }
+
+  SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$v4" "$FAKEIP_DEFAULT_RANGE4")"
+  if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
+    SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$v6" "$FAKEIP_DEFAULT_RANGE6")"
+  fi
+  return 0
 }
 
 load_module() {
@@ -2291,21 +2307,7 @@ EOF
       fi
 
       if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
-        if get_fakeip_ranges; then
-          pick_fakeip_range() {
-            local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
-            local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
-            if ! "is_valid_ipv$family" "$range"; then
-              echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
-              printf '%s' "$default_range"; return 1
-            fi
-            printf '%s' "$range"
-          }
-          SKEEN_FAKEIP_RANGE4="$(pick_fakeip_range 4 "$FAKEIP_RANGE4" "$FAKEIP_DEFAULT_RANGE4")"
-          if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
-            SKEEN_FAKEIP_RANGE6="$(pick_fakeip_range 6 "$FAKEIP_RANGE6" "$FAKEIP_DEFAULT_RANGE6")"
-          fi
-        fi
+        get_fakeip_ranges
       fi
     elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
       echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
@@ -4394,41 +4396,45 @@ config_reset() {
 }
 
 clean_cache() {
-  local cache_file_enabled cache_file_path msg_not_found="--CACHE_FILE_NOT_FOUND_AT_PATH--"
+  local cache_enabled cache_path family
 
   get_singbox_config
 
   if [ ! -s "$SINGBOX_CONFIG" ]; then
-    echoerr "--CONFIGURATION_FILE_WITH_EXPERIMENTAL_CAC--"
-    return 0
+    echoerr "--CONFIGURATION_FILE_WITH_EXPERIMENTAL_CAC--"; return 0
   fi
 
   eval "$(
-    jsonfilter -i "$SINGBOX_CONFIG" \
-      -e cache_file_enabled='@.experimental.cache_file.enabled' \
-      -e cache_file_path='@.experimental.cache_file.path'
+    jsonfilter -i "$SINGBOX_CONFIG" -e cache_enabled='@.experimental.cache_file.enabled' \
+      -e cache_path='@.experimental.cache_file.path'
   )"
 
-  if [ "$cache_file_enabled" != "1" ]; then
+  if [ "$cache_enabled" != "true" ]; then
     echowarn "--CACHE_FILE_IS_DISABLED_IN_SINGBOX_NAME_C--"
   fi
 
-  if [ -z "$cache_file_path" ]; then
-    cache_file_path="${WORK_DIR}/cache.db"
-  else
-    if ! echo "$cache_file_path" | grep -q "^/"; then
-      cache_file_path="${WORK_DIR}/${cache_file_path}"
-      if [ ! -f "$cache_file_path" ]; then
-        echoerr "${msg_not_found}: $cache_file_path"
-        return 0
-      fi
-    elif [ ! -f "$cache_file_path" ]; then
-      echoerr "${msg_not_found}: $cache_file_path"
-      return 0
-    fi
+  if [ -z "$cache_path" ]; then
+    cache_path="${WORK_DIR}/cache.db"
+  else case "$cache_path" in /*) ;;
+    *) cache_path="${WORK_DIR}/${cache_path}" ;; esac
   fi
 
-  rm -f "$cache_file_path"
+  if [ ! -f "$cache_path" ]; then
+    echoerr "--CACHE_FILE_NOT_FOUND_AT_PATH--"
+    return 0
+  fi
+
+  rm -f "$cache_path"
+
+  load_config_values FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0
+
+  if get_fakeip_ranges && command -v conntrack >/dev/null 2>&1; then
+    for cidr in $SKEEN_FAKEIP_RANGE4 $SKEEN_FAKEIP_RANGE6; do
+      case "$cidr" in *:*) family=ipv6 ;; *) family=ipv4 ;; esac
+      conntrack -D -f "$family" -d "$cidr" 2>/dev/null || true
+    done
+  fi
+
   echook "--CACHE_CLEARED_RESTART_SKEEN_NAME_TO_APPL--"
 }
 
