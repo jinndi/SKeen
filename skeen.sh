@@ -289,6 +289,7 @@ create_skeen_config() {
       "dns": 1,
       "fakeip": {
         "enabled": 0,
+        "use_clients": 1,
         "clients": []
       }
     },
@@ -2513,8 +2514,10 @@ EOF
     if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       if setup_fakeip_ipset; then
         SKEEN_INTERCEPT_FAKEIP="1"
-        local clients_mac
-        clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
+        local clients_mac use_clients
+
+        load_skeen_config_values use_clients '@.firewall.intercept.fakeip.use_clients' 1
+        [ "$use_clients" = "1" ] && clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
 
         if [ -n "$clients_mac" ]; then
           local mac_rc=0
