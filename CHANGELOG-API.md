@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.1.1](https://github.com/jinndi/SKeen/compare/327091c8723a1a6f7a6a81f358bde7962a0f2882...9b1c0721d357f7e12f8133f5cf15488027e079f1) (2026-12-28)
+
+* **api:** Bump API version to v2.1.1 ([9b1c072](https://github.com/jinndi/SKeen/commit/9b1c0721d357f7e12f8133f5cf15488027e079f1))
+* **dashboard:** group router and IPv6 toggles under Proxying ([f6e6ddb](https://github.com/jinndi/SKeen/commit/f6e6ddb7ecc1d4f28e28f3edab38148a7d64a961))
+* **dashboard:** show Firewall settings before Services ([c62af09](https://github.com/jinndi/SKeen/commit/c62af0973e306a28b9dd68b1684aa38a67934647))
+* **dashboard:** expose the FakeIP client MAC filter toggle ([b29fe15](https://github.com/jinndi/SKeen/commit/b29fe1565d6556b21398a87228be6ede66f3c1bc))
+
 ## [2.1.0](https://github.com/jinndi/SKeen/compare/e858c82126f5b2683469e85651b039668f9e7ced...327091c8723a1a6f7a6a81f358bde7962a0f2882) (2026-12-25)
 
 * **api:** Bump API version to v2.1.0 ([327091c](https://github.com/jinndi/SKeen/commit/327091c8723a1a6f7a6a81f358bde7962a0f2882))
