@@ -1,5 +1,30 @@
 # Changelog
 
+## [5.28.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.28.0...SKeen-v5.28.1) (2026-12-29)
+
+
+### 🐛 Fix
+
+* **fakeip:** use default ranges without warning when unset ([c931d1e](https://github.com/jinndi/SKeen/commit/c931d1e048d28ebf663d552344f399cfa9321720))
+* **ipv6:** skip IPv6 restoration during restart ([7b50d20](https://github.com/jinndi/SKeen/commit/7b50d2029bb6648570a23a0af133e5e70d15d238))
+
+
+### 🛠 Refactor
+
+* **netfilter:** group chain preparation and readiness checks ([8c43c4a](https://github.com/jinndi/SKeen/commit/8c43c4a5feb250a35f39105c216c82585b4958b1))
+
+
+### ⚡ Perf
+
+* **firewall:** drain filter events before mangle and NAT ([c8a4b2b](https://github.com/jinndi/SKeen/commit/c8a4b2bb080fc92bda1adca4c639b9ff4524c4dc))
+* **netfilter:** unify chain setup through restore batches ([9b0dc3e](https://github.com/jinndi/SKeen/commit/9b0dc3ec14e11440e34e9b377d15076718a9d155))
+* **singbox:** detect startup and shutdown sooner ([942de2b](https://github.com/jinndi/SKeen/commit/942de2be8b4e4c34b50d9aa7de0e20f8861ed9f3))
+
+
+### 🧰 Chore
+
+* **docs:** add firewall performance benchmarks ([d2accb2](https://github.com/jinndi/SKeen/commit/d2accb214d5a9584c1a4adc0ca039f73e73f6141))
+
 ## [5.28.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.27.3...SKeen-v5.28.0) (2026-12-28)
 
 
