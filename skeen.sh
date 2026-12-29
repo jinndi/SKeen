@@ -1360,8 +1360,9 @@ get_fakeip_ranges() {
   [ -n "$v4" ] || [ -n "$v6" ] || return 1
 
   pick_fakeip_range() {
-    local family="${1:-}" range="${2:-not_set}" default_range="${3:-}"
+    local family="${1:-}" range="${2:-}" default_range="${3:-}"
     local msg_warn="--INVALID_IPV_RANGE_SPECIFIED_FOR_FAKEIP--"
+    [ -z "$range" ] && range="$default_range"
     if ! "is_valid_ipv$family" "$range"; then
       echowarn "$msg_warn" >&2; logger_warning "$msg_warn"
       printf '%s' "$default_range"
