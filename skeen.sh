@@ -2677,7 +2677,7 @@ apply_firewall() {
 }
 
 netfilter_event() (
-  local table="${1:-}" pending_dir pending processing queued debounce=1
+  local table="${1:-}" pending_dir pending processing queued
 
   case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
 
@@ -2693,9 +2693,8 @@ netfilter_event() (
   while :; do
     queued=0
 
-    for pending in "$pending_dir/nat" "$pending_dir/mangle" "$pending_dir/filter"; do
+    for pending in "$pending_dir/filter" "$pending_dir/mangle" "$pending_dir/nat"; do
       [ -f "$pending" ] || continue
-      if [ "$debounce" = 1 ]; then sleep 1; debounce=0; fi
 
       table="${pending##*/}"
       processing="$pending_dir/.processing-$table-$$"
@@ -2704,7 +2703,7 @@ netfilter_event() (
       queued=1
 
       if ! apply_firewall "$table" && [ ! -f "$WAIT_ROUTE_FILE" ]; then
-        sleep 1; apply_firewall "$table" || true
+        apply_firewall "$table" || true
       fi
 
       rm -f "$processing"
