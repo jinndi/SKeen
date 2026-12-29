@@ -3086,8 +3086,7 @@ stop() {
     if ! trace_cmd check_config; then press_any_key_to_menu 1; fi; echo "$DELIMETER"
   fi
   if trace_cmd stop_singbox && trace_cmd clean_firewall; then
-    manage_ipv6 restore
-    [ "$on_restart" = "1" ] && echo "$DELIMETER"
+    if [ "$on_restart" = "1" ]; then echo "$DELIMETER"; else manage_ipv6 restore; fi
     return 0
   else
     return 1
