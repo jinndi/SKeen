@@ -2963,7 +2963,7 @@ get_ulimit_n() {
 }
 
 start_singbox() {
-  local timeout=40
+  local step_us=50000 max_waits=200
   local status_start msg
 
   echomsg "--STARTING_SINGBOX_NAME--"
@@ -2982,9 +2982,9 @@ start_singbox() {
     return 1
   fi
 
-  while ! is_running && [ $timeout -gt 0 ]; do
-    usleep 250000
-    timeout=$((timeout - 1))
+  while ! is_running && [ "$max_waits" -gt 0 ]; do
+    usleep "$step_us"
+    max_waits=$((max_waits - 1))
   done
 
   if ! is_running; then
@@ -3047,8 +3047,7 @@ start() {
 }
 
 stop_singbox() {
-  local timeout=40
-  local msg
+  local step_us=50000 max_waits=100 msg
 
   echomsg "--STOPPING_SINGBOX_NAME--"
 
@@ -3064,9 +3063,9 @@ stop_singbox() {
     return 1
   fi
 
-  while is_running && [ $timeout -gt 0 ]; do
-    usleep 250000
-    timeout=$((timeout - 1))
+  while is_running && [ "$max_waits" -gt 0 ]; do
+    usleep "$step_us"
+    max_waits=$((max_waits - 1))
   done
 
   if is_running; then
