@@ -77,7 +77,8 @@ readonly CHAIN_PREROUTING="skeen"
 readonly CHAIN_OUTPUT="skeen_mask"
 readonly CHAIN_DIVERT="skeen_divert"
 readonly CHAIN_TUN="skeen_tun"
-readonly CHAIN_DNS="_NDM_HOTSPOT_DNSREDIR"
+readonly CHAIN_DNS_REDIRECT="skeen_dns"
+readonly CHAIN_KEENDNS="skeen_keendns"
 readonly TABLE_REDIRECT="nat"
 readonly TABLE_TPROXY="mangle"
 readonly TABLE_MARK="0x12"
@@ -1671,14 +1672,38 @@ get_exclude_addresses() {
   printf '%s\n' "$all_list"
 }
 
-add_restore_rule() {
-  local chain="${1:-}" line
-  shift
+add_restore_entry() {
+  local mode="${1:-}" chain="${2:-}" line
+  shift 2 || return 1; [ -n "$chain" ] || return 1
 
-  line="-A $chain $*"
+  case "$mode" in
+    append) line="-A $chain $*" ;;
+    insert) line="-I $chain 1 $*" ;;
+    *)      return 1 ;;
+  esac
+
   RESTORE_BUFFER="${RESTORE_BUFFER}${line}${SKEEN_NL}"
 
-  if [ "$chain" = "${counted_chain:-}" ]; then rule_count=$((rule_count + 1)); fi
+  if [ "$mode" = "append" ] && [ "$chain" = "${counted_chain:-}" ]; then
+    rule_count=$((rule_count + 1))
+  fi
+}
+
+add_restore_rule() { add_restore_entry append "$@"; }
+
+add_restore_insert_rule() { add_restore_entry insert "$@"; }
+
+ensure_restore_rule() {
+  local table="${1:-}" mode="${2:-}" chain="${3:-}"; shift 3
+
+  if ! "$ipt" -w -t "$table" -C "$chain" "$@" >/dev/null 2>&1; then
+    case "$mode" in
+      append) add_restore_rule "$chain" "$@" || return 1 ;;
+      insert) add_restore_insert_rule "$chain" "$@" || return 1 ;;
+      *)      return 1 ;;
+    esac
+    rules_changed=1
+  fi
 }
 
 declare_restore_chain() {
@@ -1799,7 +1824,10 @@ add_skeen_rules() {
 }
 
 set_chain_rules() {
-  local table="${1:-}" chain="${2:-}" protocols="${3:-}" kind
+  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}"
+  local proto kind counted_chain="$chain" rule_count=0
+
+  declare_restore_chain "$chain" || return 1
 
   case "$chain" in
   "$CHAIN_PREROUTING")
@@ -1823,54 +1851,75 @@ set_chain_rules() {
       nat) add_skeen_rules "$chain" "redirect" "$protocols" || return 1 ;;
     esac
     ;;
+
+  "$CHAIN_DNS_REDIRECT")
+    [ "$table" = "nat" ] || return 1
+    for proto in $protocols; do
+      add_restore_rule "$chain" -p "$proto" -i 'br+' \
+        -m pkttype --pkt-type unicast --dport "$DNS_PORT" \
+        -j REDIRECT --to-ports "$SKEEN_REDIRECT_DNS_PORT" || return 1
+    done
+    ;;
+
+  "$CHAIN_KEENDNS")
+    [ "$table" = "mangle" ] || return 1
+    add_restore_rule "$chain" -j ACCEPT || return 1
+    ;;
+
+  "$CHAIN_TUN")
+    [ "$table" = "filter" ] || return 1
+    add_restore_rule "$chain" -i opkgtun+ -j ACCEPT || return 1
+    add_restore_rule "$chain" -o opkgtun+ -j ACCEPT || return 1
+    ;;
   esac
 
   add_restore_rule "$chain" -m comment --comment "skeen_ready:$rule_count" -j RETURN
 }
 
-goto_chain_rules() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}" target_chain="${4:-}"
-  local base="-m conntrack ! --ctstate INVALID -g $target_chain"
-  local r1="$base" r2="" r
+set_chain_jumps() {
+  local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}"
+  local r1="-m conntrack ! --ctstate INVALID" r2="" rule
 
   case "$chain" in
-    PREROUTING)
-      if [ -n "$SKEEN_MARK_POLICY" ]; then
-        r1="-m connmark --mark $SKEEN_MARK_POLICY $base"
-        [ "$table" != "$TABLE_REDIRECT" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ] && r2="-m mark --mark $TABLE_MARK $base"
+    "$CHAIN_PREROUTING"|"$CHAIN_OUTPUT")
+      [ -n "$parent" ] || return 1
+      if [ "$parent" = "PREROUTING" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
+        r1="-m connmark --mark $SKEEN_MARK_POLICY -m conntrack ! --ctstate INVALID"
+        [ "$table" != "$TABLE_REDIRECT" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ] &&
+          r2="-m mark --mark $TABLE_MARK -m conntrack ! --ctstate INVALID"
+      elif [ "$parent" = "OUTPUT" ]; then
+        r1="-m owner ! --gid-owner $SKEEN_PROC -m conntrack ! --ctstate INVALID"
       fi
-    ;;
-    OUTPUT) r1="-m owner ! --gid-owner $SKEEN_PROC $base" ;;
+
+      for rule in "$r1" "$r2"; do
+        [ -n "$rule" ] || continue
+        # shellcheck disable=SC2086
+        ensure_restore_rule "$table" append "$parent" $rule -g "$chain" || return 1
+      done
+      ;;
+
+    "$CHAIN_TUN")
+      ensure_restore_rule "$table" append INPUT  -i 'opkgtun+' -j "$CHAIN_TUN" || return 1
+      ensure_restore_rule "$table" append OUTPUT -o 'opkgtun+' -j "$CHAIN_TUN" || return 1
+      ;;
+
+    "$CHAIN_DNS_REDIRECT")
+      local mark_option
+      if [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
+        mark_option="-m mark --mark $SKEEN_MARK_POLICY"
+      fi
+      # shellcheck disable=SC2086
+      ensure_restore_rule "$table" insert "$parent" $mark_option -j "$CHAIN_DNS_REDIRECT" || return 1
+      ;;
+
+    "$CHAIN_KEENDNS")
+      ensure_restore_rule "$table" insert "$parent" -m mark --mark "$TABLE_MARK" -j "$CHAIN_KEENDNS" || return 1
+      ;;
+
+    *) return 1 ;;
   esac
 
-  for r in "$r1" "$r2"; do
-    [ -z "$r" ] && continue
-    # shellcheck disable=SC2086
-    if ! $iptables -w -t "$table" -C "$chain" $r >/dev/null 2>&1; then
-      add_restore_rule "$chain" $r || return 1
-      rules_changed=1
-    fi
-  done
   return 0
-}
-
-apply_keendns_rules() {
-  local iptables="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}" input_rules k_port rule
-
-  input_rules="$("$iptables" -w -t mangle -L INPUT -v -n)" || return 1
-  k_port="$(printf '%s\n' "$input_rules" |
-    awk '/_NDM_HTTP_INPUT_TLS_/ { n=split($NF,a,":"); if (n>=2) { print a[n]; exit } }')" || return 1
-  [ -z "$k_port" ] && return 0
-
-  rule="-m mark --mark $TABLE_MARK -j ACCEPT -m comment --comment skeen_keendns"
-
-  for proto in $protocols; do
-    # shellcheck disable=SC2086
-    if ! $iptables -w -t "$table" -C "$chain" -p "$proto" --dport "$k_port" $rule >/dev/null 2>&1; then
-      $iptables -w -t "$table" -I "$chain" -p "$proto" --dport "$k_port" $rule || return 1
-      rules_changed=1
-    fi
-  done
 }
 
 skeen_chain_ready() {
@@ -1890,58 +1939,95 @@ skeen_chain_ready() {
   printf '%s\n' "$rules" | awk -v p="-A $pony " 'index($0,p)==1{c++} END{exit !(c==2)}'
 }
 
-apply_skeen_chain() {
-  local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}"
-  local counted_chain="$chain" rule_count=0
+# Return values: 0 = already ready, 2 = rebuilt, 3 = intentionally skipped,
+# 1 = error. Parent jumps are considered only when the chain needs rebuilding.
+prepare_skeen_chain() {
+  local ipt="${1:-}" table="${2:-}" parent="${3:-}" chain="${4:-}" protocols="${5:-}" rc
 
-  if ! skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then
-    declare_restore_chain "$chain" || return 1
-    set_chain_rules "$table" "$chain" "$protocols" || return 1
-    rules_changed=1
-  fi
-  goto_chain_rules "$ipt" "$table" "$parent" "$chain"
+  if skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then return 0; fi
+
+  set_chain_rules "$ipt" "$table" "$chain" "$protocols"
+  rc=$?; case "$rc" in 0) rules_changed=1 ;; 2) return 3 ;; *) return 1 ;; esac
+
+  set_chain_jumps "$ipt" "$table" "$parent" "$chain" || return 1; return 2
 }
 
 apply_skeen_table() (
-  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" protocols restore_cmd
-  local rc=0 keendns_rc=0 failed="" rules_changed=0
+  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" restore_cmd protocols
+  local rc=0 chain_rc=0 rules_changed=0 do_proxy=0 do_dns=0 do_tun=0 kdns_active=0
+
+  case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
+  case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
+
+  case "$SKEEN_FIREWALL_MODE:$table" in
+    hybrid:nat|hybrid:mangle|tproxy:mangle|redirect:nat) do_proxy=1 ;;
+  esac
+  [ "$table" = "nat" ] && [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && do_dns=1
+  [ "$table" = "filter" ] && [ "$SKEEN_TUN_ENABLED" = "1" ] && [ "$ipt" = "iptables" ] && do_tun=1
+
+  [ "$do_proxy/$do_dns/$do_tun" != "0/0/0" ] || return 0
 
   protocols="$(get_protocols "$table")"
-  case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
-SKEEN_NL='
+  SKEEN_NL='
 '
   RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
-  trace_cmd apply_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols" || rc=$?
-  if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-    trace_cmd apply_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols" || rc=$?
+
+  if [ "$do_proxy" = "1" ]; then
+    trace_cmd prepare_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols"
+    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+
+    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+      trace_cmd prepare_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols"
+      chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+    fi
+
+    if [ "$rc" = "0" ] && [ "$table" = "mangle" ] && [ "$ipt" = "iptables" ]; then
+      trace_cmd prepare_skeen_chain "$ipt" "$table" INPUT "$CHAIN_KEENDNS" "$protocols"
+      chain_rc=$?; case "$chain_rc" in 0|2) kdns_active=1 ;; 3) ;; *) rc=1 ;; esac
+    fi
   fi
 
+  if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
+    trace_cmd prepare_skeen_chain "$ipt" nat PREROUTING "$CHAIN_DNS_REDIRECT" "tcp udp"
+    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+  fi
+
+  if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
+    trace_cmd prepare_skeen_chain "$ipt" filter "" "$CHAIN_TUN" "tcp udp"
+    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+  fi
+
+  # One restore transaction per table: all managed chains and buffered parent rules are submitted together.
   if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
     if ! printf '*%s\n%s%sCOMMIT\n' "$table" "$RESTORE_CHAINS_BUFFER" "$RESTORE_BUFFER" |
       trace_cmd "$restore_cmd" --noflush; then
       rc=1
     fi
+  fi
 
-    if [ "$rc" = "0" ]; then
-      if ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" ||
-        { [ "$SKEEN_PROXY_ROUTER" = "1" ] && ! trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols"; }; then
-        rc=1
-      fi
+  # All managed chains use the same rule-count/readiness verification.
+  if [ "$rc" = "0" ] && [ "$do_proxy" = "1" ]; then
+    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" || rc=1
+    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+      trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols" || rc=1
     fi
   fi
-
-  if [ "$table" = "mangle" ]; then
-    trace_cmd apply_keendns_rules "$ipt" "$table" "INPUT" "$protocols" || keendns_rc=$?
+  if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
+    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_DNS_REDIRECT" "tcp udp" || rc=1
+  fi
+  if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
+    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_TUN" "tcp udp" || rc=1
+  fi
+  if [ "$rc" = "0" ] && [ "$kdns_active" = "1" ]; then
+    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_KEENDNS" "$protocols" || rc=1
   fi
 
-  if [ "$rc" = "0" ] && [ "$keendns_rc" = "0" ]; then
+  if [ "$rc" = "0" ]; then
     [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
     return 0
   fi
 
-  [ "$rc" = "0" ] || failed="$SKEEN_FIREWALL_MODE"
-  [ "$keendns_rc" = "0" ] || failed="${failed:+$failed+}keendns"
-  log_firewall_apply_error "$failed/$table/$ipt"
+  log_firewall_apply_error "$SKEEN_FIREWALL_MODE/$table/$ipt"
   return 1
 )
 
@@ -2069,51 +2155,6 @@ tun_list() {
   local opkgtun_list
   opkgtun_list="$(ndmc -c show interface | awk '/^Interface, name = "OpkgTun/ {p=1} /^Interface, name =/ && !/^Interface, name = "OpkgTun/ {p=0} p')"
   [ -z "$opkgtun_list" ] && echomsg "--NO_OPKGTUN_INTERFACES_FOUND--" || echo "$opkgtun_list"
-}
-
-apply_dns_rules() {
-  local ipt="$1" mark_option="" args proto status=2
-
-  [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ] &&
-    mark_option="-m mark --mark $SKEEN_MARK_POLICY"
-
-  args="-i br+ $mark_option -m pkttype --pkt-type unicast \
-    --dport $DNS_PORT -j REDIRECT --to-ports $SKEEN_REDIRECT_DNS_PORT \
-    -m comment --comment skeen_dns"
-
-  for proto in tcp udp; do
-    # shellcheck disable=SC2086
-    if ! "$ipt" -w -t nat -C "$CHAIN_DNS" -p "$proto" $args >/dev/null 2>&1; then
-      # shellcheck disable=SC2086
-      if "$ipt" -w -t nat -I "$CHAIN_DNS" -p "$proto" $args; then
-        [ "$status" = 1 ] || status=0
-      else
-        status=1
-      fi
-    fi
-  done
-  return "$status"
-}
-
-apply_tun_rules() {
-  local rules state links
-
-  rules="$(iptables -w -t filter -S)" || return 1
-  state="$(printf '%s\n' "$rules" | awk -v c="$CHAIN_TUN" '
-    $2 == c { if ($1 == "-N") exists = 1; else if ($1 == "-A") count++ }
-    $1 == "-A" && $(NF-1) == "-j" && $NF == c { linked[$2] = 1 }
-    END { printf "%s:%d%d\n", (!exists ? "-N" : (count != 2 ? "-F" : "keep")), linked["INPUT"], linked["OUTPUT"] }
-  ')" || return 1
-  links="${state#*:}"; state="${state%%:*}"
-
-  [ "$state/$links" != keep/11 ] || return 2
-  if [ "$state" != keep ]; then
-    iptables -w -t filter "$state" "$CHAIN_TUN" || return 1
-    iptables -w -t filter -A "$CHAIN_TUN" -i opkgtun+ -j ACCEPT || return 1
-    iptables -w -t filter -A "$CHAIN_TUN" -o opkgtun+ -j ACCEPT || return 1
-  fi
-  [ "${links%?}" = 1 ] || iptables -w -t filter -A INPUT -i opkgtun+ -j "$CHAIN_TUN" || return 1
-  [ "${links#?}" = 1 ] || iptables -w -t filter -A OUTPUT -o opkgtun+ -j "$CHAIN_TUN" || return 1
 }
 
 refresh_skeen_run_script() {
@@ -2587,7 +2628,8 @@ check_hook_table() {
 }
 
 apply_firewall() {
-  local hook_table="${1:-}" w iptables eth_subnets set_name tables dns_status apply_failed=0
+  local hook_table="${1:-}" w iptables eth_subnets set_name table
+  local tables="" needs_routes=0 proxy_tables="" apply_failed=0
 
   if [ "$CALLER" = "netfilter" ]; then import_runtime_config || return 1; fi
 
@@ -2601,49 +2643,29 @@ apply_firewall() {
     esac
   done
 
-  if [ "$SKEEN_FIREWALL_MODE" != "none" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
-    echomsg "--APPLYING_FIREWALL_RULES--"
-  fi
-
-  # DNS redirect
-  if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && check_hook_table "nat" "$hook_table"; then
-    for iptables in $SKEEN_IPTABLES_LIST; do
-      dns_status=0
-      trace_cmd apply_dns_rules "$iptables" || dns_status=$?
-      case "$dns_status" in
-        0) log_firewall_update "$iptables" "$hook_table" ;;
-        2) ;; # No changes needed.
-        *) log_firewall_apply_error "dns/$iptables"; apply_failed=1 ;;
-      esac
-    done
-  fi
-
-  # TUN
-  if [ "$SKEEN_TUN_ENABLED" = "1" ] && check_hook_table "filter" "$hook_table"; then
-    local tun_status=0
-    trace_cmd apply_tun_rules || tun_status=$?
-    case "$tun_status" in
-      0) log_firewall_update iptables "$hook_table" ;;
-      2) ;; # No changes needed.
-      *) log_firewall_apply_error tun; apply_failed=1 ;;
-    esac
-  fi
-
   case "$SKEEN_FIREWALL_MODE" in
-    hybrid) tables="$TABLE_TPROXY $TABLE_REDIRECT" ;;
-    tproxy) tables="$TABLE_TPROXY" ;;
-    redirect) tables="$TABLE_REDIRECT" ;;
-    *) return "$apply_failed" ;;
+    hybrid) proxy_tables="nat mangle" ;;
+    tproxy) proxy_tables="mangle" ;;
+    redirect) proxy_tables="nat" ;;
   esac
-  if [ -n "$hook_table" ]; then
-    case " $tables " in
-      *" $hook_table "*) tables="$hook_table" ;;
-      *) return "$apply_failed" ;;
-    esac
-  fi
 
-  # Redirect, Tproxy and Hybrid modes
+  # Build one table list. Every enabled feature is handled by apply_skeen_table.
+  tables="$proxy_tables"
+  if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+    case " $tables " in *" nat "*) : ;; *) tables="${tables}${tables:+ }nat" ;; esac
+  fi
+  if [ "$SKEEN_TUN_ENABLED" = "1" ]; then tables="${tables}${tables:+ }filter"; fi
+
+  [ -n "$tables" ] || return 0
+
+  if [ -n "$hook_table" ]; then
+    case " $tables " in *" $hook_table "*) tables="$hook_table" ;; *) return 0 ;; esac
+  fi
+  for table in $tables; do case " $proxy_tables " in *" $table "*) needs_routes=1 ;; esac done
+
+  echomsg "--APPLYING_FIREWALL_RULES--"
   [ -d "$RUN_DIR" ] || create_run_dir || return 1
+
   for iptables in $SKEEN_IPTABLES_LIST; do
     (
       apply_failed=0
@@ -2653,26 +2675,28 @@ apply_firewall() {
         ip6tables) IP_VERSION="6"; PROXY_IP="::1" ;;
       esac
 
-      trace_cmd check_and_set_route_rules || exit 1
-
-      if [ -f "$WAIT_ROUTE_FILE" ]; then
-        eth_subnets="$(get_all_wan_ips "$IP_VERSION")"
-        set_name="${NET_EXCLUDE_SET}${IP_VERSION}"
-        if [ -n "$eth_subnets" ]; then
-          printf '%s\n' "$eth_subnets" | LC_ALL=C awk -v s="$set_name" '{for(i=1;i<=NF;i++)if(!a[$i]++)print "add",s,$i,"-!"}' |
-            ipset restore -! >/dev/null 2>&1 || apply_failed=1
+      if [ "$needs_routes" = "1" ]; then
+        trace_cmd check_and_set_route_rules || exit 1
+        if [ -f "$WAIT_ROUTE_FILE" ]; then
+          eth_subnets="$(get_all_wan_ips "$IP_VERSION")"
+          set_name="${NET_EXCLUDE_SET}${IP_VERSION}"
+          if [ -n "$eth_subnets" ]; then
+            printf '%s\n' "$eth_subnets" | LC_ALL=C awk -v s="$set_name" '{for(i=1;i<=NF;i++)if(!a[$i]++)print "add",s,$i,"-!"}' |
+              ipset restore -! >/dev/null 2>&1 || apply_failed=1
+          fi
         fi
       fi
 
-      for table in $tables; do trace_cmd apply_skeen_table "$iptables" "$table" "$hook_table" || apply_failed=1; done
+      for table in $tables; do
+        [ "$table" != "filter" ] || [ "$iptables" = "iptables" ] || continue
+        trace_cmd apply_skeen_table "$iptables" "$table" "$hook_table" || apply_failed=1
+      done
       exit "$apply_failed"
     ) 8>>"$RUN_DIR/firewall-$iptables.lock" || apply_failed=1
   done
 
   [ "$apply_failed" = "0" ] || return 1
-
-  [ -f "$WAIT_ROUTE_FILE" ] && rm -f "$WAIT_ROUTE_FILE"
-
+  [ "$needs_routes" = "1" ] && [ -f "$WAIT_ROUTE_FILE" ] && rm -f "$WAIT_ROUTE_FILE"
   echook "--FIREWALL_RULES_APPLIED_SUCCESSFULLY--"
 }
 
@@ -2730,30 +2754,22 @@ clean_firewall() {
     local ipt="${1:-}" table="${2:-}" rules commands
     rules="$("$ipt" -w -t "$table" -S 2>/dev/null)" || return 0
     commands="$(printf '%s\n' "$rules" | awk \
-      -v t="$table" -v pre="$CHAIN_PREROUTING" -v div="$CHAIN_DIVERT" \
-      -v out="$CHAIN_OUTPUT" -v tun="$CHAIN_TUN" \
-      -v dns="$CHAIN_DNS" '
+      -v t="$table" -v pre="$CHAIN_PREROUTING" -v div="$CHAIN_DIVERT" -v out="$CHAIN_OUTPUT" \
+      -v tun="$CHAIN_TUN" -v dns="$CHAIN_DNS_REDIRECT" -v kdns="$CHAIN_KEENDNS" '
       BEGIN {
         if (t == "filter") {
           parent[tun, "INPUT"] = parent[tun, "OUTPUT"] = managed[tun] = 1
         } else {
           parent[pre, "PREROUTING"] = parent[div, "PREROUTING"] = managed[pre] = managed[div] = 1
           parent[out, "OUTPUT"] = managed[out] = 1
-          if (t == "nat") tags[dns] = "skeen_dns"
-          if (t == "mangle") tags["INPUT"] = "skeen_keendns"
+          if (t == "nat") parent[dns, "PREROUTING"] = managed[dns] = 1
+          if (t == "mangle") parent[kdns, "INPUT"] = managed[kdns] = 1
         }
       }
       $1 == "-N" && ($2 in managed) { chains[++n] = $2 }
       $1 == "-A" && NF >= 4 {
         if (($(NF-1) == "-j" || $(NF-1) == "-g") && (($NF, $2) in parent)) {
           sub(/^-A /, "-D "); print; next
-        }
-        if (!($2 in tags)) next
-        tag = tags[$2]
-        for (i = 3; i < NF; i++) {
-          if ($i == "--comment" && ($(i+1) == tag || $(i+1) == "\"" tag "\"")) {
-            sub(/^-A /, "-D "); print; break
-          }
         }
       }
       END {
@@ -2773,8 +2789,7 @@ clean_firewall() {
       clean_table "$ipt_cmd" mangle || cleanup_failed=1
     done
     if [ "$cleanup_failed" != 0 ]; then
-      local msg="--FAILED_TO_CLEAN_FIREWALL_RULES--"
-      echoerr "$msg"; logger_error "$msg"; return 1
+      echoerr "--FAILED_TO_CLEAN_FIREWALL_RULES--"; return 1
     fi
   }
   trace_cmd clean_tables
@@ -3899,29 +3914,33 @@ fw_test_chain() {
 
   # Referenced by the firewall-test translation.
   # shellcheck disable=SC2034
-  local ref="PREROUTING"
-  [ "$2" = "$CHAIN_OUTPUT" ] && ref="OUTPUT"
-  # shellcheck disable=SC2034
-  [ "$2" = "$CHAIN_TUN" ] && ref="INPUT/OUTPUT"
-
+  local ref="PREROUTING" sr="skeen_ready"
+  case "$2" in
+    "$CHAIN_OUTPUT")   ref="OUTPUT" ;;
+    "$CHAIN_KEENDNS")  ref="INPUT" ;;
+    "$CHAIN_TUN")
+      # shellcheck disable=SC2034
+      ref="INPUT/OUTPUT"
+    ;;
+  esac
   cyan "--TEST_REF_1_2--"
 
   content="$($3 -w -t "$1" -nvL "$2" 2>/dev/null)"
 
-  if [ "$1" = "mangle" ] && [ "$2" = "INPUT" ]; then
-    fw_test "$1" "$2" "$content" "skeen_keendns" "KeenDNS accept"
-    return 0
-  fi
+  fw_test "$1" "$2" "$content" "[1-2]* references" "Reference"
 
-  fw_test "$1" "$2" "$content" "[1-9][0-9]* references" "Reference"
-
-  if [ "$2" = "$CHAIN_DNS" ]; then
-    fw_test "$1" "$2" "$content" "skeen_dns" "DNS redirect"
+  if [ "$2" = "$CHAIN_DNS_REDIRECT" ]; then
+    fw_test "$1" "$2" "$content" "$sr:2" "DNS redirect"
     return 0
   fi
 
   if [ "$2" = "$CHAIN_TUN" ]; then
-    fw_test "$1" "$2" "$content" "skeen_tun" "Accept"
+    fw_test "$1" "$2" "$content" "$sr:2" "Accept"
+    return 0
+  fi
+
+  if [ "$1" = "mangle" ] && [ "$2" = "$CHAIN_KEENDNS" ]; then
+    fw_test "$1" "$2" "$content" "$sr:1" "Accept"
     return 0
   fi
 
@@ -4008,11 +4027,15 @@ test_firewall() {
       yellow "--FIREWALL_TESTING--"
       echo "$DELIMETER"
 
-      [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && fw_test_chain nat "$CHAIN_DNS" "$iptables"
+      if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+        fw_test_chain nat "$CHAIN_DNS_REDIRECT" "$iptables"
+      fi
 
       for table in $tables; do
         fw_test_chain "$table" "$CHAIN_PREROUTING" "$iptables"
-        [ "$table" = "mangle" ] && [ "$iptables" != "ip6tables" ] && fw_test_chain "$table" INPUT "$iptables"
+        if [ "$table" = "mangle" ] && [ "$iptables" != "ip6tables" ]; then
+          fw_test_chain "$table" "$CHAIN_KEENDNS" "$iptables"
+        fi
         [ "$SKEEN_PROXY_ROUTER" = "1" ] &&
           fw_test_chain "$table" "$CHAIN_OUTPUT" "$iptables"
       done
