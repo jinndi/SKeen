@@ -479,3 +479,19 @@ The choice of mode depends on your needs, network characteristics, and router ca
 3. **Do not try to exclude large port ranges or IP address ranges from proxying.** These settings are not intended for such scenarios and are not recommended for this purpose: such exclusions can lead to unpredictable behavior, various connection issues, and even create security risks.
 
    - Instead, use a more predictable mechanism — proxying based on the FakeIP pool. For more details, see the [Configuration](./CONFIGURATION-RU.md) section.
+
+4. **Do not disable the entire IPv6 stack without a good reason** (the `network.ipv6=0` setting). The appropriate settings depend on whether your ISP provides IPv6 connectivity over WAN and whether you intend to use it for proxying through SKeen.
+
+- **If your ISP provides IPv6**, but you do not want to use it for proxying, disable both the system IPv6 stack (`network.ipv6=0`) and the creation of IPv6 chains in SKeen (`firewall.proxy_ipv6=0`, which will be forcibly disabled).
+- **If your ISP provides IPv6** and you want to proxy IPv6 traffic, leave both settings enabled and additionally configure `sing-box` to support IPv6.
+- **If your ISP does not provide IPv6**, it is better to leave the system stack enabled and disable only the creation of IPv6 proxying chains in SKeen (`firewall.proxy_ipv6=0`). Disable IPv6 directly in the router settings only on interfaces where you do not need it. Also, configure `sing-box` to use IPv4 only (`IPv4-only`), as shown in the configuration examples.
+
+Recommended configuration:
+
+| Scenario | `network.ipv6` | `firewall.proxy_ipv6` | Router settings | `sing-box` configuration |
+|---|---:|---:|---|---|
+| ISP provides IPv6, proxying is not required | `0` | `0` | IPv6 disabled | No IPv6 |
+| ISP provides IPv6, proxying is required | `1` | `1` | IPv6 configured | IPv6 enabled and configured |
+| ISP does not provide IPv6 | `1` | `0` | IPv6 disabled on interfaces where it is not needed | IPv4-only |
+
+**Recommendation:** Do not disable the system IPv6 stack solely because your ISP does not provide IPv6. In this case, it is sufficient to disable the creation of IPv6 chains in SKeen and manage IPv6 usage through the router's built-in settings and the corresponding `sing-box` configuration.
