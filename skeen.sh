@@ -1973,60 +1973,72 @@ apply_skeen_table() (
 '
   RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
 
-  if [ "$do_proxy" = "1" ]; then
-    trace_cmd prepare_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols"
-    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+  # shellcheck disable=SC2329
+  prepare_chains() {
+    if [ "$do_proxy" = "1" ]; then
+      prepare_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING" "$protocols"
+      chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
 
-    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-      trace_cmd prepare_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols"
+      if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+        prepare_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols"
+        chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
+      fi
+
+      if [ "$rc" = "0" ] && [ "$table" = "mangle" ] && [ "$ipt" = "iptables" ]; then
+        prepare_skeen_chain "$ipt" "$table" INPUT "$CHAIN_KEENDNS" "$protocols"
+        chain_rc=$?; case "$chain_rc" in 0|2) kdns_active=1 ;; 3) ;; *) rc=1 ;; esac
+      fi
+    fi
+
+    if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
+      prepare_skeen_chain "$ipt" nat PREROUTING "$CHAIN_DNS_REDIRECT" "tcp udp"
       chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
     fi
 
-    if [ "$rc" = "0" ] && [ "$table" = "mangle" ] && [ "$ipt" = "iptables" ]; then
-      trace_cmd prepare_skeen_chain "$ipt" "$table" INPUT "$CHAIN_KEENDNS" "$protocols"
-      chain_rc=$?; case "$chain_rc" in 0|2) kdns_active=1 ;; 3) ;; *) rc=1 ;; esac
+    if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
+      prepare_skeen_chain "$ipt" filter "" "$CHAIN_TUN" "tcp udp"
+      chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
     fi
-  fi
 
-  if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
-    trace_cmd prepare_skeen_chain "$ipt" nat PREROUTING "$CHAIN_DNS_REDIRECT" "tcp udp"
-    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
-  fi
-
-  if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
-    trace_cmd prepare_skeen_chain "$ipt" filter "" "$CHAIN_TUN" "tcp udp"
-    chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
-  fi
+    return "$rc"
+  }
+  prepare_chains
 
   # One restore transaction per table: all managed chains and buffered parent rules are submitted together.
   if [ "$rc" = "0" ] && [ "$rules_changed" = "1" ]; then
     if ! printf '*%s\n%s%sCOMMIT\n' "$table" "$RESTORE_CHAINS_BUFFER" "$RESTORE_BUFFER" |
-      trace_cmd "$restore_cmd" --noflush; then
-      rc=1
-    fi
+      "$restore_cmd" --noflush; then rc=1; fi
   fi
 
   # All managed chains use the same rule-count/readiness verification.
-  if [ "$rc" = "0" ] && [ "$do_proxy" = "1" ]; then
-    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" || rc=1
-    if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-      trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols" || rc=1
+  # shellcheck disable=SC2329
+  verify_chains() {
+    if [ "$rc" = "0" ] && [ "$do_proxy" = "1" ]; then
+      skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" || rc=1
+      if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+        skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols" || rc=1
+      fi
     fi
-  fi
-  if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
-    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_DNS_REDIRECT" "tcp udp" || rc=1
-  fi
-  if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
-    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_TUN" "tcp udp" || rc=1
-  fi
-  if [ "$rc" = "0" ] && [ "$kdns_active" = "1" ]; then
-    trace_cmd skeen_chain_ready "$ipt" "$table" "$CHAIN_KEENDNS" "$protocols" || rc=1
-  fi
 
-  if [ "$rc" = "0" ]; then
+    if [ "$rc" = "0" ] && [ "$do_dns" = "1" ]; then
+      skeen_chain_ready "$ipt" "$table" "$CHAIN_DNS_REDIRECT" "tcp udp" || rc=1
+    fi
+
+    if [ "$rc" = "0" ] && [ "$do_tun" = "1" ]; then
+      skeen_chain_ready "$ipt" "$table" "$CHAIN_TUN" "tcp udp" || rc=1
+    fi
+
+    if [ "$rc" = "0" ] && [ "$kdns_active" = "1" ]; then
+      skeen_chain_ready "$ipt" "$table" "$CHAIN_KEENDNS" "$protocols" || rc=1
+    fi
+
+    if [ "$rc" = "1" ]; then return 1; fi
     [ "$rules_changed" = "0" ] || log_firewall_update "$ipt" "$hook_table"
     return 0
-  fi
+  }
+
+  if [ "$CALLER" = "netfilter" ]; then verify_chains && return 0
+  elif [ "$rc" = "0" ]; then return 0; fi
 
   log_firewall_apply_error "$SKEEN_FIREWALL_MODE/$table/$ipt"
   return 1
@@ -2778,7 +2790,7 @@ clean_firewall() {
         for (i = 1; i <= n; i++) print "-X", chains[i]
       }')" || return 1
     [ -n "$commands" ] || return 0
-    printf '*%s\n%s\nCOMMIT\n' "$table" "$commands" | trace_cmd "${ipt}-restore" --noflush
+    printf '*%s\n%s\nCOMMIT\n' "$table" "$commands" | "${ipt}-restore" --noflush
   }
 
   # 1. tables cleanup
