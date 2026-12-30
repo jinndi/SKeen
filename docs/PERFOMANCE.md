@@ -476,6 +476,8 @@ The choice of mode depends on your needs, network characteristics, and router ca
 
    - In recent versions of `sing-box`, TUN performance has improved significantly and, in some scenarios, has become comparable to TProxy. However, keep in mind that TUN may consume more RAM, so the router's capabilities remain an important factor when choosing a mode.
 
+UPD. Found an elegant solution, currently implementing it. The kill switch is happening — though it will only prevent traffic from leaking to the WAN during these windows (~30–180 ms depending on the proxy mode), not eliminate the brief interruptions.
+
 3. **Do not try to exclude large port ranges or IP address ranges from proxying.** These settings are not intended for such scenarios and are not recommended for this purpose: such exclusions can lead to unpredictable behavior, various connection issues, and even create security risks.
 
    - Instead, use a more predictable mechanism — proxying based on the FakeIP pool. For more details, see the [Configuration](./CONFIGURATION-RU.md) section.
