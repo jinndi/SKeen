@@ -82,7 +82,8 @@ readonly CHAIN_KEENDNS="skeen_keendns"
 readonly TABLE_REDIRECT="nat"
 readonly TABLE_TPROXY="mangle"
 readonly TABLE_MARK="0x12"
-readonly TABLE_ID="12"
+readonly TABLE_RULE_ID="12"
+readonly TABLE_RULE_PRIORITY="1"
 readonly DNS_PORT=53
 
 # IETF/IANA IPv4 Special-Purpose Address Registry
@@ -1524,12 +1525,12 @@ check_and_set_route_rules() {
 
   case "$SKEEN_FIREWALL_MODE" in redirect|tun|dns|none) return 0 ;; esac
 
-  ip -"$IP_VERSION" rule del fwmark "$TABLE_MARK" lookup "$TABLE_ID" >/dev/null 2>&1 || true
-  ip -"$IP_VERSION" rule add fwmark "$TABLE_MARK" lookup "$TABLE_ID" pref "$TABLE_ID" || {
+  ip -"$IP_VERSION" rule del fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" >/dev/null 2>&1 || true
+  ip -"$IP_VERSION" rule add fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" pref "$TABLE_RULE_PRIORITY" || {
     msg="--FAILED_TO_ADD_IP_RULE_FOR_FAMILY_IP_VERS--"
     echoerr "$msg"; logger_error "$msg"; return 1
   }
-  ip -"$IP_VERSION" route replace local default dev lo table "$TABLE_ID" || {
+  ip -"$IP_VERSION" route replace local default dev lo table "$TABLE_RULE_ID" || {
     msg="--FAILED_TO_REPLACE_LOCAL_ROUTE_IN_TABLE_T--"
     echoerr "$msg"; logger_error "$msg"; return 1
   }
@@ -2816,8 +2817,8 @@ clean_firewall() {
 
   clean_routing() {
     for ip_ver in 4 6; do
-      ip -"$ip_ver" rule del fwmark "$TABLE_MARK" lookup "$TABLE_ID" >/dev/null 2>&1 || true
-      ip -"$ip_ver" route flush table "$TABLE_ID" 2>/dev/null
+      ip -"$ip_ver" rule del fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" >/dev/null 2>&1 || true
+      ip -"$ip_ver" route flush table "$TABLE_RULE_ID" 2>/dev/null
 
       case "$ip_ver" in
         4) set_sysctl_if_diff /proc/sys/net/ipv4/ip_forward 0 ;;
