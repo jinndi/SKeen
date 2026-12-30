@@ -1730,13 +1730,6 @@ get_protocols() {
 
 add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
-  local connmark_match_opt="" connmark_opt
-
-  add_conntrack_mark() {
-    local chain="${1:-}"
-    connmark_match_opt="-m connmark --mark $TABLE_MARK"
-    add_restore_rule "$chain" -p tcp -m conntrack --ctstate NEW -j CONNMARK --set-mark "$TABLE_MARK"
-  }
 
   case "$type" in
   "ctdir_reply")
@@ -1793,22 +1786,18 @@ add_skeen_rules() {
     ;;
 
   "tproxy")
-    case " $protocols " in *" tcp "*) add_conntrack_mark "$chain" || return 1 ;; esac
-
     for proto in $protocols; do
-      connmark_opt=""; [ -n "$connmark_match_opt" ] && [ "$proto" = "tcp" ] &&
-        connmark_opt="$connmark_match_opt"
+      conntrack_opt=""
+      [ "$proto" = "tcp" ] && conntrack_opt="-m conntrack --ctstate NEW"
+
       # shellcheck disable=SC2086
-      add_restore_rule "$chain" -p "$proto" $connmark_opt -j TPROXY --on-ip "$PROXY_IP" \
+      add_restore_rule "$chain" -p "$proto" $conntrack_opt -j TPROXY --on-ip "$PROXY_IP" \
         --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK" || return 1
     done
     ;;
 
   "redirect")
-    add_conntrack_mark "$chain" || return 1
-    connmark_opt=""; [ -n "$connmark_match_opt" ] && connmark_opt="$connmark_match_opt"
-    # shellcheck disable=SC2086
-    add_restore_rule "$chain" -p "$protocols" $connmark_opt -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
+    add_restore_rule "$chain" -p "$protocols" -m conntrack --ctstate NEW -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
     ;;
 
   "proxy_router_dns")
@@ -3410,7 +3399,6 @@ show_connstat() {
         else {
           if(mark~/^[0-9]+$/) value=mark " / " sprintf("0x%x",mark+0)
           if(mark=="0" || mark=="0x0") d="--AWK_MARK_IS_NOT_SET--"
-          else if(mark=="18" || mark=="0x12") d="--AWK_SKEEN_TPROXY_POLICY_ROUTING_MARK_0X12--"
           else d="--AWK_OTHER_MARK_SOURCE_UNKNOWN_FROM_VALUE--" }
         printf "%s|%s|%s\n",value,count,d }
     ' | print_aligned_table

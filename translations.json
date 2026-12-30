@@ -87,10 +87,6 @@
     "en": "Recently closed; expires automatically",
     "ru": "Недавно закрыто; запись истечёт сама"
   },
-  "AWK_SKEEN_TPROXY_POLICY_ROUTING_MARK_0X12": {
-    "en": "SKeen: TProxy/policy-routing mark (0x12)",
-    "ru": "SKeen: метка TProxy/policy routing (0x12)"
-  },
   "AWK_WAITING_FOR_FINAL_CLOSE_ACKNOWLEDGEMENT": {
     "en": "Waiting for final close acknowledgement",
     "ru": "Ожидается подтверждение закрытия"
