@@ -293,8 +293,10 @@ create_skeen_config() {
       "to_port": "",
       "use_policy": 1
     },
-    "proxy_router": 1,
-    "proxy_ipv6": 0,
+    "proxy": {
+      "router": 1,
+      "ipv6": 0
+    },
     "killswitch": {
       "enabled": 1,
       "disable_on_stop": 0
@@ -553,8 +555,8 @@ get_firewall_config() {
     FIREWALL_REDIRECT_DNS_ENABLED '@.firewall.redirect_dns.enabled' 0 \
     FIREWALL_REDIRECT_DNS_PORT '@.firewall.redirect_dns.to_port' '' \
     FIREWALL_REDIRECT_DNS_USE_POLICY '@.firewall.redirect_dns.use_policy' 1 \
-    FIREWALL_PROXY_ROUTER '@.firewall.proxy_router' 1 \
-    FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0 \
+    FIREWALL_PROXY_ROUTER '@.firewall.proxy.router' 1 \
+    FIREWALL_PROXY_IPV6 '@.firewall.proxy.ipv6' 0 \
     FIREWALL_KILLSWITCH '@.firewall.killswitch.enabled' 1 \
     FIREWALL_KILLSWITCH_DISABLE_ON_STOP '@.firewall.killswitch.disable_on_stop' 0
 }
@@ -4676,7 +4678,7 @@ clean_cache() {
 
   rm -f "$cache_path"
 
-  load_skeen_config_values FIREWALL_PROXY_IPV6 '@.firewall.proxy_ipv6' 0
+  load_skeen_config_values FIREWALL_PROXY_IPV6 '@.firewall.proxy.ipv6' 0
 
   if get_fakeip_ranges && command -v conntrack >/dev/null 2>&1; then
     for cidr in $SKEEN_FAKEIP_RANGE4 $SKEEN_FAKEIP_RANGE6; do
