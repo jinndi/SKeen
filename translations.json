@@ -435,6 +435,10 @@
     "en": "Failed to clean up firewall rules",
     "ru": "Не удалось очистить правила фаервола"
   },
+  "FAILED_TO_CLEAN_KILLSWITCH": {
+    "en": "Failed to clean up Kill Switch",
+    "ru": "Не удалось очистить Kill Switch"
+  },
   "FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION": {
     "en": "Failed to configure FakeIP interception",
     "ru": "Не удалось настроить FakeIP перехват"
@@ -458,6 +462,14 @@
   "FAILED_TO_CREATE_TMP_DIRECTORY": {
     "en": "Failed to create tmp directory",
     "ru": "Не удалось создать временную директорию"
+  },
+  "FAILED_TO_DELETE_THE_INTERFACE": {
+    "en": "Failed to delete the interface",
+    "ru": "Не удалось удалить интерфейс"
+  },
+  "FAILED_TO_DETECT_POLICY_ROUTING_TABLE": {
+    "en": "Failed to detect policy routing table",
+    "ru": "Не удалось определить таблицу маршрутизации политики"
   },
   "FAILED_TO_DOWNLOAD_CONFIGURATION_FROM_AD": {
     "en": "Failed to download configuration from {address}",
@@ -535,6 +547,10 @@
     "en": "Failed to set ulimit -n",
     "ru": "Не удалось установить ulimit -n"
   },
+  "FAILED_TO_SETUP_KILLSWITCH": {
+    "en": "Failed to set up Kill Switch",
+    "ru": "Не удалось настроить Kill Switch"
+  },
   "FAILED_TO_START_SINGBOX_NAME": {
     "en": "Failed to start {SINGBOX_NAME}",
     "ru": "Не удалось запустить {SINGBOX_NAME}"
@@ -554,6 +570,10 @@
   "FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC": {
     "en": " - FakeIP interception enabled{clients_mac_count}",
     "ru": " - Перехват FakeIP включен{clients_mac_count}"
+  },
+  "FAKEIP_INTERCEPT_SINGBOX_DNS_NOT_CONFIGURED": {
+    "en": "{SINGBOX_NAME} DNS is not configured; intercept.fakeip option will not work!",
+    "ru": "DNS {SINGBOX_NAME} не настроен, опция intercept.fakeip не будет работать!"
   },
   "FETCHING_THE_LATEST_VERSION": {
     "en": "Fetching the latest version...",
@@ -694,6 +714,30 @@
   "KILLING_SKEEN_PROC": {
     "en": "Killing {SKEEN_PROC}...",
     "ru": "Принудительная остановка {SKEEN_PROC}..."
+  },
+  "KILLSWITCH_ENABLED": {
+    "en": "Kill Switch enabled for the entire {SKEEN_POLICY_SEGMENT} segment",
+    "ru": "Kill Switch включен для всего сегмента {SKEEN_POLICY_SEGMENT}"
+  },
+  "KILLSWITCH_NOT_SUPPORTED_IN_MODE": {
+    "en": "Kill Switch is not supported in '{SKEEN_FIREWALL_MODE}' mode",
+    "ru": "Kill Switch не поддерживается в режиме '{SKEEN_FIREWALL_MODE}'"
+  },
+  "KILLSWITCH_POLICY_MARK_CONFLICT": {
+    "en": "The NDM policy uses bits reserved for Kill Switch marks",
+    "ru": "Политика NDM использует биты, зарезервированные для меток Kill Switch"
+  },
+  "KILLSWITCH_RULE_PRIORITY_IN_USE": {
+    "en": "Kill Switch rule priority conflict",
+    "ru": "Конфликт приоритета правил Kill Switch"
+  },
+  "KILLSWITCH_SEGMENT_REQUIRED": {
+    "en": "Kill Switch requires policy.segment to name an existing bridge (for example, br1)",
+    "ru": "Для Kill Switch укажите в policy.segment существующий мост (например, br1)"
+  },
+  "KILLSWITCH_TABLE_CONFLICT": {
+    "en": "Kill Switch routing table conflict",
+    "ru": "Конфликт таблицы маршрутизации Kill Switch"
   },
   "LATEST_VERSION_IS_VERSION": {
     "en": "Latest version is {version}",
@@ -880,7 +924,7 @@
     "ru": "Сегмент"
   },
   "SEGMENT_DISABLED_ON_SKEEN_JSON": {
-    "en": " - Segment disabled on skeen.json",
+    "en": " - Policy disabled in skeen.json",
     "ru": " - Политика отключена в skeen.json"
   },
   "SEGMENT_NAME_MUST_START_WITH_BR_FOLLOWED": {
@@ -888,7 +932,7 @@
     "ru": "Название сегмента должно начинаться с br + после до 2х цифр"
   },
   "SEGMENT_NAME_NOT_SET": {
-    "en": " - Segment name not set",
+    "en": " - Segment name is not set",
     "ru": " - Имя сегмента не задано"
   },
   "SEGMENT_POLICY_POLICY_SEGMENT_IS_NOT_AVA": {
