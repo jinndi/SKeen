@@ -13,7 +13,7 @@ Kill Switch не даёт пересылаемому трафику выбран
   "policy": { "enabled": 0, "segment": "br0" },
   "network": { "ipv6": 1 },
   "firewall": {
-    "proxy_ipv6": 0,
+    "proxy": { "ipv6": 0 },
     "killswitch": { "enabled": 1, "disable_on_stop": 0 }
   }
 }
@@ -53,7 +53,7 @@ pref 3                              iif br1  lookup 13
 | `network.ipv6: 1`, IPv6 TProxy неактивен | Сохраняются подключённые маршруты и `pref 3`, но direct-правило для IPv6 не устанавливается. `unreachable default` может вернуть ошибку вместо молчаливого сброса. |
 | `network.ipv6: 0` | SKeen не устанавливает IPv6-правила Kill Switch и при подготовке удаляет ранее установленные. |
 
-Для TProxy по IPv6 нужны `firewall.proxy_ipv6: 1` и доступный `ip6tables`. Без проксирования приложения всё ещё могут пробовать IPv6, но `unreachable` позволяет быстрее получить ошибку вместо ожидания тайм-аута. Для IPv4 остаётся `blackhole default`.
+Для TProxy по IPv6 нужны `firewall.proxy.ipv6: 1` и доступный `ip6tables`. Без проксирования приложения всё ещё могут пробовать IPv6, но `unreachable` позволяет быстрее получить ошибку вместо ожидания тайм-аута. Для IPv4 остаётся `blackhole default`.
 
 ## Жизненный цикл
 

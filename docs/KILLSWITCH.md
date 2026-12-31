@@ -13,7 +13,7 @@ These are the defaults in `skeen.json` (only relevant keys shown):
   "policy": { "enabled": 0, "segment": "br0" },
   "network": { "ipv6": 1 },
   "firewall": {
-    "proxy_ipv6": 0,
+    "proxy": { "ipv6": 0 },
     "killswitch": { "enabled": 1, "disable_on_stop": 0 }
   }
 }
@@ -53,7 +53,7 @@ pref 3                              iif br1  lookup 13
 | `network.ipv6: 1`, IPv6 TProxy inactive | Connected routes and `pref 3` remain; no IPv6 direct rule is installed. `unreachable default` can return an error instead of silently dropping traffic. |
 | `network.ipv6: 0` | SKeen does not install IPv6 Kill Switch rules and cleans up previously installed ones during preparation. |
 
-IPv6 TProxy requires `firewall.proxy_ipv6: 1` and available `ip6tables`. Without IPv6 proxying, applications may still attempt IPv6 connections, but `unreachable` allows them to fail promptly rather than waiting for a silent drop. IPv4 continues to use `blackhole default`.
+IPv6 TProxy requires `firewall.proxy.ipv6: 1` and available `ip6tables`. Without IPv6 proxying, applications may still attempt IPv6 connections, but `unreachable` allows them to fail promptly rather than waiting for a silent drop. IPv4 continues to use `blackhole default`.
 
 ## Lifecycle
 

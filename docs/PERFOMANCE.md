@@ -24,7 +24,7 @@ This combination of advance runtime configuration preparation, rule buffering, b
 
 Testing was conducted directly on a router with an ARM processor and DDR4 RAM. All measurements were taken via SSH from the console using SKeen version **5.8.1**.
 
-These are historical measurements, not benchmarks of the current [Kill Switch](./KILLSWITCH.md). To measure it on Keenetic, enable `firewall.trace`, keep the bridge and IPv6 settings fixed, and compare successful `skeen restart` runs. `setup_killswitch` measures the additional routing setup inside `prepare_firewall`; `apply_skeen_table` measures firewall rule application per table and family. Report total restart time separately. With `network.ipv6: 1`, Kill Switch sets up IPv6 routing even if `proxy_ipv6: 0`, so that setting is not an IPv4-only Kill Switch benchmark.
+These are historical measurements, not benchmarks of the current [Kill Switch](./KILLSWITCH.md). To measure it on Keenetic, enable `firewall.trace`, keep the bridge and IPv6 settings fixed, and compare successful `skeen restart` runs. `setup_killswitch` measures the additional routing setup inside `prepare_firewall`; `apply_skeen_table` measures firewall rule application per table and family. Report total restart time separately. With `network.ipv6: 1`, Kill Switch sets up IPv6 routing even if `firewall.proxy.ipv6: 0`, so that setting is not an IPv4-only Kill Switch benchmark.
 
 It should be noted that the testing conditions slightly increase the measured execution time: the `trace=1` option was enabled to measure function execution times, while step-by-step output to the console introduced additional load and delays.
 
@@ -338,13 +338,13 @@ The choice of mode depends on your needs, network characteristics, and router ca
 
 4. **Do not disable the entire IPv6 stack without a good reason** (the `network.ipv6=0` setting). The appropriate settings depend on whether your ISP provides IPv6 connectivity over WAN and whether you intend to use it for proxying through SKeen.
 
-- **If your ISP provides IPv6**, but you do not want to proxy it on the protected bridge, leave `network.ipv6=1` and set `firewall.proxy_ipv6=0`. With Kill Switch enabled, external IPv6 is rejected on that bridge. Set `network.ipv6=0` only if you intend to turn off the router's IPv6 stack while SKeen runs.
+- **If your ISP provides IPv6**, but you do not want to proxy it on the protected bridge, leave `network.ipv6=1` and set `firewall.proxy.ipv6=0`. With Kill Switch enabled, external IPv6 is rejected on that bridge. Set `network.ipv6=0` only if you intend to turn off the router's IPv6 stack while SKeen runs.
 - **If your ISP provides IPv6** and you want to proxy IPv6 traffic, leave both settings enabled and additionally configure `sing-box` to support IPv6.
-- **If your ISP does not provide IPv6**, it is better to leave the system stack enabled and disable only the creation of IPv6 proxying chains in SKeen (`firewall.proxy_ipv6=0`). Disable IPv6 directly in the router settings only on interfaces where you do not need it. Also, configure `sing-box` to use IPv4 only (`IPv4-only`), as shown in the configuration examples.
+- **If your ISP does not provide IPv6**, it is better to leave the system stack enabled and disable only the creation of IPv6 proxying chains in SKeen (`firewall.proxy.ipv6=0`). Disable IPv6 directly in the router settings only on interfaces where you do not need it. Also, configure `sing-box` to use IPv4 only (`IPv4-only`), as shown in the configuration examples.
 
 Recommended configuration:
 
-| Scenario | `network.ipv6` | `firewall.proxy_ipv6` | Router settings | `sing-box` configuration |
+| Scenario | `network.ipv6` | `firewall.proxy.ipv6` | Router settings | `sing-box` configuration |
 |---|---:|---:|---|---|
 | ISP provides IPv6, block external IPv6 on the TProxy bridge | `1` | `0` | Kill Switch enabled for the bridge | No IPv6 proxying |
 | ISP provides IPv6, proxying is required | `1` | `1` | IPv6 configured | IPv6 enabled and configured |
