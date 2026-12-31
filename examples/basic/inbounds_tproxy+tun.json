@@ -15,8 +15,7 @@
 //     4.3. Add a regular DNS server with the address 172.18.0.2 for the TUN interface.
 // 5. Use the sing-box DNS configuration from the ready-made templates as an example.
 
-// P.S. Instead of TProxy, you can also use Hybrid mode or Redirect with DNS redirect,
-// as well as scale policies using additional TUNs with separate network segments.
+// You can scale policies using additional TUNs with separate network segments.
 
 
 // RU -----------------------------------------------------------------------------------
@@ -38,8 +37,7 @@
 //     4.3. Для интерфейса TUN добавлен обычный DNS с адресом 172.18.0.2
 // 5. Используем настройку sing-box DNS по примеру из готовых шаблонов.
 
-// P.S. Вместо TProxy можно использовать и Hybrid режим и Redirect c dns-redirect,
-// а так же масштабировать политики на основе дополнительных TUN с сегментами.
+// Можно масштабировать политики с помощью дополнительных TUN и отдельных сегментов.
 
 {
   ...,
