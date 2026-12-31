@@ -1,5 +1,36 @@
 # Changelog
 
+## [6.0.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.28.1...SKeen-v6.0.0) (2026-12-31)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** firewall.proxy_router and firewall.proxy_ipv6 are no longer read. Move their values to firewall.proxy.router and firewall.proxy.ipv6 in existing skeen.json files. If the new keys are absent, SKeen uses the defaults.
+* **firewall:** Redirect and Hybrid firewall modes are no longer supported. Stop SKeen with the previous version before upgrading from either mode, because the new version does not remove their old NAT chains.
+
+### 🚀 Feat
+
+* **firewall:** add a persistent proxy kill switch ([95fb30b](https://github.com/jinndi/SKeen/commit/95fb30b72eee65d7d6d6be9937704aa531a2d380))
+
+
+### 🐛 Fix
+
+* **firewall:** drop connection marks from proxy matching ([73e29a1](https://github.com/jinndi/SKeen/commit/73e29a1bd36704598b412dacf4820e002e4c5468))
+* **routing:** raise TPROXY policy rule priority ([3a55302](https://github.com/jinndi/SKeen/commit/3a55302f342192e3ce939308b11dc2ab9264f254))
+
+
+### 🛠 Refactor
+
+* **config:** group firewall proxy settings under firewall.proxy ([73ef1d8](https://github.com/jinndi/SKeen/commit/73ef1d8583f35489bfe86fb95e2eb394ec057b15))
+* **firewall:** remove obsolete Redirect and Hybrid modes ([1aa340f](https://github.com/jinndi/SKeen/commit/1aa340f399a89c9222f7408d45a50f17fb8f0109))
+
+
+### 🧰 Chore
+
+* **docs:** explain how the TProxy kill switch blocks WAN fallback ([a92b3ba](https://github.com/jinndi/SKeen/commit/a92b3ba65a67e3f319a937494f1c401642001342))
+* **docs:** update references to nested firewall proxy settings ([c8e4788](https://github.com/jinndi/SKeen/commit/c8e47881cefffa67dafedbf42bc7b7c9d66e5fab))
+* **examples:** drop obsolete Redirect and Hybrid inbound configs ([33758f2](https://github.com/jinndi/SKeen/commit/33758f2d43e7de9a9b9cf719249a252af649aada))
+
 ## [5.28.1](https://github.com/jinndi/SKeen/compare/SKeen-v5.28.0...SKeen-v5.28.1) (2026-12-29)
 
 
