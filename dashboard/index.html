@@ -4604,6 +4604,8 @@ const translations = {
   secProxying: { ru: "Проксирование", en: "Proxying" },
   secProxyRouter: { ru: "Проксирование роутера", en: "Router Proxying" },
   secProxyIPv6: { ru: "Проксирование IPv6", en: "IPv6 Proxying" },
+  secKillSwitch: { ru: "Kill Switch", en: "Kill Switch" },
+  secKillSwitchDisableOnStop: { ru: "Снимать блокировку при остановке", en: "Remove block on stop" },
   secTraceTimings: { ru: "Трассировка", en: "Tracing" },
   secUpdates: { ru: "Обновления", en: "Updates" },
   secUpdateSingbox: { ru: "Обновления Sing-box", en: "Sing-box updates" },
@@ -4695,7 +4697,7 @@ const helpDict = {
    ========================================================================== */
 const SKEEN_DEFAULT_SCHEMA = {
   auto_start: { enabled: 1 },
-  policy: { enabled: 0, segment: "br1" },
+  policy: { enabled: 0, segment: "br0" },
   network: { ipv6: 1, tuning: 0 },
   singbox: {
     config: { use_dir: 0, url: "", split: 1 },
@@ -4720,6 +4722,7 @@ const SKEEN_DEFAULT_SCHEMA = {
     redirect_dns: { enabled: 0, to_port: "", use_policy: 1 },
     proxy_router: 1,
     proxy_ipv6: 0,
+    killswitch: { enabled: 1, disable_on_stop: 0 },
     trace: 0
   },
   services: {
@@ -4742,8 +4745,8 @@ const helpTexts = {
     en: "Enable routing based on network segment policy."
   },
   "policy.segment": {
-    ru: "Имя интерфейса сегмента (Bridge), политика которой будет использоваться; начинается с \"br\", далее цифра от 0 и больше.",
-    en: "Name of the segment interface (Bridge) whose policy will be used; starts with 'br', followed by a digit from 0 and above."
+    ru: "Имя существующего моста от br0 до br99 (по умолчанию br0). Kill Switch защищает этот мост даже при выключенной политике сегмента.",
+    en: "Name of an existing bridge from br0 to br99 (default: br0). Kill Switch protects this bridge even when segment policy is disabled."
   },
   "network.ipv6": {
     ru: "Включить поддержку IPv6. Если выключено, принудительно отключает весь стек IPv6 (disable_ipv6=1 на всех интерфейсах с резервным копированием/восстановлением при остановке)",
@@ -4838,12 +4841,12 @@ const helpTexts = {
     en: "Password for proxy connection (required if user is specified)."
   },
   "firewall.intercept.dns": {
-    ru: "Перехватывать DNS-запросы в режимах TProxy/Hybrid, будет игнорироваться, если настроен редирект DNS.",
-    en: "Intercept DNS queries in TProxy/Hybrid modes, will be ignored if redirect DNS is configured."
+    ru: "Перехватывать DNS-запросы в режиме TProxy. Не применяется, если настроен редирект DNS.",
+    en: "Intercept DNS queries in TProxy mode. Ignored if DNS redirection is configured."
   },
   "firewall.intercept.fakeip.enabled": {
-    ru: "Включить FakeIP-пул адресов в перехват Redirect/TProxy. Необходимо задействовать перехват или редирект DNS и настроить DNS-секцию в json конфигурации sing-box. Для чистых IP-адресов, не имеющих доменов, настраивается в файле pure_cidr.list.",
-    en: "Include FakeIP address pool in Redirect/TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
+    ru: "Включить FakeIP-пул адресов в перехват TProxy. Необходимо задействовать перехват или редирект DNS и настроить DNS-секцию в json конфигурации sing-box. Для чистых IP-адресов, не имеющих доменов, настраивается в файле pure_cidr.list.",
+    en: "Include FakeIP address pool in TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
   },
   "firewall.intercept.fakeip.use_clients": {
     ru: "Использовать список MAC-адресов clients для фильтрации перехвата FakeIP. При отключении список игнорируется.",
@@ -4854,16 +4857,16 @@ const helpTexts = {
     en: "MAC addresses of clients subject to FakeIP interception. For stable operation, use fixed MAC addresses on these devices. If the list is empty, FakeIP interception applies to all clients."
   },
   "firewall.exclude.port": {
-    ru: "Порты, исключенные из Redirect/TProxy (80 и 443 порты не добавятся, исключайте только необходимые служебные).",
-    en: "Ports excluded from Redirect/TProxy (ports 80 and 443 will not be added, exclude only necessary service ports)."
+    ru: "Порты, исключенные из TProxy (80 и 443 порты не добавятся, исключайте только необходимые служебные).",
+    en: "Ports excluded from TProxy (ports 80 and 443 will not be added, exclude only necessary service ports)."
   },
   "firewall.exclude.ipv4_cidr": {
-    ru: "Исключенные подсети IPv4 или IP-адреса из Redirect/TProxy.",
-    en: "Excluded IPv4 subnets or IP addresses from Redirect/TProxy."
+    ru: "Подсети IPv4 или IP-адреса, исключённые из TProxy.",
+    en: "IPv4 subnets or IP addresses excluded from TProxy."
   },
   "firewall.exclude.ipv6_cidr": {
-    ru: "Исключенные подсети IPv6 или IP-адреса из Redirect/TProxy.",
-    en: "Excluded IPv6 subnets or IP addresses from Redirect/TProxy."
+    ru: "Подсети IPv6 или IP-адреса, исключённые из TProxy.",
+    en: "IPv6 subnets or IP addresses excluded from TProxy."
   },
   "firewall.redirect_dns.enabled": {
     ru: "Включает редирект DNS-запросов до системных правил.",
@@ -4878,12 +4881,20 @@ const helpTexts = {
     en: "Configured segment policy will be used for DNS redirection."
   },
   "firewall.proxy_router": {
-    ru: "Проксировать все сервисы роутера. Доступно в режимах redirect, tproxy и hybrid; исключения подсетей и порты учитываются.",
-    en: "Proxy all router services. Available in redirect, tproxy and hybrid modes; subnet and port exclusions are taken into account."
+    ru: "Проксировать все сервисы роутера в режиме TProxy с учётом исключений подсетей и портов.",
+    en: "Proxy all router services in TProxy mode, respecting subnet and port exclusions."
   },
   "firewall.proxy_ipv6": {
-    ru: "Управление проксированием IPv6 (при отключении стек IPv6 остается активным, но цепочки правил для IPv6 не будут созданы).",
-    en: "Control IPv6 proxying (when disabled, the IPv6 stack remains active, but IPv6 rule chains will not be created)."
+    ru: "При включённом стеке IPv6 эта настройка управляет его проксированием. Если проксирование выключено, а Kill Switch активен, внешний IPv6 на защищаемом мосту блокируется.",
+    en: "Controls proxying when the IPv6 stack is enabled. With IPv6 proxying off and Kill Switch active, external IPv6 on the protected bridge is blocked."
+  },
+  "firewall.killswitch.enabled": {
+    ru: "Только в режиме TProxy. Блокирует неперехваченный внешний трафик всего моста из поля «Сегмент», кроме direct-исключений. Не затрагивает другие мосты и исходящий трафик самого роутера.",
+    en: "TProxy only. Blocks non-intercepted external traffic from the entire bridge selected in Segment, except direct exceptions. Does not affect other bridges or router-originated traffic."
+  },
+  "firewall.killswitch.disable_on_stop": {
+    ru: "При включении команды skeen stop и skeen kill снимают блокировку. По умолчанию блокировка сохраняется. При skeen restart она сохраняется между остановкой и запуском независимо от этой настройки.",
+    en: "When enabled, skeen stop and skeen kill remove the block. By default it stays active. During skeen restart the block stays in place between stop and start regardless of this setting."
   },
   "firewall.trace": {
     ru: "Включает подробный вывод выполняемых команд и таймингов шагов для диагностики и поиска узких мест. В обычном режиме рекомендуется оставлять выключенной.",
@@ -5257,7 +5268,7 @@ const VALIDATORS = {
   url: /^(https?:\/\/)?([\w\-]+(\.[\w\-]+)+)(:[0-9]{1,5})?(\/.*)?$/i,
   port: /^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$/,
   portRange: /^([1-9][0-9]{0,4}):([1-9][0-9]{0,4})$/,
-  segment: /^br\d+$/
+  segment: /^br[0-9]{1,2}$/i
 };
 
 function isValidPortRange(value) {
@@ -7440,9 +7451,10 @@ function renderToggleGroup(label, helpKey, id, checked, ...rows) {
 function renderGeneralAccordion(data) {
   const sections = [
     renderSection(t('secAutoStart'), renderCheckboxRow(t('enabledLbl'), 'auto_start.enabled', 'f_auto_start_enabled', data.auto_start?.enabled)),
-    renderSection(t('secPolicy'), renderToggleGroup(t('enabledLbl'), 'policy.enabled', 'f_policy_enabled', data.policy?.enabled,
+    renderSection(t('secPolicy'), [
+      renderCheckboxRow(t('enabledLbl'), 'policy.enabled', 'f_policy_enabled', data.policy?.enabled),
       renderTextRow(t('secSegment'), 'policy.segment', 'f_policy_segment', data.policy?.segment, 'segment')
-    )),
+    ].join('')),
     renderSection(t('secNetwork'), [
       renderCheckboxRow(t('secIpv6'), 'network.ipv6', 'f_network_ipv6', data.network?.ipv6),
       renderCheckboxRow(t('secTuning'), 'network.tuning', 'f_network_tuning', data.network?.tuning)
@@ -7483,6 +7495,7 @@ function renderFirewallAccordion(data) {
   const intercept = firewall?.intercept;
   const fakeip = intercept?.fakeip;
   const redirectDns = firewall?.redirect_dns;
+  const killswitch = firewall?.killswitch;
   const sections = [
     renderSection(t('secIntercept'), [
       renderCheckboxRow(t('secInterceptDns'), 'firewall.intercept.dns', 'f_firewall_intercept_dns', intercept?.dns),
@@ -7504,6 +7517,9 @@ function renderFirewallAccordion(data) {
       renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router),
       renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)
     ].join('')),
+    renderSection(t('secKillSwitch'), renderToggleGroup(t('enabledLbl'), 'firewall.killswitch.enabled', 'f_firewall_killswitch_enabled', killswitch?.enabled,
+      renderCheckboxRow(t('secKillSwitchDisableOnStop'), 'firewall.killswitch.disable_on_stop', 'f_firewall_killswitch_disable_on_stop', killswitch?.disable_on_stop)
+    )),
     renderSection(t('secTraceTimings'), renderCheckboxRow(t('enabledLbl'), 'firewall.trace', 'f_firewall_trace', firewall?.trace))
   ].join('');
   return renderAccordion(2, t('secFirewall'), renderIcon('shield').outerHTML, sections);
@@ -7725,6 +7741,8 @@ function collectFormData() {
     result.firewall.redirect_dns.use_policy = $('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
     result.firewall.proxy_router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
     result.firewall.proxy_ipv6 = $('f_firewall_proxy_ipv6')?.checked ? 1 : 0;
+    result.firewall.killswitch.enabled = $('f_firewall_killswitch_enabled')?.checked ? 1 : 0;
+    result.firewall.killswitch.disable_on_stop = $('f_firewall_killswitch_disable_on_stop')?.checked ? 1 : 0;
     result.firewall.trace = $('f_firewall_trace')?.checked ? 1 : 0;
 
     result.update.singbox.enabled = $('f_update_singbox_enabled')?.checked ? 1 : 0;
