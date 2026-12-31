@@ -2,6 +2,13 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.2.0](https://github.com/jinndi/SKeen/compare/9b1c0721d357f7e12f8133f5cf15488027e079f1...6d3b9f8958432cff4501d18b10e84a36f1bb34a0) (2026-12-31)
+
+* **api:** Bump API version to v2.2.0 ([6d3b9f8](https://github.com/jinndi/SKeen/commit/6d3b9f8958432cff4501d18b10e84a36f1bb34a0))
+* **dashboard:** bind proxy toggles to the current firewall schema ([c18d32c](https://github.com/jinndi/SKeen/commit/c18d32cac90f9c9317cd637e4cc48a39c3c8f3af))
+* **dashboard:** add kill switch settings and default to br0 ([b1d22fe](https://github.com/jinndi/SKeen/commit/b1d22fe657c61e717589145530c80de2e19faad0))
+* **dashboard:** chore: place firewall defaults before service defaults ([d7f622d](https://github.com/jinndi/SKeen/commit/d7f622db0c508edff6d40d9c83566706aeb55218))
+
 ## [2.1.1](https://github.com/jinndi/SKeen/compare/327091c8723a1a6f7a6a81f358bde7962a0f2882...9b1c0721d357f7e12f8133f5cf15488027e079f1) (2026-12-28)
 
 * **api:** Bump API version to v2.1.1 ([9b1c072](https://github.com/jinndi/SKeen/commit/9b1c0721d357f7e12f8133f5cf15488027e079f1))
