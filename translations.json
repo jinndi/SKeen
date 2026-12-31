@@ -1,8 +1,4 @@
 {
-  "ALSO_WITH_THE_SPECIFIED_DNS_REDIRECT_PAR": {
-    "en": "Also, with the specified DNS redirect parameters",
-    "ru": "А также при заданных параметрах редиректа DNS"
-  },
   "APPLYING_FIREWALL_RULES": {
     "en": "Applying firewall rules...",
     "ru": "Применение правил фаервола..."
@@ -1131,9 +1127,9 @@
     "en": "Testing are available only when {SKEEN_NAME} is started",
     "ru": "Тестирование доступно только когда {SKEEN_NAME} запущен"
   },
-  "TESTING_IS_AVAILABLE_IN_TUN_REDIRECT_TPR": {
-    "en": "Testing is available in tun, redirect, tproxy, and hybrid modes",
-    "ru": "Тестирование доступно в режимах tun, redirect, tproxy и hybrid"
+  "TESTING_IS_AVAILABLE_IN_TPROXY_TUN_AND_DNS": {
+    "en": "Testing is available in TProxy, TUN, and DNS modes",
+    "ru": "Тестирование доступно в режимах TProxy, TUN и DNS"
   },
   "TEST_REF_1_2": {
     "en": "Test {ref} {1} {2}",

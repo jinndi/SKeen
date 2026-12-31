@@ -81,8 +81,6 @@ readonly CHAIN_DIVERT="skeen_divert"
 readonly CHAIN_TUN="skeen_tun"
 readonly CHAIN_DNS_REDIRECT="skeen_dns"
 readonly CHAIN_KEENDNS="skeen_keendns"
-readonly TABLE_REDIRECT="nat"
-readonly TABLE_TPROXY="mangle"
 readonly TABLE_MARK="0x12"
 readonly TABLE_RULE_ID="12"
 readonly TABLE_RULE_PRIORITY="1"
@@ -1728,7 +1726,7 @@ check_and_set_route_rules() {
     echoerr "$msg"; return 1
   fi
 
-  case "$SKEEN_FIREWALL_MODE" in redirect|tun|dns|none) return 0 ;; esac
+  [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] || return 0
 
   ip -"$IP_VERSION" rule del pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" >/dev/null 2>&1 || true
   ip -"$IP_VERSION" rule add pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" || {
@@ -1936,13 +1934,6 @@ add_restore_direct_rule() {
   fi
 }
 
-get_protocols() {
-  case "${1:-}" in
-    nat)    printf 'tcp\n' ;;
-    mangle) [ "$SKEEN_TPROXY_NETWORK" = "udp" ] && printf 'udp\n' || printf 'tcp udp\n' ;;
-  esac
-}
-
 add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
 
@@ -2017,10 +2008,6 @@ add_skeen_rules() {
     done
     ;;
 
-  "redirect")
-    add_restore_rule "$chain" -p "$protocols" -m conntrack --ctstate NEW -j REDIRECT --to-port "$SKEEN_REDIRECT_PORT"
-    ;;
-
   "proxy_router_dns")
     for proto in $protocols; do
       add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
@@ -2036,42 +2023,31 @@ add_skeen_rules() {
 }
 
 set_chain_rules() {
-  local ipt="${1:-}" table="${2:-}" chain="${3:-}" protocols="${4:-}"
+  local chain="${1:-}" protocols="${2:-}"
   local proto kind counted_chain="$chain" rule_count=0
 
   declare_restore_chain "$chain" || return 1
 
   case "$chain" in
   "$CHAIN_PREROUTING")
-    if [ "$table" = "mangle" ]; then
-      for kind in chain_direct ctdir_reply socket intercept_dns exclude_set intercept_fakeip tproxy; do
-        add_skeen_rules "$chain" "$kind" "$protocols" || return 1
-      done
-    elif [ "$table" = "nat" ]; then
-      for kind in ctdir_reply exclude_set intercept_fakeip redirect; do
-        add_skeen_rules "$chain" "$kind" "$protocols" || return 1
-      done
-    fi
+    for kind in chain_direct ctdir_reply socket intercept_dns exclude_set intercept_fakeip tproxy; do
+      add_skeen_rules "$chain" "$kind" "$protocols" || return 1
+    done
     ;;
 
   "$CHAIN_PREROUTING_OUTPUT")
-      for kind in socket tproxy; do
-        add_skeen_rules "$chain" "$kind" "$protocols" || return 1
-      done
+    for kind in socket tproxy; do
+      add_skeen_rules "$chain" "$kind" "$protocols" || return 1
+    done
     ;;
 
   "$CHAIN_OUTPUT")
-    for kind in ctdir_reply proxy_router_dns exclude_set; do
+    for kind in ctdir_reply proxy_router_dns exclude_set proxy_router_mark; do
       add_skeen_rules "$chain" "$kind" "$protocols" || return 1
     done
-    case "$table" in
-      mangle) add_skeen_rules "$chain" "proxy_router_mark" "$protocols" || return 1 ;;
-      nat) add_skeen_rules "$chain" "redirect" "$protocols" || return 1 ;;
-    esac
     ;;
 
   "$CHAIN_DNS_REDIRECT")
-    [ "$table" = "nat" ] || return 1
     for proto in $protocols; do
       add_restore_rule "$chain" -p "$proto" -i 'br+' \
         -m pkttype --pkt-type unicast --dport "$DNS_PORT" \
@@ -2080,12 +2056,10 @@ set_chain_rules() {
     ;;
 
   "$CHAIN_KEENDNS")
-    [ "$table" = "mangle" ] || return 1
     add_restore_rule "$chain" -j ACCEPT || return 1
     ;;
 
   "$CHAIN_TUN")
-    [ "$table" = "filter" ] || return 1
     add_restore_rule "$chain" -i opkgtun+ -j ACCEPT || return 1
     add_restore_rule "$chain" -o opkgtun+ -j ACCEPT || return 1
     ;;
@@ -2100,7 +2074,7 @@ set_chain_jumps() {
   case "$chain" in
     "$CHAIN_PREROUTING")
       local rule=""
-      if [ "$table" = "mangle" ] && [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then
+      if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then
         rule="-i $SKEEN_POLICY_SEGMENT"
       else
         [ -z "$SKEEN_MARK_POLICY" ] || rule="-m connmark --mark $SKEEN_MARK_POLICY"
@@ -2110,7 +2084,6 @@ set_chain_jumps() {
       ;;
 
     "$CHAIN_PREROUTING_OUTPUT")
-      [ "$table" = "mangle" ] || return 0
       ensure_restore_rule "$table" append "$parent" -i lo -m mark --mark $TABLE_MARK -g "$chain" || return 1
     ;;
 
@@ -2176,28 +2149,25 @@ prepare_skeen_chain() {
 
   if skeen_chain_ready "$ipt" "$table" "$chain" "$protocols"; then return 0; fi
 
-  set_chain_rules "$ipt" "$table" "$chain" "$protocols"
+  set_chain_rules "$chain" "$protocols"
   rc=$?; case "$rc" in 0) rules_changed=1 ;; 2) return 3 ;; *) return 1 ;; esac
 
   set_chain_jumps "$ipt" "$table" "$parent" "$chain" || return 1; return 2
 }
 
 apply_skeen_table() (
-  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" restore_cmd protocols
+  local ipt="${1:-}" table="${2:-}" hook_table="${3:-}" restore_cmd protocols="tcp udp"
   local rc=0 chain_rc=0 rules_changed=0 do_proxy=0 do_dns=0 do_tun=0 kdns_active=0
 
   case "$ipt" in iptables|ip6tables) restore_cmd="${ipt}-restore" ;; *) return 1 ;; esac
   case "$table" in nat|mangle|filter) ;; *) return 0 ;; esac
 
-  case "$SKEEN_FIREWALL_MODE:$table" in
-    hybrid:nat|hybrid:mangle|tproxy:mangle|redirect:nat) do_proxy=1 ;;
-  esac
+  [ "$SKEEN_FIREWALL_MODE:$table" = "tproxy:mangle" ] && do_proxy=1
   [ "$table" = "nat" ] && [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && do_dns=1
   [ "$table" = "filter" ] && [ "$SKEEN_TUN_ENABLED" = "1" ] && [ "$ipt" = "iptables" ] && do_tun=1
 
   [ "$do_proxy/$do_dns/$do_tun" != "0/0/0" ] || return 0
 
-  protocols="$(get_protocols "$table")"
   SKEEN_NL='
 '
   RESTORE_BUFFER=""; RESTORE_CHAINS_BUFFER=""
@@ -2209,16 +2179,14 @@ apply_skeen_table() (
       chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
 
       if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-        if [ "$table" = "mangle" ]; then
-          prepare_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING_OUTPUT" "$protocols"
-          chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
-        fi
+        prepare_skeen_chain "$ipt" "$table" PREROUTING "$CHAIN_PREROUTING_OUTPUT" "$protocols"
+        chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
 
         prepare_skeen_chain "$ipt" "$table" OUTPUT "$CHAIN_OUTPUT" "$protocols"
         chain_rc=$?; case "$chain_rc" in 0|2) ;; *) rc=1 ;; esac
       fi
 
-      if [ "$rc" = "0" ] && [ "$table" = "mangle" ] && [ "$ipt" = "iptables" ]; then
+      if [ "$rc" = "0" ] && [ "$ipt" = "iptables" ]; then
         prepare_skeen_chain "$ipt" "$table" INPUT "$CHAIN_KEENDNS" "$protocols"
         chain_rc=$?; case "$chain_rc" in 0|2) kdns_active=1 ;; 3) ;; *) rc=1 ;; esac
       fi
@@ -2250,9 +2218,7 @@ apply_skeen_table() (
     if [ "$rc" = "0" ] && [ "$do_proxy" = "1" ]; then
       skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING" "$protocols" || rc=1
       if [ "$rc" = "0" ] && [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
-        if [ "$table" = "mangle" ]; then
-          skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING_OUTPUT" "$protocols" || rc=1
-        fi
+        skeen_chain_ready "$ipt" "$table" "$CHAIN_PREROUTING_OUTPUT" "$protocols" || rc=1
         skeen_chain_ready "$ipt" "$table" "$CHAIN_OUTPUT" "$protocols" || rc=1
       fi
     fi
@@ -2449,7 +2415,7 @@ write_firewall_hook_header() {
   printf '#!/bin/sh\n# %s v%s firewall hook\n' "$SKEEN_NAME" "$SKEEN_VERSION"
   # shellcheck disable=SC2016
   [ -n "$tp" ] && printf 'case "$type" in %s) ;; *) exit 0 ;; esac\n' "$tp" || printf 'exit 0\n'
-  if [ "${3:-0}" = "1" ]; then printf 'exit 0\n'; elif [ -n "${2:-}" ]; then
+  if [ -n "${2:-}" ]; then
     # shellcheck disable=SC2016
     printf 'case "$table" in %s) ;; *) exit 0 ;; esac\n' "$2"
   else printf 'exit 0\n'; fi
@@ -2491,8 +2457,8 @@ prepare_firewall() {
 
   # shellcheck disable=SC2329
   detect_firewall_mode() {
-    local line inbound_type port network ifname
-    SKEEN_REDIRECT_PORT=""; SKEEN_TPROXY_PORT=""; SKEEN_TPROXY_NETWORK=""; SKEEN_TUN_ENABLED=0
+    local line inbound_type port network ifname tproxy_network=""
+    SKEEN_TPROXY_PORT=""; SKEEN_TUN_ENABLED=0
 
     while IFS= read -r line; do
       [ -n "$line" ] || continue
@@ -2500,19 +2466,13 @@ prepare_firewall() {
       inbound_type=$(jsonfilter -s "$line" -e '$.type' 2>/dev/null)
 
       case "$inbound_type" in
-        redirect)
-          if [ -z "$SKEEN_REDIRECT_PORT" ]; then
-            port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
-            [ -n "$port" ] && SKEEN_REDIRECT_PORT="$port"
-          fi
-          ;;
         tproxy)
           if [ -z "$SKEEN_TPROXY_PORT" ]; then
             port=$(jsonfilter -s "$line" -e '$.listen_port' 2>/dev/null)
             if [ -n "$port" ]; then
               SKEEN_TPROXY_PORT="$port"
               network=$(jsonfilter -s "$line" -e '$.network' 2>/dev/null)
-              SKEEN_TPROXY_NETWORK="${network:-tcp udp}"
+              tproxy_network="${network:-tcp udp}"
             fi
           fi
           ;;
@@ -2537,14 +2497,10 @@ EOF
       done
     fi
 
-    for port in $SKEEN_REDIRECT_PORT $SKEEN_TPROXY_PORT; do test_port_free "$port" || return 1; done
+    [ -z "$SKEEN_TPROXY_PORT" ] || test_port_free "$SKEEN_TPROXY_PORT" || return 1
 
-    if [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" = "tcp udp" ]; then
+    if [ -n "$SKEEN_TPROXY_PORT" ] && [ "$tproxy_network" = "tcp udp" ]; then
       SKEEN_FIREWALL_MODE="tproxy"
-    elif [ -n "$SKEEN_REDIRECT_PORT" ] && [ -n "$SKEEN_TPROXY_PORT" ] && [ "$SKEEN_TPROXY_NETWORK" != "tcp" ]; then
-      SKEEN_FIREWALL_MODE="hybrid"
-    elif [ -n "$SKEEN_REDIRECT_PORT" ]; then
-      SKEEN_FIREWALL_MODE="redirect"
     elif [ "$SKEEN_TUN_ENABLED" = "1" ]; then
       SKEEN_FIREWALL_MODE="tun"
     else
@@ -2589,7 +2545,7 @@ EOF
         echowarn "--DNS_REDIRECT_INTERCEPT_CONFLICT_USING_RE--"
       elif [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
         case "$SKEEN_FIREWALL_MODE" in
-        tproxy | hybrid)
+        tproxy)
           SKEEN_INTERCEPT_DNS_ENABLED="1"
           cyan "$msg_dns_detect intercept"
         ;;
@@ -2678,11 +2634,7 @@ EOF
 
   case "$SKEEN_FIREWALL_MODE" in tun|dns) trace_cmd write_firewall_hook_0 || return 1 ;; esac
 
-  case "$SKEEN_FIREWALL_MODE" in
-    tun|dns|none) echook "$complete_msg"; return 0 ;;
-    redirect) SKEEN_FIREWALL_NETWORK="tcp" ;;
-    *) SKEEN_FIREWALL_NETWORK="tcp udp" ;;
-  esac
+  [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] || { echook "$complete_msg"; return 0; }
 
   cyan "--CHECKING_AND_LOADING_MODULES--"
   trace_cmd loading_modules || return 1
@@ -2883,8 +2835,7 @@ EOF
   # shellcheck disable=SC2329
   render_firewall_runtime_config() {
     write_firewall_runtime_config_header
-    emit_vars SKEEN_FIREWALL_MODE SKEEN_FIREWALL_NETWORK SKEEN_REDIRECT_PORT \
-      SKEEN_TPROXY_PORT SKEEN_TPROXY_NETWORK SKEEN_MARK_POLICY SKEEN_IPTABLES_LIST \
+    emit_vars SKEEN_FIREWALL_MODE SKEEN_TPROXY_PORT SKEEN_MARK_POLICY SKEEN_IPTABLES_LIST \
       SKEEN_EXCLUDE_PORT SKEEN_INTERCEPT_FAKEIP SKEEN_INTERCEPT_DNS_ENABLED \
       SKEEN_TUN_ENABLED SKEEN_PROXY_ROUTER SKEEN_POLICY_SEGMENT SKEEN_KILLSWITCH_ENABLED
     write_firewall_dns_exports
@@ -2895,18 +2846,10 @@ EOF
     create_run_dir || return 1
     write_atomic_config "$FIREWALL_RUNTIME_CONFIG" render_firewall_runtime_config
     {
-      local postfix_tables=""
-      [ "$SKEEN_TUN_ENABLED" = "1" ] && postfix_tables="|filter"
-      [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && postfix_tables="${postfix_tables}|nat"
-      local redirect="${TABLE_REDIRECT}${postfix_tables}"
-      local hybrid="${TABLE_REDIRECT}|${TABLE_TPROXY}${postfix_tables}"
-      local tproxy="${TABLE_TPROXY}${postfix_tables}"
-      local hook_tables="" skip_hook=0
-      case "$SKEEN_FIREWALL_MODE" in
-        hybrid) hook_tables="$hybrid" ;; tproxy) hook_tables="$tproxy" ;; redirect) hook_tables="$redirect" ;;
-        *) skip_hook=1 ;;
-      esac
-      write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables" "$skip_hook"
+      local hook_tables="mangle"
+      [ "$SKEEN_TUN_ENABLED" = "1" ] && hook_tables="${hook_tables}|filter"
+      [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] && hook_tables="${hook_tables}|nat"
+      write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables"
       write_firewall_skeen_run_script
     } >"$FIREWALL_HOOK_FILE" || { log_err_save_hook_file; return 1; }
     chmod +x "$FIREWALL_HOOK_FILE"
@@ -2916,16 +2859,9 @@ EOF
   echook "$complete_msg"
 }
 
-check_hook_table() {
-  local match="${1:-}" hook_table="${2:-}"
-  [ -z "$hook_table" ] && return 0
-  [ -z "$match" ] && return 1
-  case "$match" in *"$hook_table"*) return 0 ;; *) return 1 ;; esac
-}
-
 apply_firewall() {
   local hook_table="${1:-}" w iptables eth_subnets set_name table
-  local tables="" needs_routes=0 proxy_tables="" apply_failed=0
+  local tables="" needs_routes=0 apply_failed=0
 
   if [ "$CALLER" = "netfilter" ]; then import_runtime_config || return 1; fi
 
@@ -2939,17 +2875,9 @@ apply_firewall() {
     esac
   done
 
-  case "$SKEEN_FIREWALL_MODE" in
-    hybrid) proxy_tables="nat mangle" ;;
-    tproxy) proxy_tables="mangle" ;;
-    redirect) proxy_tables="nat" ;;
-  esac
-
   # Build one table list. Every enabled feature is handled by apply_skeen_table.
-  tables="$proxy_tables"
-  if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
-    case " $tables " in *" nat "*) : ;; *) tables="${tables}${tables:+ }nat" ;; esac
-  fi
+  [ "$SKEEN_FIREWALL_MODE" != "tproxy" ] || tables="mangle"
+  [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ] || tables="${tables}${tables:+ }nat"
   if [ "$SKEEN_TUN_ENABLED" = "1" ]; then tables="${tables}${tables:+ }filter"; fi
 
   [ -n "$tables" ] || return 0
@@ -2957,7 +2885,7 @@ apply_firewall() {
   if [ -n "$hook_table" ]; then
     case " $tables " in *" $hook_table "*) tables="$hook_table" ;; *) return 0 ;; esac
   fi
-  for table in $tables; do case " $proxy_tables " in *" $table "*) needs_routes=1 ;; esac done
+  case " $tables " in *" mangle "*) needs_routes=1 ;; esac
 
   echomsg "--APPLYING_FIREWALL_RULES--"
   [ -d "$RUN_DIR" ] || create_run_dir || return 1
@@ -3056,15 +2984,14 @@ clean_firewall() {
       BEGIN {
         if (t == "filter") {
           parent[tun, "INPUT"] = parent[tun, "OUTPUT"] = managed[tun] = 1
-        } else {
+        } else if (t == "nat") {
+          parent[dns, "PREROUTING"] = managed[dns] = 1
+        } else if (t == "mangle") {
           parent[pre, "PREROUTING"] = parent[div, "PREROUTING"] = managed[pre] = managed[div] = 1
           parent[out, "OUTPUT"] = managed[out] = 1
-          if (t == "nat") parent[dns, "PREROUTING"] = managed[dns] = 1
-          if (t == "mangle") {
-            parent[kdns, "INPUT"] = managed[kdns] = 1
-            parent[pre_out, "PREROUTING"] = managed[pre_out] = 1
-            managed[direct] = 1
-          }
+          parent[kdns, "INPUT"] = managed[kdns] = 1
+          parent[pre_out, "PREROUTING"] = managed[pre_out] = 1
+          managed[direct] = 1
         }
       }
       $1 == "-N" && ($2 in managed) { chains[++n] = $2 }
@@ -4250,8 +4177,13 @@ fw_test_chain() {
     return 0
   fi
 
-  if [ "$1" = "mangle" ] && [ "$2" = "$CHAIN_KEENDNS" ]; then
+  if [ "$2" = "$CHAIN_KEENDNS" ]; then
     fw_test "$1" "$2" "$content" "$sr:1" "Accept"
+    return 0
+  fi
+
+  if [ "$2" = "$CHAIN_PREROUTING_OUTPUT" ]; then
+    fw_test "$1" "$2" "$content" "redirect" "TPROXY target"
     return 0
   fi
 
@@ -4276,23 +4208,15 @@ fw_test_chain() {
     fw_test "$1" "$2" "$content" "$FAKEIP_INTERCEPT_SET" "FakeIP intercept"
   fi
 
-  if [ "$1" = "mangle" ] && [ "$2" = "$CHAIN_OUTPUT" ]; then
+  if [ "$2" = "$CHAIN_OUTPUT" ]; then
     fw_test "$1" "$2" "$content" "MARK" "Mark set"
-  elif [ "$1" = "nat" ] && [ "$2" = "$CHAIN_OUTPUT" ]; then
-    fw_test "$1" "$2" "$content" "redir" "TCP Redirect"
-  fi
-
-  [ "$2" = "$CHAIN_OUTPUT" ] && return 0
-
-  if [ "$1" = "mangle" ]; then
-    fw_test "$1" "$2" "$content" "redirect" "TProxy redirect"
-  elif [ "$1" = "nat" ]; then
-    fw_test "$1" "$2" "$content" "redir" "TCP Redirect"
+  else
+    fw_test "$1" "$2" "$content" "redirect" "TPROXY target"
   fi
 }
 
 test_firewall() {
-  local tables
+  local iptables
 
   if ! is_running; then
     echoerr "--TESTING_ARE_AVAILABLE_ONLY_WHEN_SKEEN_NA--"
@@ -4307,26 +4231,17 @@ test_firewall() {
     import_runtime_config
   fi
 
-  if [ "$SKEEN_FIREWALL_MODE" = "hybrid" ]; then
-    tables="nat mangle"
-  elif [ "$SKEEN_FIREWALL_MODE" = "tproxy" ]; then
-    tables="mangle"
-  elif [ "$SKEEN_FIREWALL_MODE" = "redirect" ]; then
-    tables="nat"
-  elif [ "$SKEEN_FIREWALL_MODE" = "tun" ]; then
-    tables="filter"
-  elif [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
-    echowarn "--TESTING_IS_AVAILABLE_IN_TUN_REDIRECT_TPR--"
-    echowarn "--ALSO_WITH_THE_SPECIFIED_DNS_REDIRECT_PAR--"
-    press_any_key_to_menu 1
-  fi
+  case "$SKEEN_FIREWALL_MODE" in
+    tproxy|tun|dns) ;;
+    *) echowarn "--TESTING_IS_AVAILABLE_IN_TPROXY_TUN_AND_DNS--"; press_any_key_to_menu 1 ;;
+  esac
 
   if [ -z "$SKEEN_IPTABLES_LIST" ]; then
     echoerr "--IPTABLES_UTILITY_IS_NOT_INSTALLED--"
     press_any_key_to_menu 1
   fi
 
-  if [ "$SKEEN_FIREWALL_MODE" = "tun" ]; then
+  if [ "$SKEEN_FIREWALL_MODE" = "tun" ] && [ "$SKEEN_REDIRECT_DNS_ENABLED" != "1" ]; then
     fw_test_chain filter "$CHAIN_TUN" "iptables"
   else
     for iptables in $SKEEN_IPTABLES_LIST; do
@@ -4342,14 +4257,14 @@ test_firewall() {
         fw_test_chain nat "$CHAIN_DNS_REDIRECT" "$iptables"
       fi
 
-      for table in $tables; do
-        fw_test_chain "$table" "$CHAIN_PREROUTING" "$iptables"
-        if [ "$table" = "mangle" ] && [ "$iptables" != "ip6tables" ]; then
-          fw_test_chain "$table" "$CHAIN_KEENDNS" "$iptables"
+      if [ "$SKEEN_FIREWALL_MODE" = "tproxy" ]; then
+        fw_test_chain mangle "$CHAIN_PREROUTING" "$iptables"
+        [ "$iptables" != "iptables" ] || fw_test_chain mangle "$CHAIN_KEENDNS" "$iptables"
+        if [ "$SKEEN_PROXY_ROUTER" = "1" ]; then
+          fw_test_chain mangle "$CHAIN_OUTPUT" "$iptables"
+          fw_test_chain mangle "$CHAIN_PREROUTING_OUTPUT" "$iptables"
         fi
-        [ "$SKEEN_PROXY_ROUTER" = "1" ] &&
-          fw_test_chain "$table" "$CHAIN_OUTPUT" "$iptables"
-      done
+      fi
 
       [ "$SKEEN_TUN_ENABLED" = "1" ] && [ "$iptables" = "iptables" ] &&
         fw_test_chain filter "$CHAIN_TUN" "iptables"
@@ -5185,7 +5100,7 @@ show_menu() {
       [ -n "$SKEEN_POLICY_SEGMENT" ] && add_line "--SEGMENT--" "$(cyan "$SKEEN_POLICY_SEGMENT")"
       [ "$SKEEN_TUN_ENABLED" = "1" ] && add_line "OpkgTun" "$(cyan "--YES--")"
       add_line "--MODE--" "$(cyan "$SKEEN_FIREWALL_MODE")"
-      add_line "--NETWORK--" "$(cyan "$SKEEN_FIREWALL_NETWORK")"
+      [ "$SKEEN_FIREWALL_MODE" != "tproxy" ] || add_line "--NETWORK--" "$(cyan 'tcp udp')"
       add_line "--IP_VER--" "$ipv4 $ipv6"
     else
       add_line "--MODE--" "$(cyan "$SKEEN_FIREWALL_MODE")"
