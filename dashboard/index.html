@@ -4720,8 +4720,7 @@ const SKEEN_DEFAULT_SCHEMA = {
       ipv6_cidr: []
     },
     redirect_dns: { enabled: 0, to_port: "", use_policy: 1 },
-    proxy_router: 1,
-    proxy_ipv6: 0,
+    proxy: { router: 1, ipv6: 0 },
     killswitch: { enabled: 1, disable_on_stop: 0 },
     trace: 0
   },
@@ -4880,11 +4879,11 @@ const helpTexts = {
     ru: "Настроенная политика сегмента будет использоваться для редиректа DNS.",
     en: "Configured segment policy will be used for DNS redirection."
   },
-  "firewall.proxy_router": {
+  "firewall.proxy.router": {
     ru: "Проксировать все сервисы роутера в режиме TProxy с учётом исключений подсетей и портов.",
     en: "Proxy all router services in TProxy mode, respecting subnet and port exclusions."
   },
-  "firewall.proxy_ipv6": {
+  "firewall.proxy.ipv6": {
     ru: "При включённом стеке IPv6 эта настройка управляет его проксированием. Если проксирование выключено, а Kill Switch активен, внешний IPv6 на защищаемом мосту блокируется.",
     en: "Controls proxying when the IPv6 stack is enabled. With IPv6 proxying off and Kill Switch active, external IPv6 on the protected bridge is blocked."
   },
@@ -7514,8 +7513,8 @@ function renderFirewallAccordion(data) {
       renderCheckboxRow(t('secUsePolicyDns'), 'firewall.redirect_dns.use_policy', 'f_firewall_redirect_dns_policy', redirectDns?.use_policy)
     )),
     renderSection(t('secProxying'), [
-      renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy_router', 'f_firewall_proxy_router', firewall?.proxy_router),
-      renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy_ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy_ipv6)
+      renderCheckboxRow(t('secProxyRouter'), 'firewall.proxy.router', 'f_firewall_proxy_router', firewall?.proxy?.router),
+      renderCheckboxRow(t('secProxyIPv6'), 'firewall.proxy.ipv6', 'f_firewall_proxy_ipv6', firewall?.proxy?.ipv6)
     ].join('')),
     renderSection(t('secKillSwitch'), renderToggleGroup(t('enabledLbl'), 'firewall.killswitch.enabled', 'f_firewall_killswitch_enabled', killswitch?.enabled,
       renderCheckboxRow(t('secKillSwitchDisableOnStop'), 'firewall.killswitch.disable_on_stop', 'f_firewall_killswitch_disable_on_stop', killswitch?.disable_on_stop)
@@ -7739,8 +7738,8 @@ function collectFormData() {
     result.firewall.redirect_dns.enabled = $('f_firewall_redirect_dns_enabled')?.checked ? 1 : 0;
     result.firewall.redirect_dns.to_port = ($('f_firewall_redirect_dns_port')?.value || '').trim();
     result.firewall.redirect_dns.use_policy = $('f_firewall_redirect_dns_policy')?.checked ? 1 : 0;
-    result.firewall.proxy_router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
-    result.firewall.proxy_ipv6 = $('f_firewall_proxy_ipv6')?.checked ? 1 : 0;
+    result.firewall.proxy.router = $('f_firewall_proxy_router')?.checked ? 1 : 0;
+    result.firewall.proxy.ipv6 = $('f_firewall_proxy_ipv6')?.checked ? 1 : 0;
     result.firewall.killswitch.enabled = $('f_firewall_killswitch_enabled')?.checked ? 1 : 0;
     result.firewall.killswitch.disable_on_stop = $('f_firewall_killswitch_disable_on_stop')?.checked ? 1 : 0;
     result.firewall.trace = $('f_firewall_trace')?.checked ? 1 : 0;
