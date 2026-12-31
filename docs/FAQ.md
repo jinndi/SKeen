@@ -51,7 +51,7 @@ For flexible automation and sing-box configuration synchronization, you can—an
   <summary>3. Architecture?</summary>
 <br>
 
-The description is provided in the [Architecture](docs/ARCHITECTURE.md) document.
+The description is provided in the [Architecture](./ARCHITECTURE.md) document.
 </details>
 
 <details>
@@ -270,7 +270,7 @@ Starting with version `5.11.0`, the autostart delay `auto_start.delay` can no lo
 
 If `sing-box` crashes, the redirection rules remain active and continue sending traffic to its port. However, if the process is not running, the connection cannot be processed and fails with an error; automatic fallback to direct internet access does not occur. If Keenetic (`NDM`) recreates its system chains, it triggers the SKeen firewall hook, which reapplies the redirection rules.
 
-An additional kill switch does not solve the NDM chain-recreation issue: its rules would also need to be reinstalled through a hook, or NDM could flush them. The SKeen hook already restores redirection as soon as the system chain is ready. A separate blocking rule would complicate the code without removing the NDM wait. Avoiding unnecessary logic helps keep SKeen lightweight and stable.
+[Kill Switch](./KILLSWITCH.md) uses a separate IP routing rule and a blocking default route for the TProxy bridge. These remain in effect if NDM recreates only the firewall chains. This prevents fallthrough to WAN while interception is missing, but does not keep proxied connections alive during the interruption.
 </details>
 
 <details>
@@ -327,9 +327,7 @@ Moreover, many of my best solutions were actually adopted into XKeen after I int
 1. Using `ipset`.
 2. Properly using the `socket` rule via a chain for `tcp`.
 3. Using the `ctdir REPLY` rule.
-4. Proxy mode name from `Mixed` to `Hybrid`.
-5. Operation in `Hybrid` mode without moving port `443` (no `TProxy` (yet)).
-6. Code style, using `printf` instead of `echo`...
+4. Code style, using `printf` instead of `echo`...
 
 So, who's copying whom? Right — ~~everyone copies from each other~~!
 

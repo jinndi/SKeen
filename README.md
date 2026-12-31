@@ -12,7 +12,7 @@
 
 ## Особенности
 
-- 🌐 **Сетевые режимы:** TProxy, Redirect, Hybrid, Tun и DNS (IPv4 / IPv6), [базовые примеры](./examples/basic/).
+- 🌐 **Сетевые режимы:** TProxy, TUN и DNS (IPv4 / IPv6), [базовые примеры](./examples/basic/).
 - ⚡ **Производительность:** быстрое применение правил Firewall, [тесты](./docs/PERFORMANCE-RU.md).
 - 🗂️ **DNS и маршрутизация:** перехват или редирект DNS, проксирование по FakeIP.
 - 📦 **sing-box и конфигурации:** различные [каналы установки](./docs/SING-BOX-CHANNELS-RU.md) и [шаблоны конфигураций](./configs/).

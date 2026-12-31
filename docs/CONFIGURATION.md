@@ -14,7 +14,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
   },
   "policy": {          //// Access policy configuration for the specified network segment.
     "enabled": 0,      // Enable routing based on segment policy (1 - enable, 0 - disable)
-    "segment": "br1"   // Name of the segment interface (Bridge) whose policy will be used;
+    "segment": "br0"   // Name of the segment interface (Bridge) whose policy will be used;
                        // starts with "br" followed by a number starting from 0.
                        // The number can be found in the URL under the "Segments" section,
                        // e.g., http://192.168.1.1/segments/Bridge1 corresponds to "br1".
@@ -59,11 +59,11 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
   },
   "firewall": {        /// SKeen firewall configuration (iptables chains/rules)
     "intercept": {     // + Interception rules to the Sing-box core
-      "dns": 1,        // Intercept DNS queries in TProxy/Hybrid modes (0 = disabled),
+      "dns": 1,        // Intercept DNS queries in TProxy mode (0 = disabled),
                        // ignored if redirect_dns is configured (see below)
 
       "fakeip": {      // Interception based on Sing-box FakeIP DNS
-        "enabled": 0,  // If set to 1, includes the FakeIP pool in Redirect/TProxy interception;
+        "enabled": 0,  // If set to 1, includes the FakeIP pool in TProxy interception;
                        // all other traffic goes directly, bypassing sing-box:
                        // - Requires firewall.intercept.dns or firewall.redirect_dns to be enabled,
                        //   along with sing-box DNS configuration.
@@ -79,13 +79,13 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
     },
     "exclude": {       // + Exclude rules from Sing-box core interception
       "port": [
-        "137:139",     // Ports excluded from Redirect/TProxy
+        "137:139",     // Ports excluded from TProxy
         445, 1900      // (80 and 443 won't be added, exclude only the necessary system ones.)
       ],
-      "ipv4_cidr": [], // Excluded IPv4 subnets from Redirect/TProxy
+      "ipv4_cidr": [], // IPv4 subnets excluded from TProxy
                        // Example: [ "192.87.1.0/24", "192.12.1.1" ]
 
-      "ipv6_cidr": []  // Excluded IPv6 subnets from Redirect/TProxy
+      "ipv6_cidr": []  // IPv6 subnets excluded from TProxy
                        // Example: [ "2001:db8::/32", "2001:db8::1" ]
     },
     "redirect_dns": {  // + DNS query redirection (as an alternative to interception)
@@ -94,11 +94,15 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
       "use_policy": 1  // Use defined policy if configured (0 = disabled)
     },
     "proxy_router": 1, // If set to 1, proxy traffic from the router's own services.
-                       // Available in redirect, tproxy, and hybrid modes;
+                       // Available in TProxy mode;
                        // subnet exclusions, as well as port bypass and interception rules, are respected.
                        // the router's own DNS traffic to destination port 53 bypasses SKeen.
     "proxy_ipv6": 0,   // Control IPv6 proxying:
                        // 0 = disable proxy (IPv6 stack remains active), 1 = enable proxy.
+    "killswitch": {
+      "enabled": 1,   // Protect the entire bridge named in policy.segment (tproxy only).
+      "disable_on_stop": 0  // Set to 1 to remove the Kill Switch on skeen stop or skeen kill.
+    },
     "trace": 0,        // When set to 1, enables verbose output of executed commands
                        // and step timings for diagnostics and bottleneck analysis.
                        // Recommended to keep disabled during normal operation. (SKeen v5.23.0+)
@@ -140,7 +144,15 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
 
 **Additional configuration notes:**
 
-**`policy.segment`** - if you change the policy in the specified segment while SKeen is running, restart it to apply the changes. If the internet traffic rules are set to «Default policy» or «No internet access», SKeen will process traffic for the entire device.
+**`policy.segment`** - if you change the policy in the specified segment while SKeen is running, restart it to apply the changes. With Kill Switch disabled, if the internet traffic rules are set to «Default policy» or «No internet access», SKeen will process traffic for the entire device.
+
+**`firewall.killswitch.enabled`** - enabled by default in `tproxy` mode. Make sure `policy.segment` names the LAN bridge you want to protect. The default value of `policy.segment` is `br0`. The selected bridge must exist. All clients on that bridge are protected, regardless of `policy.enabled` or their NDM policy mark. Direct exceptions use the detected NDM policy table for the bridge, or `main` if the bridge has no separate policy. Other bridges and traffic originated by the router are outside the Kill Switch scope.
+
+**`firewall.killswitch.disable_on_stop`** - `0` (default) keeps the active Kill Switch after `skeen stop` or `skeen kill`; `1` removes it, even if sing-box has already stopped. `skeen restart` keeps the rules between stopping and starting, regardless of this setting.
+
+With `network.ipv6: 1`, Kill Switch also protects IPv6. If `firewall.proxy_ipv6: 0`, IPv6 on the protected bridge is not proxied: connected prefixes on that bridge remain reachable, while `unreachable default` rejects external IPv6 without direct exceptions. With `network.ipv6: 0`, SKeen does not install IPv6 Kill Switch rules.
+
+See [Kill Switch](./KILLSWITCH.md) for rule order, stop and restart behavior, and verification commands.
 
 **`network.ipv6`** - if ISP IPv6 connectivity is unavailable (no route found via `ip -6 route get`), you will be prompted to disable IPv6.
 
@@ -163,7 +175,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
 
 The profile applies fixed values. Socket buffers and the conntrack limit (`nf_conntrack_max`) are unchanged. To reset the profile's settings, set `network.tuning` to `0` and reboot the router. Routing settings are independent of this option.
 
-**`firewall.intercept.fakeip`** - this feature relies on the sing-box DNS module, meaning it must be engaged via `firewall.intercept.dns` or `firewall.redirect_dns` and configured correctly (see examples in the `examples` folder). Everything flagged as FakeIP will always be routed through sing-box via Redirect and/or TProxy, while everything else will bypass it at the Linux kernel level. This can be highly beneficial if you primarily use domestic services and want to offload your aging mips(el) router, as FakeIP is meant to be used mainly for the foreign segment.
+**`firewall.intercept.fakeip`** - this feature relies on the sing-box DNS module, meaning it must be engaged via `firewall.intercept.dns` or `firewall.redirect_dns` and configured correctly (see examples in the `examples` folder). Everything flagged as FakeIP will always be routed through sing-box via TProxy, while everything else will bypass it at the Linux kernel level. This can be highly beneficial if you primarily use domestic services and want to offload your aging mips(el) router, as FakeIP is meant to be used mainly for the foreign segment.
 
 <details>
   <summary>Advantages over GeoIP IPset Country-Based Filtering</summary>

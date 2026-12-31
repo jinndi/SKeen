@@ -13,7 +13,7 @@
 
 ## Features
 
-- 🌐 **Network modes:** TProxy, Redirect, Hybrid, Tun and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
+- 🌐 **Network modes:** TProxy, TUN and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
 - ⚡ **Performance:** fast Firewall rule application, [benchmarks](./docs/PERFORMANCE.md).
 - 🗂️ **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
 - 📦 **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
