@@ -1,0 +1,20 @@
+{
+  "name": "skeen-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/sync-docs.mjs && astro dev",
+    "build": "node scripts/sync-docs.mjs && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.3.0",
+    "@astrojs/starlight": "0.43.4",
+    "astro": "7.5.8",
+    "sharp": "^0.35.6",
+    "unist-util-visit": "^5.0.0"
+  },
+  "overrides": {
+    "pagefind": "1.5.2"
+  }
+}

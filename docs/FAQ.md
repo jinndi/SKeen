@@ -42,7 +42,7 @@ For flexible automation and sing-box configuration synchronization, you can—an
 
 - **Ultra Resource Efficiency (2–3 MB RAM)**: Powered by Lua with zero heavy frameworks, leaving RAM and CPU entirely free for their primary job—routing traffic.
 - **Zero External Dependencies**: A single [vanilla HTML interface](../dashboard/) with no third-party JS/CSS libraries guarantees instant load times and complete self-reliance.
-- **Seamless Management & [REST API](./SKEEN-API-EN.md)**: Quickly edit configurations, monitor service status, and execute CLI commands directly from your browser or via external scripts.
+- **Seamless Management & [REST API](./SKEEN-API.md)**: Quickly edit configurations, monitor service status, and execute CLI commands directly from your browser or via external scripts.
 - **Security & Stability**: Stripped of software bloat, there are no extra failure points or conflicts with KeeneticOS / Entware components.
 - **Balance of Simplicity and Control**: The built-in web dashboard handles everyday router management tasks without turning a lightweight networking tool into an over-engineered utility.
 </details>
@@ -173,7 +173,7 @@ Reasons why:
 **A:**
 
 1. Learn how to build routing using Sing-box rules, and use FakeIP to filter traffic.
-2. Install a graphical sing-box client for Windows (SFW) or Linux (SFL) and configure full routing with process-based rules using the [base template for Sub-Store](../examples/sub-store/templates/desktop.json).
+2. Install a graphical sing-box client for Windows (SFW) or Linux (SFL) and configure full routing with process-based rules using the Sub-Store template for [Windows](../sub-store/templates/windows.json) or [Linux](../sub-store/templates/linux.json).
 </details>
 
 <details>
@@ -259,7 +259,7 @@ For this purpose, a good old HDD is the best choice over a USB flash drive, SSD,
   <summary>17. Is Gemini not working?</summary>
 <br>
 
-Change your IP address or proxy provider, or use [edgetunnel](../examples/server-client/Example-5.md).
+Change your IP address or proxy provider, or use [edgetunnel](https://github.com/jinndi/edgetunnel.ru).
 </details>
 
 <details>

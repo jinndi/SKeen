@@ -173,7 +173,7 @@ ADGuard Home в первую очередь отвечает за фильтра
 **A:**
 
 1. Учиться строить маршрутизацию по правилам Sing-box, использовать FakeIP для фильтрации трафика.
-2. Установить графический клиент sing-box для Windows (SFW) или Linux (SFL) и настроить полноценную маршрутизацию с правилами по процессам, используя [базовый шаблон для Sub-Store](../examples/sub-store/templates/desktop.json).
+2. Установить графический клиент sing-box для Windows (SFW) или Linux (SFL) и настроить маршрутизацию с правилами по процессам, используя шаблон Sub-Store для [Windows](../sub-store/templates/windows.json) или [Linux](../sub-store/templates/linux.json).
 </details>
 
 <details>
@@ -263,7 +263,7 @@ P.S. sing-box 1.15.0-alpha.6
   <summary>17. Не работает Gemini?</summary>
 <br>
 
-Смените IP-адрес/провайдера прокси или воспользуйтесь [edgetunnel](../examples/server-client/Example-5.md).
+Смените IP-адрес или провайдера прокси либо воспользуйтесь [edgetunnel](https://github.com/jinndi/edgetunnel.ru).
 </details>
 
 <details>

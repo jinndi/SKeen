@@ -27,7 +27,7 @@ Usage: `skeen <command> [options]`
 | `sync`² | Synchronize sing-box configuration | ✓ | ✓ |
 | `headers` | Generate fake client headers for subscriptions | - | ✓ |
 
-1 - clears the cache file. This is required when using the `experimental.cache_file` feature in sing-box, for example, to reset the cache of loaded rule_set and DNS query history.
+1 - removes the file used by `experimental.cache_file`, for example, to clear cached rule sets and DNS state. If FakeIP ranges are detected and `conntrack` is available, SKeen also attempts to remove connection-tracking entries for those destination ranges. Restart SKeen to apply the change.
 
 2 - accepts the sing-box JSON configuration URL as the second parameter (HTTP or HTTPS); optional if the address is set in `singbox.config.url`
 

@@ -60,19 +60,18 @@ Browser rendering engines handle HTTPS-to-private-network requests differently:
 ### 2. Gecko-based Browsers (Firefox Desktop and Firefox Mobile on Android)
 * **Technology:** Firefox does not feature a dedicated PNA prompt (Private Network Access Prompt) like Chromium. Local network requests are not artificially restricted, but follow standard **Mixed Content** and **CORS** rules:
   - **In HTTP context (`http://192.168.1.1:3000`):** Mixed Content restrictions are completely absent — `fetch`, WebSocket (`ws://`), and local HTTP panel iframes work natively without any permission prompts.
-  - **In HTTPS context (`https://...`):** standard Mixed Content security rules block insecure `ws://` sockets (`SecurityError: Insecure WebSocket on a secure page`) and embedding insecure `http://` pages into iframes. Standard HTTP requests (`fetch`) remain permitted.
+  - **In HTTPS context (`https://...`):** mixed-content rules can block `ws://` connections, `http://` iframes, and `fetch()` requests to plain HTTP APIs on LAN addresses.
 * **Behavior when opening the dashboard via HTTPS:**
-  - **HTTP GET/POST requests (`fetch`):** Allowed (SKeen dashboard functions normally).
-  - **gRPC-Web panels (SagerNet over HTTPS):** **Work inside the iframe!** (gRPC uses HTTP POST).
+  - **SKeen API and gRPC-Web panels:** use HTTPS API endpoints with trusted certificates. gRPC-Web uses `fetch()` and does not bypass mixed-content rules.
   - **Clash API panels (MetaCubeXD, YACD over HTTPS):** The iframe UI loads, but real-time traffic and connection graphs fail due to `ws://192.168.1.1:9090` block.
   - **Local HTTP panels (`http://192.168.1.1:9090`):** Blocked inside the iframe as Mixed Active Content.
 * **Solution for Firefox:**
-  - Use **gRPC panels (SagerNet / SDash)** when on HTTPS.
-  - Or open panels **in a new tab (`↗`)**: in a separate tab, the page operates in an `http://` context and `ws://` is not blocked.
+  - Use HTTPS for both the dashboard and its API endpoints.
+  - Or open a local **HTTP panel** in a separate tab (`↗`). Opening an HTTPS panel in a new tab does not unblock its HTTP API requests.
   - Or access the SKeen dashboard itself via local HTTP (`http://192.168.1.1:3000`).
 
 ### 3. WebKit (Safari on iOS / macOS)
-* Similar to Firefox, lacks a dedicated PNA prompt and relies strictly on standard Mixed Content rules (blocks `ws://` and `http://` iframes on HTTPS pages, but fully permits them in an HTTP context). Opening in a separate tab is supported.
+* As in Firefox, do not rely on a plain HTTP LAN API, insecure WebSocket, or HTTP iframe from an HTTPS page. Use HTTPS API endpoints or open the local HTTP dashboard directly.
 
 
 ---
@@ -84,10 +83,10 @@ Browser rendering engines handle HTTPS-to-private-network requests differently:
 | **Chromium** (Chrome, Edge) | **HTTP** (`192.168.1.1:3000`) | ✅ Works | ✅ Works | ✅ Works | ✅ Works | ✅ Works | ✅ Works |
 | **Chromium** (with PNA) | **HTTPS** (`Firebase/KeenDNS`) | ✅ Works | ✅ Works | ✅ Works (via PNA) | ✅ Works | ✅ Works (via PNA) | ✅ Works |
 | **Firefox / Safari** | **HTTP** (`192.168.1.1:3000`) | ✅ Works | ✅ Works | ✅ Works | ✅ Works | ✅ Works | ✅ Works |
-| **Firefox / Safari** | **HTTPS** (`Firebase/KeenDNS`) | ✅ Works | ✅ **Works** (HTTP fetch) | ❌ **`ws://` blocked** (Mixed Content) | ✅ **Works** (`wss://` permitted) | ❌ Mixed Content blocked (if HTTP) | ✅ Works |
+| **Firefox / Safari** | **HTTPS** (`Firebase/KeenDNS`) | Use HTTPS API | Use HTTPS API | ❌ **`ws://` blocked** (Mixed Content) | ✅ **Works** (`wss://` permitted) | ❌ Mixed Content blocked (if HTTP) | Local HTTP panel can open directly |
 
 > **Key API takeaways:**
-> 1. **sing-box gRPC API (SagerNet, SDash):** uses gRPC-Web over regular HTTP streaming requests (`POST`). It does not establish unencrypted WebSocket connections, thereby reliably querying the router via local IP across all browsers even from HTTPS pages.
+> 1. **sing-box gRPC API (SagerNet, SDash):** uses streaming HTTP requests (`POST`) instead of WebSockets. An HTTPS panel still needs a compatible API endpoint, normally one served over HTTPS.
 > 2. **Clash API (MetaCubeXD, YACD Meta):** uses REST for configuration and unencrypted WebSockets for live traffic/connections. When connecting to `ws://192.168.1.1:9090` from an HTTPS origin, Firefox/Safari block the socket (Mixed Content). However, when Clash API is proxied via a **4th-level KeenDNS domain with an SSL certificate** (`wss://*.keenetic.pro`), it works flawlessly in all browsers.
 > 3. **Local router panels (`/api/dash`):** when served via plain `http://`, Firefox/Safari block embedding them inside an HTTPS iframe (Mixed Active Content), but they work as expected in a new tab (`↗`) or in Chromium (via PNA permission).
 
@@ -95,7 +94,7 @@ Browser rendering engines handle HTTPS-to-private-network requests differently:
 
 ## 5. SKeen Interface Panel List Filtering Logic
 
-The selector presents **only the panels guaranteed to open and function properly in the current browser's iframe**:
+The selector filters panels based on browser and protocol. A listed panel is not guaranteed to connect: its API endpoint must also be reachable and allowed by the browser.
 
 ### 1. Chromium Browsers (Chrome, Edge, Brave, Yandex, Opera):
 * **When opened via HTTPS (Firebase / KeenDNS):**
@@ -110,9 +109,8 @@ The selector presents **only the panels guaranteed to open and function properly
 Compatibility and protocol rules are strictly applied to avoid connection blocks:
 * **When opened via HTTPS (Firebase / KeenDNS):**
   - **ONLY gRPC-compatible panels and Sub-Store:** only panels supporting gRPC (**SagerNet HTTPS**, **SDash HTTPS**) and **Sub-Store** (`allowHttps`) are included. Clash API panels (MetaCubeXD, YACD Meta) are excluded because the browser blocks insecure `ws://` WebSocket connections to the local router.
-  - **Local router panels (`/api/dash`):** are not excluded and can be opened in the frame; for full Clash API monitoring they require a secure context (except gRPC, which operates over HTTP fetch).
+  - **Local router panels (`/api/dash`):** if listed with an HTTP URL, open them directly in a separate tab or serve them over HTTPS for embedding.
 * **When opened via HTTP (192.168.1.1:3000):**
   - **HTTP panels + Sub-Store:** local router panels (`/api/dash`), remote HTTP panels, and **Sub-Store** (via `allowHttps` flag, since embedding HTTPS inside HTTP is permitted by browsers and Sub-Store does not depend on local router WebSockets).
   - Remote HTTPS Clash API panels are excluded from the selector to avoid protocol mismatch.
-
 

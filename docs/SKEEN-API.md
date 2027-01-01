@@ -137,7 +137,7 @@ Server settings are dynamically requested from the main CLI system by executing 
 
 - **secret** (*string*): Secret authentication key (`services.api.secret` in `skeen.json`, sent in the `X-API-Key` header). An empty value disables key authentication; endpoints that explicitly require a key remain unavailable.
 
-- **cors_origin** (*array*): CORS (Cross-Origin Resource Sharing) configuration. Defines allowed origin sites/domains for browser requests.
+- **cors_origin** (*array*): Browser origins allowed to read cross-origin API responses. This is not access control; set `secret` to require authentication.
   - `["*"]` — Allows access from any domain.
   - `["http://192.168.1.1:3000", "https://skeen-dash.web.app"]` — Restricts access strictly to specified origins.
 
@@ -189,7 +189,7 @@ If missing or invalid, the server returns `401 Unauthorized`. Both methods on `/
 
 For successfully parsed requests, the server adds security and CORS headers. Malformed or oversized requests may receive only minimal HTTP headers; `OPTIONS` preflight requests use a separate response path.
 
-- `Access-Control-Allow-Origin` — Dynamically populated based on the `cors_origin` whitelist from the configuration. If the domain is allowed, the client's exact `Origin` is returned; if not, the header is omitted, and the browser blocks the request.
+- `Access-Control-Allow-Origin` — Returns `*` for a wildcard or the matching request origin for an explicit allowlist. Otherwise the header is omitted and the browser can block access to the response. This does not authenticate requests or prevent non-browser clients from reaching the API.
 - `Vary: Origin` — Added with an allowed `Access-Control-Allow-Origin` header.
 - `Vary: Accept-Encoding` — Added to responses from `/` because Dashboard delivery depends on gzip support. When both values apply, the server sends two `Vary` header lines; HTTP treats them as equivalent to one `Vary: Origin, Accept-Encoding`.
 - `Access-Control-Allow-Methods: GET, POST, OPTIONS` — Advertises methods allowed for browser CORS preflight; it does not block direct HTTP requests by itself.
@@ -276,7 +276,7 @@ Retrieves SKeen system status and API version.
 
 - **Method**: `GET`
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 - **Feature**: Data is served from a local TTL cache (3-second lifetime), eliminating redundant system process spawns during high-frequency UI polling.
 - `running` indicates whether Sing-box is running: its PID is read from `/tmp/run/skeen.pid` and checked via `/proc/<pid>`.
@@ -322,7 +322,7 @@ Retrieves hardware metrics and system resource load (CPU, RAM, SWAP, Entware `/o
 
 - **Method**: `GET`
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 - **Feature**: The aggregate response is cached for 1 second (TTL) in the Lua daemon. Within it, the default interface name is refreshed at most every 5 seconds, and `/opt` disk usage at most every 30 seconds.
 
@@ -377,7 +377,7 @@ Retrieves list of configuration files allowed for reading and editing.
 
 - **Method**: `GET`
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 On the first request, the API queries SKeen for file paths and structure and stores the resulting map in memory. Subsequent requests use that cached map:
 
@@ -430,7 +430,7 @@ Reads the contents of a configuration file by its identifier (`id`).
 
 - **URL Parameters**: `name` (string) — file `id` (e.g., `skeen`, `pure_cidr`, `singbox`, `sb_file_0`). Default: `skeen`.
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 #### Request Example:
 
@@ -465,13 +465,13 @@ All JSON files, including `skeen.json` and Sing-box configurations, are processe
 
 ### 7. POST /api/file
 
-Saves or updates configuration file content. While the shared lock is held by an update or backup operation, the API returns `409 Conflict` with `{"error":"An update is in progress"}`.
+Replaces the entire configuration file with `content`; omitted fields are not preserved. While the shared lock is held by an update or backup operation, the API returns `409 Conflict` with `{"error":"An update is in progress"}`.
 
 - **Method**: `POST`
 
 - **Header**: `Content-Type: application/json`
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 #### Request Body (JSON):
 
@@ -491,18 +491,18 @@ curl -X POST http://192.168.1.1:3000/api/file \
      }'
 ```
 
-#### Request Example (updating JSON file `skeen`):
+#### Request Example (changing a setting in `skeen.json`):
+
+Requires `jq`. The API returns normalized JSON, so this example preserves configuration values but not comments or formatting. Avoid concurrent edits between the read and write.
 
 ```bash
-curl -X POST http://192.168.1.1:3000/api/file \
-     -H "X-API-Key: your_secret_key" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "name": "skeen",
-       "content": {
-         "mode": "rule"
-       }
-     }'
+api=http://192.168.1.1:3000/api
+key=your_secret_key
+payload=$(curl -fsS -H "X-API-Key: $key" "$api/file?name=skeen" |
+  jq -ce 'select(.success == true and (.content | type == "object")) |
+    {name: "skeen", content: (.content | .firewall.trace = 1 | tojson)}') &&
+  curl -fsS -H "X-API-Key: $key" -H 'Content-Type: application/json' \
+    --data-binary "$payload" "$api/file"
 ```
 
 #### Successful Response (`200 OK`):
@@ -524,7 +524,7 @@ During a normal SKeen startup, a firewall rule application error aborts the star
 
 - **Header**: `Content-Type: application/json`
 
-- **Authentication**: Required.
+- **Authentication**: `X-API-Key` is required if `secret` is configured.
 
 #### Allowed Commands (`param`):
 

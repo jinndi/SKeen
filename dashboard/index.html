@@ -4817,8 +4817,8 @@ const helpTexts = {
     en: "Authorization secret key (Header `X-API-Key`). If empty, authorization is disabled."
   },
   "services.api.cors_origin": {
-    ru: "Список адресов, которым разрешено делать запросы к API из браузера (* — разрешает доступ с любых доменов по умолчанию).",
-    en: "List of addresses allowed to make requests to the API from the browser (* allows access from any domains by default)."
+    ru: "Источники браузерных страниц, которым доступны ответы API через CORS. Значение * разрешает любой источник. Эта настройка не заменяет секретный ключ.",
+    en: "Browser origins allowed to read cross-origin API responses. An asterisk allows any origin. This setting does not replace the API key."
   },
   "services.api.dashboard": {
     ru: "Разрешает отдачу HTML-страницы Dashboard по маршруту `/`, иначе возвращает 404 Not Found.",
@@ -4849,12 +4849,12 @@ const helpTexts = {
     en: "Include FakeIP address pool in TProxy interception. Requires enabling DNS interception or redirect DNS and setting up the DNS section in the sing-box json configuration. Pure IP addresses without domains are configured in pure_cidr.list."
   },
   "firewall.intercept.fakeip.use_clients": {
-    ru: "Использовать список MAC-адресов clients для фильтрации перехвата FakeIP. При отключении список игнорируется.",
-    en: "Use the clients MAC address list to filter FakeIP interception. When disabled, the list is ignored."
+    ru: "Применять обход TProxy для адресов вне набора FakeIP только к MAC-адресам из списка. При отключении фильтрации или пустом списке обход не ограничен по MAC.",
+    en: "Apply the bypass for destinations outside the FakeIP set only to listed MAC addresses. When disabled or the list is empty, the bypass is not restricted by MAC."
   },
   "firewall.intercept.fakeip.clients": {
-    ru: "MAC-адреса клиентов, для которых применяется перехват FakeIP. Для стабильной работы используйте постоянные MAC-адреса на этих устройствах. Если список пуст, перехват FakeIP применяется ко всем клиентам.",
-    en: "MAC addresses of clients subject to FakeIP interception. For stable operation, use fixed MAC addresses on these devices. If the list is empty, FakeIP interception applies to all clients."
+    ru: "MAC-адреса клиентов, для которых применяется обход TProxy вне набора FakeIP. Используйте постоянные MAC-адреса. Остальные клиенты обрабатываются обычными правилами TProxy.",
+    en: "MAC addresses of clients eligible for the bypass outside the FakeIP set. Use fixed MAC addresses. Other clients follow the normal TProxy rules."
   },
   "firewall.exclude.port": {
     ru: "Порты, исключенные из TProxy (80 и 443 порты не добавятся, исключайте только необходимые служебные).",

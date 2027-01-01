@@ -7,3 +7,6 @@ dashboard/dist/
 /dist/
 /sub-lite/proxy-utils.esm.mjs
 /sub-lite/dist/
+/website/.astro/
+/website/dist/
+/website/src/content/docs/

@@ -63,15 +63,13 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
                        // ignored if redirect_dns is configured (see below)
 
       "fakeip": {      // Interception based on Sing-box FakeIP DNS
-        "enabled": 0,  // If set to 1, includes the FakeIP pool in TProxy interception;
-                       // all other traffic goes directly, bypassing sing-box:
+        "enabled": 0,  // Enable the bypass for destinations outside the FakeIP set.
                        // - Requires firewall.intercept.dns or firewall.redirect_dns to be enabled,
                        //   along with sing-box DNS configuration.
                        // - The exclude.port/cidr exceptions will function as normal.
-        "use_clients": 1, // Restrict FakeIP interception to clients in the clients list (0 = disabled).
-                       // If 0 (or the list is empty), interception applies to all clients
-                       // and the clients list is ignored.
-        "clients": []  // MAC addresses of clients that require FakeIP interception
+        "use_clients": 1, // Scope that bypass to listed MAC addresses when the list is usable.
+                       // If 0 or the list is empty, the bypass is not restricted by MAC.
+        "clients": []  // MAC addresses eligible for this bypass; other clients use normal TProxy rules.
                        // Example: [ "0e:2e:3e:22:00:13", "1e:1c:3a:21:01:20" ] or "0e:2e:3e:22:00:13"
                        // For stable operation, set a static (non-randomized) MAC address on these clients;
                        // this is configured on the client devices and is usually only needed for smartphones.
@@ -80,9 +78,9 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
     "exclude": {       // + Exclude rules from Sing-box core interception
       "port": [
         "137:139",     // Ports excluded from TProxy
-        445, 1900      // (80 and 443 won't be added, exclude only the necessary system ones.)
+        445, 500, 1900, 4500 // (80 and 443 won't be added, exclude only the necessary system ones.)
       ],
-      "ipv4_cidr": [], // IPv4 subnets excluded from TProxy
+      "ipv4_cidr": ["77.88.8.8", "77.88.8.1"], // IPv4 addresses or subnets excluded from TProxy
                        // Example: [ "192.87.1.0/24", "192.12.1.1" ]
 
       "ipv6_cidr": []  // IPv6 subnets excluded from TProxy
@@ -102,7 +100,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
       "enabled": 1,    // Protect the entire bridge named in policy.segment (tproxy only).
       "disable_on_stop": 0  // Set to 1 to remove the Kill Switch on skeen stop or skeen kill.
     },
-    "trace": 0,        // When set to 1, enables verbose output of executed commands
+    "trace": 0         // When set to 1, enables verbose output of executed commands
                        // and step timings for diagnostics and bottleneck analysis.
                        // Recommended to keep disabled during normal operation. (SKeen v5.23.0+)
   },
@@ -112,10 +110,9 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
       "port": 3000,    // Port on which the server listens, default is 3000
       "secret": "",    // Secret authentication key (Header `X-API-Key`).
                        // If empty, authentication is disabled.
-      "cors_origin": [ // List of allowed origins for browser-based API requests
-        "*"            // * — allows access from any domain (default)
-      ],               // ["http://192.168.1.1:3000", "https://skeen-dash.web.app"] —
-                       //  restricts access strictly to specified origins.
+      "cors_origin": [ // Browser origins allowed to read cross-origin API responses.
+        "*"            // Any origin by default; this does not replace authentication.
+      ],
       "dashboard": 1   // Enables serving the HTML Dashboard page at route `/`,
                        // if set to 0, returns 404 Not Found.
     },
@@ -147,7 +144,7 @@ The file `/opt/etc/skeen/skeen.json` has the following settings:
 
 **`firewall.killswitch.enabled`** - enabled by default in `tproxy` mode. Make sure `policy.segment` names the LAN bridge you want to protect. The default value of `policy.segment` is `br0`. The selected bridge must exist. All clients on that bridge are protected, regardless of `policy.enabled` or their NDM policy mark. Direct exceptions use the detected NDM policy table for the bridge, or `main` if the bridge has no separate policy. Other bridges and traffic originated by the router are outside the Kill Switch scope.
 
-**`firewall.killswitch.disable_on_stop`** - `0` (default) keeps the active Kill Switch after `skeen stop` or `skeen kill`; `1` removes it, even if sing-box has already stopped. `skeen restart` keeps the rules between stopping and starting, regardless of this setting.
+**`firewall.killswitch.disable_on_stop`** - `0` (default) keeps the active Kill Switch after `skeen stop` or `skeen kill`; `1` requests cleanup even if sing-box has already stopped. `skeen stop` requires a valid `skeen.json` but does not validate the sing-box configuration. `skeen restart` keeps the rules between stopping and starting, regardless of this setting.
 
 With `network.ipv6: 1`, Kill Switch also protects IPv6. If `firewall.proxy.ipv6: 0`, IPv6 on the protected bridge is not proxied: connected prefixes on that bridge remain reachable, while `unreachable default` rejects external IPv6 without direct exceptions. With `network.ipv6: 0`, SKeen does not install IPv6 Kill Switch rules.
 
@@ -174,14 +171,14 @@ See [Kill Switch](./KILLSWITCH.md) for rule order, stop and restart behavior, an
 
 The profile applies fixed values. Socket buffers and the conntrack limit (`nf_conntrack_max`) are unchanged. To reset the profile's settings, set `network.tuning` to `0` and reboot the router. Routing settings are independent of this option.
 
-**`firewall.intercept.fakeip`** - this feature relies on the sing-box DNS module, meaning it must be engaged via `firewall.intercept.dns` or `firewall.redirect_dns` and configured correctly (see examples in the `examples` folder). Everything flagged as FakeIP will always be routed through sing-box via TProxy, while everything else will bypass it at the Linux kernel level. This can be highly beneficial if you primarily use domestic services and want to offload your aging mips(el) router, as FakeIP is meant to be used mainly for the foreign segment.
+**`firewall.intercept.fakeip`** - configure the sing-box DNS module and use `firewall.intercept.dns` or `firewall.redirect_dns` to send client queries to it (see the `examples` folder). For clients eligible for the FakeIP bypass, destinations outside the FakeIP set go direct if they reach that rule. Destinations in the set continue through the TProxy rules. The MAC list limits the bypass, not TProxy itself.
 
 <details>
   <summary>Advantages over GeoIP IPset Country-Based Filtering</summary>
 
 * **Minimal RAM Consumption:** The `geoipset` method requires loading tens of thousands of Russian subnets into the router's RAM just to exclude them. FakeIP does not store massive IP address databases at all. It operates dynamically and "on the fly" within a single small local subnet, freeing up precious memory for system needs.
 
-* **Low CPU Load (Crucial for mips/mipsel):** Instead of a heavy IP address lookup across the complex hash tables of a massive GeoIP database for *every single* network packet, the Linux kernel under FakeIP performs a single, instantaneous bitwise check: does the IP belong to the fake subnet (e.g., `198.18.0.0/18`). All direct IP-based connections (messengers, games, P2P) that didn't initiate a DNS request will, by default, immediately route directly, completely bypassing any CPU-heavy checks. Only resources that received a FakeIP via domain resolution, or specific IP/CIDR ranges you explicitly added to the `include` list, will hit the proxy. This maximizes CPU cycles, preventing internet speed drops and ping spikes under load.
+* **Lower CPU load (especially on mips/mipsel):** Eligible traffic outside the FakeIP set can bypass sing-box in the kernel. The set includes the configured FakeIP ranges and IP/CIDR entries from `pure_cidr.list`. This can reduce the amount of traffic sing-box needs to process; the gain depends on the configuration and traffic mix.
 
 * **Autonomy and Independence from Updates:** GeoIP databases constantly become outdated, causing websites to mistakenly route through the proxy (or vice versa). FakeIP operates on domains right here and now; it doesn't require regular updates since sing-box handles everything for you natively.
 

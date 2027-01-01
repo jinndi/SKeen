@@ -1,0 +1,29 @@
+---
+const home = import.meta.env.BASE_URL.replace(/\/$/, '') + '/';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found | SKeen</title>
+  </head>
+  <body>
+    <main>
+      <h1>404: Page not found</h1>
+      <p lang="ru">Страница не найдена.</p>
+      <nav aria-label="Documentation">
+        <a href={home}>English documentation</a>
+        <a href={`${home}ru/`} lang="ru">Документация на русском</a>
+      </nav>
+    </main>
+  </body>
+</html>
+
+<style>
+  :global(html) { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  main { max-width: 42rem; margin: 12vh auto; padding: 1.5rem; }
+  nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+</style>

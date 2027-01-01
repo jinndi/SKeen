@@ -15,7 +15,7 @@
 
 - 🌐 **Network modes:** TProxy, TUN and DNS (IPv4 / IPv6), [basic examples](./examples/basic/).
 - 🛡️ **Kill Switch for TProxy:** prevents direct WAN access from the selected LAN bridge when TProxy interception is unavailable. It protects IPv4 and IPv6 traffic and stays active by default when SKeen stops. [How it works](./docs/KILLSWITCH.md).
-- ⚡ **Performance:** fast Firewall rule application, [benchmarks](./docs/PERFORMANCE.md).
+- ⚡ **Performance:** fast Firewall rule application, [benchmarks](./docs/PERFOMANCE.md).
 - 🗂️ **DNS and routing:** DNS interception or redirection, proxying via FakeIP.
 - 📦 **sing-box and configurations:** various [installation channels](./docs/SING-BOX-CHANNELS.md) and [configuration templates](./configs/).
 - 🧩 **Dashboard and API:** a very lightweight Lua API server with a built-in [dashboard](./dashboard/README-EN.md).
@@ -131,7 +131,7 @@ This can be done from the Dashboard.
 
 To manage SKeen and sing-box on the local network and remotely, starting from version 5.9.0, you can use the web panel at https://skeen-dash.web.app or the built-in one running on the router (get the link in the terminal after installation).
 
-By default, port `3000` is used (if not occupied) and there is no authorization; access is allowed from any domain. If you need to restrict it, specify the allowed origins in the `services.api` section of the `skeen.json` file; the port can also be changed there and a secret key for authorization can be set.
+By default, the API uses port `3000` without mandatory authentication. In the `services.api` section of `skeen.json`, you can change the port and set `secret` to enable authentication. `cors_origin` controls which browser origins can read API responses and does not replace the secret. Set a secret before exposing the API beyond a trusted network.
 
 **Install as an app (PWA).** Open the dashboard and choose “Install app” in your browser menu. On iPhone or iPad, use Share → Add to Home Screen in Safari. The built-in dashboard requires HTTPS with a trusted certificate for PWA installation; plain HTTP on the router’s IP address still works as a regular web page. Only the interface is available offline; managing SKeen requires a connection to the router. [Set up HTTPS for the built-in dashboard](./docs/SKEEN-API.md#installing-the-dashboard-as-a-pwa).
 
