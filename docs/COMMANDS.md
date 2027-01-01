@@ -16,6 +16,7 @@ Usage: `skeen <command> [options]`
 | `connstat` | Connection diagnostics | - | ✓ |
 | `update` | Check and install updates | - | ✓ |
 | `test` | Test firewall rules | ✓ | ✓ |
+| `rules` | Show firewall chains and routing | ✓ | ✓ |
 | `deps` | Check dependencies | ✓ | ✓ |
 | `check` | Check configuration | ✓ | ✓ |
 | `format` | Format sing-box configuration | ✓ | ✓ |
@@ -29,6 +30,8 @@ Usage: `skeen <command> [options]`
 1 - clears the cache file. This is required when using the `experimental.cache_file` feature in sing-box, for example, to reset the cache of loaded rule_set and DNS query history.
 
 2 - accepts the sing-box JSON configuration URL as the second parameter (HTTP or HTTPS); optional if the address is set in `singbox.config.url`
+
+Run `skeen rules` over SSH for the full report. It includes `ip rule` and routing tables `main`, `12` (TProxy), `13` (Kill Switch), and any additional tables referenced by SKeen's direct rules. It works even when sing-box is stopped and does not modify rules or reset counters.
 
 **Backups**
 
