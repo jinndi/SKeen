@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.1.1](https://github.com/jinndi/SKeen/compare/SKeen-v6.1.0...SKeen-v6.1.1) (2027-01-01)
+
+
+### 🐛 Fix
+
+* **installer:** restore tachyon-core channel selection ([b550bd2](https://github.com/jinndi/SKeen/commit/b550bd2232c496e2f4d6c39db91098ba88be006f))
+
+
+### 🧰 Chore
+
+* **docs:** add a bilingual documentation site for GitHub Pages ([9464b53](https://github.com/jinndi/SKeen/commit/9464b53a6156c369846c85aab61120129895ac80))
+
 ## [6.1.0](https://github.com/jinndi/SKeen/compare/SKeen-v6.0.0...SKeen-v6.1.0) (2027-01-01)
 
 
