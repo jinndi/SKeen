@@ -8,7 +8,7 @@
 
 [![Build](https://github.com/jinndi/SKeen/actions/workflows/release.yml/badge.svg)](https://github.com/jinndi/SKeen/actions/workflows/release.yml) [![SKeen](https://img.shields.io/github/v/release/jinndi/SKeen)](https://github.com/jinndi/SKeen/releases/latest) [![License](https://img.shields.io/github/license/jinndi/SKeen)](https://raw.githubusercontent.com/jinndi/SKeen/refs/heads/main/LICENSE) [![sing-box-latest](https://img.shields.io/github/v/release/SagerNet/sing-box?label=sing-box-latest&display_name=tag)](https://github.com/SagerNet/sing-box/releases/latest) ![Size](https://img.shields.io/github/languages/code-size/jinndi/SKeen) [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-5B5BD6)](https://deepwiki.com/jinndi/SKeen)
 
-🇺🇸 **English** | [🇷🇺 На русском](./README.md) | [🧩 FAQ](docs/FAQ.md)
+🇺🇸 **English** | [🇷🇺 На русском](./README.md) | [📖 Documentation](https://jinndi.github.io/SKeen/) | [🧩 FAQ](docs/FAQ.md)
 
 
 ## Features
