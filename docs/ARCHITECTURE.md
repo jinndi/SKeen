@@ -107,7 +107,7 @@ In other modes, `services.proxy` can be configured in `skeen.json` for Sing-box 
 
 ## DNS Redirect
 
-- `nat/PREROUTING → -j skeen_dns`, inserted at the start of the parent chain. If `firewall.redirect_dns.use_policy` is enabled and a policy mark is available, the jump matches the **packet** mark (`-m mark --mark <policy-mark>`), not connmark.
+- `nat/PREROUTING → -j skeen_dns`, inserted at the start of the parent chain. If `firewall.redirect_dns.use_policy` is enabled and a policy mark is available, the jump matches the **packet** mark (`-m mark --mark <policy-mark>`), not connmark. With Kill Switch enabled, `<policy-mark>/0xdfffffff` ignores only the direct bit (`0x20000000`) set in `mangle/PREROUTING`. In this case, sing-box DNS via redirect will be accessible from other segments if they use the policy assigned to the Kill Switch protected segment. However, FakeIP usage must be disabled for these segments' subnets using sing-box DNS routing rules, for example, with `source_ip_cidr`.
 - **skeen_dns:** `-i br+ --pkt-type unicast -p tcp/udp --dport 53 → REDIRECT --to-ports <to_port>`. This applies to incoming DNS from bridges, not router-originated DNS. `nat` is used only for this feature; it can run by itself (mode `dns`) or alongside TProxy or TUN.
 
 ## TUN

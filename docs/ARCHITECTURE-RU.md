@@ -108,7 +108,7 @@ SKeen сверяет количество правил в каждой осно�
 
 ## DNS Redirect
 
-- `nat/PREROUTING → -j skeen_dns`: переход добавляется в начало родительской цепочки. Если включено `firewall.redirect_dns.use_policy` и найдена метка политики, переход проверяет **метку пакета** (`-m mark --mark <policy-mark>`), а не connmark.
+- `nat/PREROUTING → -j skeen_dns`: переход добавляется в начало родительской цепочки. Если включено `firewall.redirect_dns.use_policy` и найдена метка политики, переход проверяет **метку пакета** (`-m mark --mark <policy-mark>`), а не connmark. При включённом Kill Switch проверка `<policy-mark>/0xdfffffff` игнорирует только direct-бит (`0x20000000`), установленный в `mangle/PREROUTING`. В этом случае DNS sing-box через редирект будет доступен из других сегментов, если для них выбрана политика, назначенная защищённому сегменту Kill Switch. Однако для подсетей этих сегментов необходимо отключить использование FakeIP с помощью правил маршрутизации DNS в sing-box, например, используя `source_ip_cidr`.
 - **skeen_dns:** `-i br+ --pkt-type unicast -p tcp/udp --dport 53 → REDIRECT --to-ports <to_port>`. Это входящие DNS-запросы с мостов, не DNS самого роутера. Таблица `nat` используется только для этой функции. Она может работать отдельно (режим `dns`) или вместе с TProxy либо TUN.
 
 ## TUN
