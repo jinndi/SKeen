@@ -790,7 +790,7 @@ ask_install_singbox() {
           # shellcheck disable=SC3045
           printf "--SELECT_A_FORK_OPTION_0_12--" >/dev/tty
           read -r opt </dev/tty
-          case "${opt:-}" in [0-9]|10) break ;; *) echoerr "--ENTER_0_TO_12--" ;; esac
+          case "${opt:-}" in [0-9]|1[0-2]) break ;; *) echoerr "--ENTER_0_TO_12--" ;; esac
         done
       fi
       if [ "$opt" = "0" ]; then continue; fi
@@ -798,7 +798,7 @@ ask_install_singbox() {
         1|2) channel="skb" ;; 3|4) channel="skb-upx" ;;
         5|6) channel="lx"  ;; 7|8) channel="lx-upx" ;;
         9)   channel="pdk" ;; 10)  channel="pdk-full" ;;
-        11|12) channel="tch-ligh"
+        11|12) channel="tch-light" ;;
       esac
       case "$opt" in 2|4|6|8|12) BETA_ENABLED=1 ;; esac
       FORK_CHANNEL="$channel"
