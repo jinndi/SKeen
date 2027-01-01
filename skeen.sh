@@ -2137,6 +2137,8 @@ set_chain_jumps() {
       local mark_option=""
       if [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
         mark_option="-m mark --mark $SKEEN_MARK_POLICY"
+        # Ignore the direct bit (0x20000000) set in mangle before nat runs.
+        if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then mark_option="$mark_option/0xdfffffff"; fi
       fi
       # shellcheck disable=SC2086
       ensure_restore_rule "$table" insert "$parent" $mark_option -j "$chain" || return 1
