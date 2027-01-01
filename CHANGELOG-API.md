@@ -2,6 +2,11 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.3.1](https://github.com/jinndi/SKeen/compare/e8ffa4c0db28c6c3b2502564b8b97bb1b21a6d4a...3fa58005810d091cc95b2109f51d8f0d0f9b7f53) (2027-01-01)
+
+* **api:** Bump API version to v2.3.1 ([3fa5800](https://github.com/jinndi/SKeen/commit/3fa58005810d091cc95b2109f51d8f0d0f9b7f53))
+* **dashboard:** chore(docs): add a bilingual documentation site for GitHub Pages ([9464b53](https://github.com/jinndi/SKeen/commit/9464b53a6156c369846c85aab61120129895ac80))
+
 ## [2.3.0](https://github.com/jinndi/SKeen/compare/6d3b9f8958432cff4501d18b10e84a36f1bb34a0...e8ffa4c0db28c6c3b2502564b8b97bb1b21a6d4a) (2027-01-01)
 
 * **api:** Bump API version to v2.3.0 ([e8ffa4c](https://github.com/jinndi/SKeen/commit/e8ffa4c0db28c6c3b2502564b8b97bb1b21a6d4a))
