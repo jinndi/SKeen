@@ -16,7 +16,7 @@ readonly ds="$au/lib/modules"
 readonly en="--resolve release-assets.githubusercontent.com:443:185.199.108.133"
 readonly dx="https://raw.githubusercontent.com/jinndi/SKeen/refs/heads"
 readonly aa="SKeen"
-readonly cg="6.1.1"
+readonly cg="6.1.2"
 readonly aw="skeen"
 readonly ae="$au/bin/$aw"
 readonly af="$bf/$aw.sh"
@@ -1871,6 +1871,7 @@ AG "$table" append OUTPUT -o 'opkgtun+' -j "$chain"||return 1
 "$ax")local mark_option=""
 if [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ]&&[ -n "$SKEEN_MARK_POLICY" ];then
 mark_option="-m mark --mark $SKEEN_MARK_POLICY"
+if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ];then mark_option="$mark_option/0xdfffffff";fi
 fi
 AG "$table" insert "$parent" $mark_option -j "$chain"||return 1
 ;;
