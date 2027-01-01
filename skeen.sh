@@ -1950,15 +1950,18 @@ add_skeen_rules() {
     add_restore_rule "$CHAIN_DIRECT" -j ACCEPT
     ;;
 
+  "chain_socket")
+    declare_restore_chain "$CHAIN_DIVERT" || return 1
+    add_restore_rule "$CHAIN_DIVERT" -j MARK --set-mark "$TABLE_MARK" || return 1
+    add_restore_rule "$CHAIN_DIVERT" -j ACCEPT
+    ;;
+
   "ctdir_reply") add_restore_direct_rule "$chain" -m conntrack --ctdir REPLY ;;
 
   "socket")
     case " $protocols " in *" tcp "*)
-      declare_restore_chain "$CHAIN_DIVERT" || return 1
-      add_restore_rule "$CHAIN_DIVERT" -j MARK --set-mark "$TABLE_MARK" || return 1
-      add_restore_rule "$CHAIN_DIVERT" -j ACCEPT || return 1
-      add_restore_rule "$chain" -p tcp -m socket --transparent -g "$CHAIN_DIVERT"
-    ;; esac
+      add_restore_rule "$chain" -p tcp -m socket --transparent -g "$CHAIN_DIVERT" ;;
+    esac
     ;;
 
   "intercept_dns")
@@ -2032,7 +2035,8 @@ set_chain_rules() {
 
   case "$chain" in
   "$CHAIN_PREROUTING")
-    for kind in chain_direct ctdir_reply socket intercept_dns exclude_set intercept_fakeip tproxy; do
+    for kind in chain_direct chain_socket ctdir_reply socket intercept_dns \
+      exclude_set intercept_fakeip tproxy; do
       add_skeen_rules "$chain" "$kind" "$protocols" || return 1
     done
     ;;
@@ -2082,11 +2086,13 @@ set_chain_jumps() {
         [ -z "$SKEEN_MARK_POLICY" ] || rule="-m connmark --mark $SKEEN_MARK_POLICY"
       fi
       # shellcheck disable=SC2086
-      ensure_restore_rule "$table" append "$parent" $rule -m conntrack ! --ctstate INVALID -g "$chain" || return 1
+      ensure_restore_rule "$table" append "$parent" $rule \
+        -m conntrack ! --ctstate INVALID -g "$chain" || return 1
       ;;
 
     "$CHAIN_PREROUTING_OUTPUT")
-      ensure_restore_rule "$table" append "$parent" -i lo -m mark --mark $TABLE_MARK -g "$chain" || return 1
+      ensure_restore_rule "$table" append "$parent" -i lo \
+        -m mark --mark $TABLE_MARK -g "$chain" || return 1
     ;;
 
     "$CHAIN_OUTPUT")
@@ -2109,7 +2115,8 @@ set_chain_jumps() {
       ;;
 
     "$CHAIN_KEENDNS")
-      ensure_restore_rule "$table" insert "$parent" -m mark --mark "$TABLE_MARK" -j "$chain" || return 1
+      ensure_restore_rule "$table" insert "$parent" \
+        -m mark --mark "$TABLE_MARK" -j "$chain" || return 1
       ;;
 
     *) return 1 ;;
