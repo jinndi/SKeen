@@ -1204,8 +1204,8 @@
     "ru": "URL должен начинаться с http:// или https://"
   },
   "USAGE_SKEEN_COMMAND_AVAILABLE_COMMANDS_S": {
-    "en": "Usage:\n  skeen [command]\n\nAvailable Commands:\n  start   - Start service\n  stop    - Stop service\n  restart - Full restart\n  reload  - Reload {SINGBOX_NAME} only\n  kill    - Force stop\n  status  - Show status\n  version - Show version\n  help    - Help about any command\n  iface   - Show network interface table\n  connstat- Connection diagnostics\n  update  - Check and install updates\n  test    - Test firewall rules\n  deps    - Check dependencies\n  check   - Check configuration\n  format  - Format {SINGBOX_NAME} configuration\n  api     - {SINGBOX_NAME} API management commands\n  dash    - Get API links for management panels\n  reset   - Reset {WORK_DIR} to default\n  clean   - Clear {SINGBOX_NAME} cache file\n  sync    - Synchronize {SINGBOX_NAME} configuration\n  headers - Generate fake client headers for subscriptions",
-    "ru": "Использование:\n  skeen [команда]\n\nДоступные команды:\n  start   - Запустить сервис\n  stop    - Остановить сервис\n  restart - Полный перезапуск\n  reload  - Перезагрузка только {SINGBOX_NAME}\n  kill    - Принудительная остановка\n  status  - Показать статус\n  version - Показать версию\n  help    - Помощь по любой команде\n  iface   - Показать таблицу сетевых интерфейсов\n  connstat- Диагностика соединений\n  update  - Проверить и установить обновления\n  test    - Тестировать правила фаервола\n  deps    - Проверить зависимости\n  check   - Проверить конфигурацию\n  format  - Отформатировать конфигурацию {SINGBOX_NAME}\n  api     - Команды API управления {SINGBOX_NAME}\n  dash    - Получить ссылки на API панелей управления\n  reset   - Сбросить {WORK_DIR} в значение по умолчанию\n  clean   - Очистить кэш файл {SINGBOX_NAME}\n  sync    - Синхронизировать конфигурацию {SINGBOX_NAME}\n  headers - Сгенерировать фейковые заголовки клиента для подписок"
+    "en": "Usage:\n  skeen [command]\n\nAvailable Commands:\n  start   - Start service\n  stop    - Stop service\n  restart - Full restart\n  reload  - Reload {SINGBOX_NAME} only\n  kill    - Force stop\n  status  - Show status\n  version - Show version\n  help    - Help about any command\n  iface   - Show network interface table\n  connstat- Connection diagnostics\n  update  - Check and install updates\n  test    - Test firewall rules\n  rules   - Show firewall chains, counters and routing\n  deps    - Check dependencies\n  check   - Check configuration\n  format  - Format {SINGBOX_NAME} configuration\n  api     - {SINGBOX_NAME} API management commands\n  dash    - Get API links for management panels\n  reset   - Reset {WORK_DIR} to default\n  clean   - Clear {SINGBOX_NAME} cache file\n  sync    - Synchronize {SINGBOX_NAME} configuration\n  headers - Generate fake client headers for subscriptions",
+    "ru": "Использование:\n  skeen [команда]\n\nДоступные команды:\n  start   - Запустить сервис\n  stop    - Остановить сервис\n  restart - Полный перезапуск\n  reload  - Перезагрузка только {SINGBOX_NAME}\n  kill    - Принудительная остановка\n  status  - Показать статус\n  version - Показать версию\n  help    - Помощь по любой команде\n  iface   - Показать таблицу сетевых интерфейсов\n  connstat- Диагностика соединений\n  update  - Проверить и установить обновления\n  test    - Тестировать правила фаервола\n  rules   - Показать цепочки, счётчики и маршрутизацию\n  deps    - Проверить зависимости\n  check   - Проверить конфигурацию\n  format  - Отформатировать конфигурацию {SINGBOX_NAME}\n  api     - Команды API управления {SINGBOX_NAME}\n  dash    - Получить ссылки на API панелей управления\n  reset   - Сбросить {WORK_DIR} в значение по умолчанию\n  clean   - Очистить кэш файл {SINGBOX_NAME}\n  sync    - Синхронизировать конфигурацию {SINGBOX_NAME}\n  headers - Сгенерировать фейковые заголовки клиента для подписок"
   },
   "TUN_USAGE": {
     "en": "OpkgTun (KeeneticOS v5+):\n  tun create <ipv4> <name> - Create interface\n  tun delete <name>        - Delete interface\n  tun list                 - List interfaces",
@@ -1246,6 +1246,18 @@
   "FIREWALL_TESTING": {
     "en": "Testing: {iptables_display}",
     "ru": "Тестирование: {iptables_display}"
+  },
+  "FIREWALL_CHAIN_COUNTERS": {
+    "en": "SKeen chains and counters (packets / bytes)",
+    "ru": "Цепочки SKeen и счётчики (пакеты / байты)"
+  },
+  "FIREWALL_ROUTING_DIAGNOSTICS": {
+    "en": "Routing rules and tables",
+    "ru": "Правила и таблицы маршрутизации"
+  },
+  "FIREWALL_ROUTING_TABLE_EMPTY": {
+    "en": "(no routes)",
+    "ru": "(нет маршрутов)"
   },
   "MENU_RESTART": {
     "en": "Restart",

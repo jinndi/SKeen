@@ -4139,14 +4139,13 @@ check_updates() {
 }
 
 fw_test() {
-  local content
   # $1 — table
   # $2 — chain
   # $3 — content
   # $4 — grep pattern
   # $5 — test name (human readable)
 
-  if echo "$3" | grep -Eq "$4"; then
+  if printf '%s\n' "$3" | grep -Eq "$4"; then
     green "[OK($1/$2)] $5"
   else
     red "[MISS($1/$2)] $5"
@@ -4154,7 +4153,7 @@ fw_test() {
 }
 
 fw_test_chain() {
-  local content
+  local content comment
   # $1 — table
   # $2 — chain
   # $3 — iptables
@@ -4172,9 +4171,9 @@ fw_test_chain() {
   esac
   cyan "--TEST_REF_1_2--"
 
-  content="$($3 -w -t "$1" -nvL "$2" 2>/dev/null)"
+  content="$(LC_ALL=C "$3" -w -t "$1" -nvL "$2" 2>/dev/null)"
 
-  fw_test "$1" "$2" "$content" "[1-2]* references" "Reference"
+  fw_test "$1" "$2" "$content" "\([1-9][0-9]* references?\)" "Reference"
 
   if [ "$2" = "$CHAIN_DNS_REDIRECT" ]; then
     fw_test "$1" "$2" "$content" "$sr:2" "DNS redirect"
@@ -4192,7 +4191,8 @@ fw_test_chain() {
   fi
 
   if [ "$2" = "$CHAIN_PREROUTING_OUTPUT" ]; then
-    fw_test "$1" "$2" "$content" "redirect" "TPROXY target"
+    fw_test "$1" "$2" "$content" "$CHAIN_DIVERT" "Socket accept"
+    fw_test "$1" "$2" "$content" "$sr:3" "TPROXY target"
     return 0
   fi
 
@@ -4222,6 +4222,63 @@ fw_test_chain() {
   else
     fw_test "$1" "$2" "$content" "redirect" "TPROXY target"
   fi
+}
+
+fw_show_chain_counters() {
+  local ipt table listing
+  local chains="$CHAIN_PREROUTING $CHAIN_OUTPUT $CHAIN_PREROUTING_OUTPUT $CHAIN_DIRECT $CHAIN_DIVERT"
+  chains="$chains $CHAIN_TUN $CHAIN_DNS_REDIRECT $CHAIN_KEENDNS"
+
+  yellow "--FIREWALL_CHAIN_COUNTERS--"
+  for ipt in iptables ip6tables; do
+    command -v "$ipt" >/dev/null 2>&1 || continue
+    for table in mangle nat filter; do
+      listing="$(LC_ALL=C "$ipt" -w -t "$table" -nvxL --line-numbers 2>/dev/null)" || continue
+      printf '%s\n' "$listing" | awk -v chains="$chains" -v title="$ipt / $table" '
+        BEGIN { n = split(chains, names, " "); for (i = 1; i <= n; i++) owned[names[i]] = 1 }
+        /^Chain / {
+          show = ($2 in owned)
+          if (show && !heading++) printf "\n=== %s ===\n", title
+        }
+        show { print }
+      '
+    done
+  done
+}
+
+show_firewall_diagnostics() {
+  local ipv rules direct_tables table routes
+
+  fw_show_chain_counters
+  printf '\n'
+  yellow "--FIREWALL_ROUTING_DIAGNOSTICS--"
+  for ipv in 4 6; do
+    printf '\n=== IPv%s / ip rule ===\n' "$ipv"
+    if rules="$(LC_ALL=C ip -"$ipv" rule show)"; then
+      printf '%s\n' "$rules"
+      direct_tables="$(printf '%s\n' "$rules" |
+        awk -v pref="$KILLSWITCH_DIRECT_PRIORITY:" -v mark="$KILLSWITCH_DIRECT_MARK/$KILLSWITCH_DIRECT_MARK" \
+          -v proxy="$TABLE_RULE_ID" -v block="$KILLSWITCH_TABLE_ID" '
+          $1 == pref {
+            direct = 0; table = ""
+            for (i = 2; i < NF; i++) {
+              if ($i == "fwmark" && $(i + 1) == mark) direct = 1
+              if ($i == "lookup") table = $(i + 1)
+            }
+            if (direct && table != "main" && table != proxy && table != block &&
+                table ~ /^[[:alnum:]_][[:alnum:]_.-]*$/ && !seen[table]++) print table
+          }')"
+    else
+      direct_tables=""
+    fi
+
+    for table in main "$TABLE_RULE_ID" "$KILLSWITCH_TABLE_ID" $direct_tables; do
+      printf '\n=== IPv%s / table %s ===\n' "$ipv" "$table"
+      if routes="$(show_killswitch_routes "$ipv" "$table")"; then
+        if [ -n "$routes" ]; then printf '%s\n' "$routes"; else printf '%s\n' '--FIREWALL_ROUTING_TABLE_EMPTY--'; fi
+      fi
+    done
+  done
 }
 
 test_firewall() {
@@ -5173,6 +5230,7 @@ case "$CALLER:$ACTION" in
   *:dashboard_update) start_dashboard_update "${2:-}" "${3:-}" "${4:-}"; exit $? ;;
   *:dashboard_backup) start_dashboard_backup "${2:-}" "${3:-}"; exit $? ;;
   *:backup) shift; backup_cli_dispatch "$@"; exit $? ;;
+  *:rules) show_firewall_diagnostics; exit $? ;;
 esac
 
 if [ -f "$SKEEN_SCRIPT" ]; then
