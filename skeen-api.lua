@@ -343,6 +343,7 @@ local function is_allowed_param(param)
     ["connstat"] = true,
     ["update"]   = false,
     ["test"]     = true,
+    ["rules"]    = true,
     ["deps"]     = true,
     ["check"]    = true,
     ["format"]   = true,

@@ -554,7 +554,7 @@ curl -X POST http://192.168.1.1:3000/api/file \
 
 #### Разрешенные команды (`param`):
 
-`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`
+`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `rules`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`
 
 * `areload` планирует перезапуск сервиса API через 2 секунды, чтобы текущий HTTP-запрос успел завершиться. Используйте команду, если после обновления API поле `api.restart_required` в `GET /api/updates` равно `true`.
 * `aupdate` проверяет и устанавливает обновление API синхронно. При успешной установке возвращает `"updated": true` и планирует перезапуск API через 2 секунды. Если версия уже актуальна или произошла ошибка, возвращает `"updated": false` и оставляет сервис запущенным. Для фоновых обновлений веб-панель использует [POST /api/updates](#11-post-apiupdates).

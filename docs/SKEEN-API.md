@@ -528,7 +528,7 @@ During a normal SKeen startup, a firewall rule application error aborts the star
 
 #### Allowed Commands (`param`):
 
-`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`.
+`start`, `stop`, `restart`, `reload`, `kill`, `status`, `version`, `iface`, `connstat`, `test`, `rules`, `deps`, `check`, `format`, `dash`, `clean`, `sync`, `headers`, `sync <url>`, `tun list`, `tun create <ip> <dev>`, `tun delete <dev>`, `areload`, `aupdate`.
 
 - `areload` schedules an API service restart after 2 seconds so the HTTP request can complete. Use it when `GET /api/updates` reports `api.restart_required: true` after an API update.
 - `aupdate` checks for and installs an API update synchronously. On successful installation, it returns `"updated": true` and schedules an API service restart after 2 seconds. If the API is already up to date or installation fails, it returns `"updated": false` and leaves the service running. The dashboard uses [POST /api/updates](#11-post-apiupdates) for background updates.
