@@ -2,6 +2,12 @@
 
 <!-- Generated from Git history. Update with: node tools/api-changelog.js -->
 
+## [2.3.0](https://github.com/jinndi/SKeen/compare/6d3b9f8958432cff4501d18b10e84a36f1bb34a0...e8ffa4c0db28c6c3b2502564b8b97bb1b21a6d4a) (2027-01-01)
+
+* **api:** Bump API version to v2.3.0 ([e8ffa4c](https://github.com/jinndi/SKeen/commit/e8ffa4c0db28c6c3b2502564b8b97bb1b21a6d4a))
+* **dashboard:** add rules to the command picker ([e028f91](https://github.com/jinndi/SKeen/commit/e028f91a14178d4ad1af86d9529c18bf26e8ec7d))
+* **api:** expose firewall and routing diagnostics via rules ([d26f525](https://github.com/jinndi/SKeen/commit/d26f525d1dcb6f9ecaa2d27504d81683a745232a))
+
 ## [2.2.0](https://github.com/jinndi/SKeen/compare/9b1c0721d357f7e12f8133f5cf15488027e079f1...6d3b9f8958432cff4501d18b10e84a36f1bb34a0) (2026-12-31)
 
 * **api:** Bump API version to v2.2.0 ([6d3b9f8](https://github.com/jinndi/SKeen/commit/6d3b9f8958432cff4501d18b10e84a36f1bb34a0))
