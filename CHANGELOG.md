@@ -1,5 +1,24 @@
 # Changelog
 
+## [6.1.0](https://github.com/jinndi/SKeen/compare/SKeen-v6.0.0...SKeen-v6.1.0) (2027-01-01)
+
+
+### 🚀 Feat
+
+* **cli:** add firewall and routing diagnostics with skeen rules ([0230a94](https://github.com/jinndi/SKeen/commit/0230a9444a7944f56e5d4058bd978022c08d5413))
+
+
+### 🐛 Fix
+
+* **firewall:** avoid duplicate rules in skeen_divert ([a6cb897](https://github.com/jinndi/SKeen/commit/a6cb8970868e8517155b11150875c452225a0adf))
+* **firewall:** verify rules from a single table snapshot ([bc61f0c](https://github.com/jinndi/SKeen/commit/bc61f0cf87d78ade8e5d9ea8751e1fc25df0d331))
+
+
+### 🧰 Chore
+
+* **commands:** document read-only use of skeen rules over SSH ([e99c579](https://github.com/jinndi/SKeen/commit/e99c5798d167d35d68fe6d78a89b375c2074cd6b))
+* **docs:** explain rule verification, retries, and trace timings ([a51c2b9](https://github.com/jinndi/SKeen/commit/a51c2b9aad24af0f37486a009a2c6b1b5b07ee69))
+
 ## [6.0.0](https://github.com/jinndi/SKeen/compare/SKeen-v5.28.1...SKeen-v6.0.0) (2026-12-31)
 
 
