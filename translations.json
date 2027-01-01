@@ -743,6 +743,10 @@
     "en": "Updated {type} rules for {table} table",
     "ru": "Обновлены {type} правила {table} таблицы"
   },
+  "FIREWALL_RULES_VERIFIED": {
+    "en": "Verified {type} rules for {table} table",
+    "ru": "Проверены {type} правила {table} таблицы"
+  },
   "MARK": {
     "en": "| Mark ",
     "ru": "| Метка "
