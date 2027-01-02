@@ -1135,14 +1135,9 @@ create_autostart_script() {
 
   mkdir -p "$(dirname "$SKEEN_AUTOSTART_SCRIPT")"
 
-  {
-    echo "#!/bin/sh"
-    echo "PATH=$PATH"
-    echo "$SKEEN_PROC start init"
-  } >"$SKEEN_AUTOSTART_SCRIPT"
+  printf '#!/bin/sh\nPATH=%s\n%s start init\n' "$PATH" "$SKEEN_PROC" >"$SKEEN_AUTOSTART_SCRIPT"
 
   chmod 755 "$SKEEN_AUTOSTART_SCRIPT"
-  chmod +x "$SKEEN_AUTOSTART_SCRIPT"
 
   echook "--AUTOSTART_SCRIPT_CREATED_SUCCESSFULLY--"
 }
@@ -1196,7 +1191,7 @@ download_skeen_script() {
     exit 1
   fi
 
-  chmod 755 "$SKEEN_SCRIPT"; chmod +x "$SKEEN_SCRIPT"
+  chmod 755 "$SKEEN_SCRIPT"
 
   [ -f "$backup_script" ] && rm -f "$backup_script"
 
@@ -2619,7 +2614,7 @@ EOF
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$tables"
       write_firewall_skeen_run_script
     } >"$FIREWALL_HOOK_FILE" || { log_err_save_hook_file; return 1; }
-    chmod +x "$FIREWALL_HOOK_FILE"
+    chmod 755 "$FIREWALL_HOOK_FILE"
   }
 
   case "$SKEEN_FIREWALL_MODE" in tun|dns) trace_cmd write_firewall_hook_0 || return 1 ;; esac
@@ -2825,7 +2820,7 @@ EOF
       write_firewall_hook_header "$SKEEN_IPTABLES_LIST" "$hook_tables"
       write_firewall_skeen_run_script
     } >"$FIREWALL_HOOK_FILE" || { log_err_save_hook_file; return 1; }
-    chmod +x "$FIREWALL_HOOK_FILE"
+    chmod 755 "$FIREWALL_HOOK_FILE"
   }
   trace_cmd write_firewall_hook
 
