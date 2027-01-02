@@ -300,8 +300,8 @@ create_skeen_config() {
       "to_port": ""
     },
     "killswitch": {
-      "enabled": 1,
-      "disable_on_stop": 0
+      "enabled": 0,
+      "disable_on_stop": 1
     },
     "trace": 0
   },
@@ -557,8 +557,8 @@ get_firewall_config() {
     FIREWALL_HIJACK_FAKEIP '@.firewall.hijack.fakeip.enabled' 0 \
     FIREWALL_REDIRECT_DNS_ENABLED '@.firewall.redirect_dns.enabled' 0 \
     FIREWALL_REDIRECT_DNS_PORT '@.firewall.redirect_dns.to_port' '' \
-    FIREWALL_KILLSWITCH '@.firewall.killswitch.enabled' 1 \
-    FIREWALL_KILLSWITCH_DISABLE_ON_STOP '@.firewall.killswitch.disable_on_stop' 0
+    FIREWALL_KILLSWITCH '@.firewall.killswitch.enabled' 0 \
+    FIREWALL_KILLSWITCH_DISABLE_ON_STOP '@.firewall.killswitch.disable_on_stop' 1
 }
 
 get_update_config() {
@@ -2624,9 +2624,13 @@ EOF
 
   case "$SKEEN_FIREWALL_MODE" in tun|dns) trace_cmd write_firewall_hook_0 || return 1 ;; esac
 
+  local msg_ks_disable="--KILLSWITCH_DISABLED--"
   local msg_err_ks_clean="--FAILED_TO_CLEAN_KILLSWITCH--"
+  local ks_disabled=0
   if [ "$SKEEN_FIREWALL_MODE" != "tproxy" ]; then
-    trace_cmd clean_killswitch || { echoerr "$msg_err_ks_clean"; return 1; }
+    if trace_cmd clean_killswitch; then
+     cyan "$msg_ks_disable"; ks_disabled=1
+    else echoerr "$msg_err_ks_clean"; return 1; fi
     echook "$complete_msg"; return 0
   fi
 
@@ -2637,10 +2641,13 @@ EOF
 
   if [ "$FIREWALL_KILLSWITCH" = "1" ]; then
     trace_cmd setup_killswitch || { echoerr "--FAILED_TO_SETUP_KILLSWITCH--"; return 1; }
-    if [ "$NETWORK_IPV6" != "1" ]; then
-      trace_cmd clean_killswitch 6 || { echoerr "$msg_err_ks_clean"; return 1; }
+    if [ "$NETWORK_IPV6" != "1" ] && [ "$ks_disabled" != 1 ]; then
+      if trace_cmd clean_killswitch 6; then cyan "$msg_ks_disable (IPv6)"
+      else echoerr "$msg_err_ks_clean (IPv6)"; return 1; fi
     fi
     SKEEN_KILLSWITCH_ENABLED="1"; cyan "--KILLSWITCH_ENABLED--"
+  else
+    SKEEN_KILLSWITCH_ENABLED="0"
   fi
 
   SKEEN_PROXY_ROUTER="0"
@@ -3271,11 +3278,14 @@ stop_singbox() {
 }
 
 clean_killswitch_on_stop() {
-  get_firewall_config
-  if [ "$FIREWALL_KILLSWITCH" = "1" ] && [ "$FIREWALL_KILLSWITCH_DISABLE_ON_STOP" = "0" ]; then
-    return 0
+  load_skeen_config_values _ks_enabled '@.firewall.killswitch.enabled' 0 \
+    _ks_disable_on_stop '@.firewall.killswitch.disable_on_stop' 0
+
+  # shellcheck disable=SC2154
+  if [ "$_ks_enabled" != "1" ] || { [ "$_ks_enabled" = "1" ] && [ "$_ks_disable_on_stop" = "1" ] }; then
+    if trace_cmd clean_killswitch; then echook "--KILLSWITCH_DISABLED--"; return 0
+    else echoerr "--FAILED_TO_CLEAN_KILLSWITCH--"; return 1; fi
   fi
-  trace_cmd clean_killswitch || { echoerr "--FAILED_TO_CLEAN_KILLSWITCH--"; return 1; }
 }
 
 stop() {

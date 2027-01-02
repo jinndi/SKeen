@@ -719,6 +719,10 @@
     "en": " - Kill Switch enabled for bridge: {SKEEN_PROXY_BRIDGE}",
     "ru": " - Kill Switch включен для моста: {SKEEN_PROXY_BRIDGE}"
   },
+  "KILLSWITCH_DISABLED": {
+    "en": "Kill Switch disabled",
+    "ru": "Kill Switch выключен"
+  },
   "KILLSWITCH_POLICY_MARK_CONFLICT": {
     "en": "The NDM policy uses bits reserved for Kill Switch marks",
     "ru": "Политика NDM использует биты, зарезервированные для меток Kill Switch"
