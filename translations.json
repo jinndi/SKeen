@@ -323,16 +323,16 @@
     "en": " - Detected firewall mode: {SKEEN_FIREWALL_MODE}{msg_opkgtun}",
     "ru": " - Обнаружен режим фаервола: {SKEEN_FIREWALL_MODE}{msg_opkgtun}"
   },
-  "DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR": {
-    "en": "DNS intercept does not work in '{SKEEN_FIREWALL_MODE}' mode",
+  "DNS_HIJACK_DOES_NOT_WORK_IN_SKEEN": {
+    "en": "DNS hijack does not work in '{SKEEN_FIREWALL_MODE}' mode",
     "ru": "В режиме '{SKEEN_FIREWALL_MODE}' перехват DNS не работает"
   },
   "DNS_REDIRECT_ENABLED_BUT_PORT_IS_MISSING": {
     "en": "DNS redirect enabled, but port is missing in {SKEEN_NAME} config",
     "ru": "Включен редирект DNS, но порт не указан в конфигурации {SKEEN_NAME}"
   },
-  "DNS_REDIRECT_INTERCEPT_CONFLICT_USING_RE": {
-    "en": "DNS redirect/intercept conflict: using redirect only",
+  "DNS_REDIRECT_HIJACK_CONFLICT_USING": {
+    "en": "DNS redirect/hijack conflict: using redirect only",
     "ru": "Включен редирект и перехват DNS, будет работать только редирект"
   },
   "DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT": {
@@ -371,7 +371,7 @@
     "en": "Enter the name of the backup archive file:",
     "ru": "Введите имя файла резервного архива:"
   },
-  "ERROR_CREATING_FILE_FAKEIP_INTERCEPT_FIL": {
+  "ERROR_CREATING_FILE_FAKEIP_HIJACK": {
     "en": "Error creating file {FAKEIP_INTERCEPT_FILE}",
     "ru": "Ошибка создания файла {FAKEIP_INTERCEPT_FILE}"
   },
@@ -435,7 +435,7 @@
     "en": "Failed to clean up Kill Switch",
     "ru": "Не удалось очистить Kill Switch"
   },
-  "FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION": {
+  "FAILED_TO_CONFIGURE_FAKEIP_HIJACK": {
     "en": "Failed to configure FakeIP interception",
     "ru": "Не удалось настроить FakeIP перехват"
   },
@@ -464,8 +464,8 @@
     "ru": "Не удалось удалить интерфейс"
   },
   "FAILED_TO_DETECT_POLICY_ROUTING_TABLE": {
-    "en": "Failed to detect policy routing table",
-    "ru": "Не удалось определить таблицу маршрутизации политики"
+    "en": "Failed to detect policy routing table for bridge '{bridge}'",
+    "ru": "Не удалось определить таблицу маршрутизации политики моста '{bridge}'"
   },
   "FAILED_TO_DOWNLOAD_CONFIGURATION_FROM_AD": {
     "en": "Failed to download configuration from {address}",
@@ -563,11 +563,11 @@
     "en": "Failed to update {SKEEN_NAME}",
     "ru": "Ошибка обновления {SKEEN_NAME}"
   },
-  "FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC": {
+  "FAKEIP_HIJACK_ENABLED_CLIENTS_MAC": {
     "en": " - FakeIP interception enabled{clients_mac_count}",
     "ru": " - Перехват FakeIP включен{clients_mac_count}"
   },
-  "FAKEIP_INTERCEPT_SINGBOX_DNS_NOT_CONFIGURED": {
+  "FAKEIP_HIJACK_SINGBOX_DNS_NOT_CONFIGURED": {
     "en": "{SINGBOX_NAME} DNS is not configured; intercept.fakeip option will not work!",
     "ru": "DNS {SINGBOX_NAME} не настроен, опция intercept.fakeip не будет работать!"
   },
@@ -599,10 +599,6 @@
     "en": "For reinstallation, use:",
     "ru": "Для повторной установки используйте:"
   },
-  "FULL_DEVICE_ROUTING_YOU_CAN_CONFIGURE_TH": {
-    "en": "Full device routing. You can configure the segment policy in skeen.json (policy.segment).",
-    "ru": "Маршрутизация всего устройства. Настроить политику для сегмента можно в skeen.json (policy.segment)."
-  },
   "GENERATED_RANDOM_DEVICE_PARAMETERS": {
     "en": "Generated random device parameters:",
     "ru": "Сгенерированные случайные параметры устройства:"
@@ -618,6 +614,14 @@
   "INCORRECT_OPTION": {
     "en": "Incorrect option",
     "ru": "Неверный вариант"
+  },
+  "INVALID_PROXY_BRIDGE_SPECIFIED": {
+    "en": "Invalid proxy bridge name: {br} (must start with 'br' and end with a digit)",
+    "ru": "Некорректное имя прокси-моста: {br} (должно начинаться с 'br' и заканчиваться цифрой)"
+  },
+  "INVALID_PROXY_BRIDGE_SPECIFIED_NOT_FOUND": {
+    "en": "Proxy bridge '{br}' not found (add it under Router → Segments)",
+    "ru": "Прокси-мост '{br}' не найден (добавьте его в разделе «Сегменты» роутера)"
   },
   "INVALID_OPTION": {
     "en": "Incorrect option",
@@ -712,12 +716,8 @@
     "ru": "Принудительная остановка {SKEEN_PROC}..."
   },
   "KILLSWITCH_ENABLED": {
-    "en": "Kill Switch enabled for the entire {SKEEN_POLICY_SEGMENT} segment",
-    "ru": "Kill Switch включен для всего сегмента {SKEEN_POLICY_SEGMENT}"
-  },
-  "KILLSWITCH_NOT_SUPPORTED_IN_MODE": {
-    "en": "Kill Switch is not supported in '{SKEEN_FIREWALL_MODE}' mode",
-    "ru": "Kill Switch не поддерживается в режиме '{SKEEN_FIREWALL_MODE}'"
+    "en": " - Kill Switch enabled for bridge: {SKEEN_PROXY_BRIDGE}",
+    "ru": " - Kill Switch включен для моста: {SKEEN_PROXY_BRIDGE}"
   },
   "KILLSWITCH_POLICY_MARK_CONFLICT": {
     "en": "The NDM policy uses bits reserved for Kill Switch marks",
@@ -726,10 +726,6 @@
   "KILLSWITCH_RULE_PRIORITY_IN_USE": {
     "en": "Kill Switch rule priority conflict",
     "ru": "Конфликт приоритета правил Kill Switch"
-  },
-  "KILLSWITCH_SEGMENT_REQUIRED": {
-    "en": "Kill Switch requires policy.segment to name an existing bridge (for example, br1)",
-    "ru": "Для Kill Switch укажите в policy.segment существующий мост (например, br1)"
   },
   "KILLSWITCH_TABLE_CONFLICT": {
     "en": "Kill Switch routing table conflict",
@@ -786,10 +782,6 @@
   "MORE_DETAILS": {
     "en": "More details:",
     "ru": "Подробнее:"
-  },
-  "MSG_FOR_SEGMENT_SKEEN_POLICY_SEGMENT": {
-    "en": "{msg} for segment {policy_segment_display}",
-    "ru": "{msg} для сегмента {policy_segment_display}"
   },
   "NETWORK": {
     "en": "Network",
@@ -875,6 +867,10 @@
     "en": "Press any key to open menu...",
     "ru": "Нажмите любую клавишу для открытия меню..."
   },
+  "PROXY_BRIDGE_SEGMENT_NAME": {
+    "en": " - Bridge (segment) proxying: {SKEEN_PROXY_BRIDGE}",
+    "ru": " - Проксирование моста (сегмента): {SKEEN_PROXY_BRIDGE}"
+  },
   "PROTOCOL": {
     "en": "| Protocol ",
     "ru": "| Протокол "
@@ -922,26 +918,6 @@
   "SEGMENT": {
     "en": "Segment",
     "ru": "Сегмент"
-  },
-  "SEGMENT_DISABLED_ON_SKEEN_JSON": {
-    "en": " - Policy disabled in skeen.json",
-    "ru": " - Политика отключена в skeen.json"
-  },
-  "SEGMENT_NAME_MUST_START_WITH_BR_FOLLOWED": {
-    "en": "Segment name must start with 'br' followed by 1 or 2 digits",
-    "ru": "Название сегмента должно начинаться с br + после до 2х цифр"
-  },
-  "SEGMENT_NAME_NOT_SET": {
-    "en": " - Segment name is not set",
-    "ru": " - Имя сегмента не задано"
-  },
-  "SEGMENT_POLICY_POLICY_SEGMENT_IS_NOT_AVA": {
-    "en": "Segment policy {POLICY_SEGMENT} is not available",
-    "ru": "Политика сегмента {POLICY_SEGMENT} недоступна"
-  },
-  "SEGMENT_POLICY_ROUTING_POLICY_SEGMENT": {
-    "en": " - Segment policy routing: {POLICY_SEGMENT}",
-    "ru": " - Маршрутизация политики сегмента: {POLICY_SEGMENT}"
   },
   "SELECTED_CHANNEL_INSTALLATION_OPTION_FOR": {
     "en": "Selected {channel} installation option for {SINGBOX_NAME}",

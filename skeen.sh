@@ -70,8 +70,8 @@ readonly NET_EXCLUDE_SET="skeen_exclude_net"
 readonly PORT_EXCLUDE_SET="skeen_exclude_port"
 readonly FAKEIP_DEFAULT_RANGE4="198.18.0.0/15"
 readonly FAKEIP_DEFAULT_RANGE6="2001:2::/64"
-readonly FAKEIP_INTERCEPT_SET="skeen_fakeip_net"
-readonly FAKEIP_INTERCEPT_FILE="${WORK_DIR}/pure_cidr.list"
+readonly FAKEIP_HIJACK_SET="skeen_fakeip_net"
+readonly FAKEIP_HIJACK_FILE="${WORK_DIR}/pure_cidr.list"
 readonly FAKEIP_CLIENTS_MAC_SET="skeen_fakeip_mac"
 readonly CHAIN_PREROUTING="skeen"
 readonly CHAIN_OUTPUT="skeen_mask"
@@ -248,10 +248,6 @@ create_skeen_config() {
   "auto_start": {
     "enabled": 1
   },
-  "policy": {
-    "enabled": 0,
-    "segment": "br0"
-  },
   "network": {
     "ipv6": 1,
     "tuning": 0
@@ -281,7 +277,12 @@ create_skeen_config() {
     }
   },
   "firewall": {
-    "intercept": {
+    "proxy": {
+      "bridge": "br0",
+      "router": 1,
+      "ipv6": 0
+    },
+    "hijack": {
       "dns": 1,
       "fakeip": {
         "enabled": 0,
@@ -296,12 +297,7 @@ create_skeen_config() {
     },
     "redirect_dns": {
       "enabled": 0,
-      "to_port": "",
-      "use_policy": 1
-    },
-    "proxy": {
-      "router": 1,
-      "ipv6": 0
+      "to_port": ""
     },
     "killswitch": {
       "enabled": 1,
@@ -552,17 +548,15 @@ get_service_proxy_config() {
 
 get_firewall_config() {
   load_skeen_config_values \
-    POLICY_ENABLED '@.policy.enabled' 0 \
-    POLICY_SEGMENT '@.policy.segment' br0 \
     NETWORK_IPV6 '@.network.ipv6' 1 \
     NETWORK_TUNING '@.network.tuning' 0 \
-    FIREWALL_INTERCEPT_DNS '@.firewall.intercept.dns' 1 \
-    FIREWALL_INTERCEPT_FAKEIP '@.firewall.intercept.fakeip.enabled' 0 \
-    FIREWALL_REDIRECT_DNS_ENABLED '@.firewall.redirect_dns.enabled' 0 \
-    FIREWALL_REDIRECT_DNS_PORT '@.firewall.redirect_dns.to_port' '' \
-    FIREWALL_REDIRECT_DNS_USE_POLICY '@.firewall.redirect_dns.use_policy' 1 \
+    FIREWALL_PROXY_BRIDGE '@.firewall.proxy.bridge' br0 \
     FIREWALL_PROXY_ROUTER '@.firewall.proxy.router' 1 \
     FIREWALL_PROXY_IPV6 '@.firewall.proxy.ipv6' 0 \
+    FIREWALL_HIJACK_DNS '@.firewall.hijack.dns' 1 \
+    FIREWALL_HIJACK_FAKEIP '@.firewall.hijack.fakeip.enabled' 0 \
+    FIREWALL_REDIRECT_DNS_ENABLED '@.firewall.redirect_dns.enabled' 0 \
+    FIREWALL_REDIRECT_DNS_PORT '@.firewall.redirect_dns.to_port' '' \
     FIREWALL_KILLSWITCH '@.firewall.killswitch.enabled' 1 \
     FIREWALL_KILLSWITCH_DISABLE_ON_STOP '@.firewall.killswitch.disable_on_stop' 0
 }
@@ -1458,7 +1452,7 @@ no_isp_ipv6() {
   case "$src" in [23][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]:*) return 1 ;; *) return 0 ;; esac
 }
 
-wait_for_hotspot_prerouting_mangl_chain() {
+wait_hotspot_chain() {
   local chain="_NDM_HOTSPOT_PREROUTING_MANGL" attempt=1 max_attempts=30
 
   if iptables -w -t mangle -S "$chain" >/dev/null 2>&1; then
@@ -1482,58 +1476,68 @@ wait_for_hotspot_prerouting_mangl_chain() {
   logger_error "$err_msg"; exiterr "$err_msg"
 }
 
-get_mark_policy() {
-  local mark="" seg="${1:-}" rules
+get_bridge_iface() {
+  local br="${1:-}" err_msg
 
-  [ -n "$seg" ] || { [ "$POLICY_ENABLED" = "1" ] && seg="$POLICY_SEGMENT"; }
-  if [ -n "$seg" ]; then
-    seg="$(printf '%s' "$seg" | tr '[:upper:]' '[:lower:]')"
-    case "$seg" in
-      br[0-9]|br[0-9][0-9])
-        rules="$(iptables -t mangle -L -v -n)" || return 1
-        mark=$(printf '%s\n' "$rules" | awk -v iface="$seg" '$6 == iface && /MARK set/ && !seen[$NF]++ {print $NF}')
-        ;;
-      *)
-        local err_msg="--SEGMENT_NAME_MUST_START_WITH_BR_FOLLOWED--"
-        logger_error "$err_msg"; echowarn "$err_msg" >&2;
-      ;;
-    esac
+  br="$(printf '%s' "$br" | tr '[:upper:]' '[:lower:]')"
+  case "$br" in br[0-9]|br[0-9][0-9]) ;; *) br="" ;; esac
+
+  if [ -z "$br" ]; then
+    err_msg="--INVALID_PROXY_BRIDGE_SPECIFIED--"
+    logger_error "$err_msg"; echoerr "$err_msg" >&2; return 1
   fi
 
-  echo "$mark"
+  if [ ! -d "/sys/class/net/$br/bridge" ]; then
+    err_msg="--INVALID_PROXY_BRIDGE_SPECIFIED_NOT_FOUND--"
+    logger_error "$err_msg"; echoerr "$err_msg" >&2; return 1
+  fi
+
+  printf '%s' "$br"
+}
+
+get_bridge_policy_mark() {
+  local bridge="${1:-}" rules mark=""
+
+  rules="$(iptables -t mangle -S _NDM_HOTSPOT_PREROUTING_MANGL)" || return 1
+  mark=$(printf '%s' "$rules" | \
+    awk -v i="$bridge" '$0 ~ " -i "i" " && match($0, /--set-xmark [^ ]+/){print substr($0, RSTART+12, RLENGTH-12); exit}')
+
+  printf '%s' "$mark"
 }
 
 get_policy_route_table() {
-  local rule_snapshot="$1" p_mark="${2:-}"
-  if [ -z "$p_mark" ]; then echo "main"; else
-    printf '%s\n' "$rule_snapshot" | awk -v mark="$p_mark" '
-      { for (i = 2; i < NF; i++) {
-        if ($i == "fwmark" && $(i + 1) == mark) matched = NR
-        if ($i == "lookup" && matched == NR) { print $(i + 1); exit }}}'
-  fi
+  local rule_snapshot="${1:-}" bridge="${2:-}" p_mark table=""
+
+  p_mark="$(get_bridge_policy_mark)"
+
+  if [ -n "$p_mark" ]; then
+    if [ "$((p_mark & KILLSWITCH_DIRECT_MARK))" != 0 ]; then
+      table="main"; echowarn "--KILLSWITCH_POLICY_MARK_CONFLICT--" >&2
+    else table="$(printf '%s' "$rule_snapshot" | awk -v mark="$p_mark" '
+      { for (i = 2; i < NF; i++) { if ($i == "fwmark" && $(i + 1) == mark) matched = NR
+        if ($i == "lookup" && matched == NR) { print $(i + 1); exit }}}')"
+    fi
+  else table="main"; fi
+
+  printf '%s' "$table"
 }
 
 sync_killswitch_direct_rules() {
-  local ipv="${1:-}" rule_snapshot="${2:-}" segment="${3:-}" policy_table="${4:-}"
-  local rules mark iface table ready=0
+  local ipv="${1:-}" rule_snapshot="${2:-}" bridge="${3:-}" policy_table="${4:-}"
   local direct_mark="$KILLSWITCH_DIRECT_MARK/$KILLSWITCH_DIRECT_MARK"
+  local rules mark iface table ready=0
 
-  rules="$(printf '%s\n' "$rule_snapshot" |
-    awk -v p="$KILLSWITCH_DIRECT_PRIORITY:" '$1 != p { next }
-      NF == 9 && $2 == "from" && $3 == "all" {
-        f["fwmark"] = f["iif"] = f["lookup"] = ""
-        for (i = 4; i < NF; i += 2) f[$i] = $(i + 1)
-        if (f["fwmark"] && f["iif"] && f["lookup"]) {
-          print f["fwmark"], f["iif"], f["lookup"]; next
-        }
-      } { print "foreign" }')" || return 1
+  rules="$(printf '%s\n' "$rule_snapshot" | awk -v p="2:" '$1 != p { next }
+    NF == 9 && $2 == "from" && $3 == "all" { f["fwmark"] = f["iif"] = f["lookup"] = ""
+    for (i = 4; i < NF; i += 2) f[$i] = $(i + 1); if (f["fwmark"] && f["iif"] && f["lookup"]) {
+    print f["fwmark"], f["iif"], f["lookup"]; next }} { print "foreign" }')" || return 1
 
   while read -r mark iface table; do
     case "$mark" in '') continue ;; "$direct_mark") ;;
-      *) [ -z "$segment" ] && continue; echoerr "--KILLSWITCH_RULE_PRIORITY_IN_USE--"; return 1 ;;
+      *) [ -z "$bridge" ] && continue; echoerr "--KILLSWITCH_RULE_PRIORITY_IN_USE--"; return 1 ;;
     esac
 
-    if [ "$ready" = 0 ] && [ "$iface" = "$segment" ] && [ "$table" = "$policy_table" ]; then
+    if [ "$ready" = 0 ] && [ "$iface" = "$bridge" ] && [ "$table" = "$policy_table" ]; then
       ready=1; continue
     fi
     ip -"$ipv" rule del pref "$KILLSWITCH_DIRECT_PRIORITY" iif "$iface" fwmark "$mark" lookup "$table" || return 1
@@ -1541,78 +1545,65 @@ sync_killswitch_direct_rules() {
 $rules
 EOF
 
-  [ -n "$segment" ] || return 0
-  [ "$ready" = 1 ] || ip -"$ipv" rule add pref "$KILLSWITCH_DIRECT_PRIORITY" iif "$segment" \
+  [ -n "$bridge" ] || return 0
+  [ "$ready" = 1 ] || ip -"$ipv" rule add pref "$KILLSWITCH_DIRECT_PRIORITY" iif "$bridge" \
     fwmark "$direct_mark" lookup "$policy_table" || return 1
   return 0
 }
 
 sync_killswitch_block_rules() {
-  local ipv="$1" rule_snapshot="$2" segment="${3:-}" rules iface ready=0 owned=0
+  local ipv="${1:-}" rule_snapshot="${2:-}" bridge="${3:-}" rules iface ready=0 owned=0
 
   rules="$(printf '%s\n' "$rule_snapshot" | awk -v p="$KILLSWITCH_RULE_PRIORITY:" -v t="$KILLSWITCH_TABLE_ID" '
-    $1 == p {
-      if ($2 == "from" && $3 == "all" && $4 == "iif" && $5 ~ /^br[0-9][0-9]?$/ &&
-        ((NF == 7 && $6 == "lookup" && $7 == t) ||
-          (NF == 8 && $6 == "[detached]" && $7 == "lookup" && $8 == t))) print $5
-      else print "foreign"
-    }')" || return 1
+    $1 == p { if ($2 == "from" && $3 == "all" && $4 == "iif" && $5 ~ /^br[0-9][0-9]?$/ &&
+      ((NF == 7 && $6 == "lookup" && $7 == t) || (NF == 8 && $6 == "[detached]" && $7 == "lookup" && $8 == t))) print $5
+    else print "foreign" }')" || return 1
 
-  if [ -n "$segment" ]; then
+  if [ -n "$bridge" ]; then
     for iface in $rules; do
       if [ "$iface" = "foreign" ]; then echoerr "--KILLSWITCH_RULE_PRIORITY_IN_USE--"; return 1; fi
-      [ "$iface" != "$segment" ] || ready=1
+      [ "$iface" != "$bridge" ] || ready=1
     done
     # Protect the new bridge before removing rules for previous bridges.
-    [ "$ready" = 1 ] || ip -"$ipv" rule add pref "$KILLSWITCH_RULE_PRIORITY" iif "$segment" \
+    [ "$ready" = 1 ] || ip -"$ipv" rule add pref "$KILLSWITCH_RULE_PRIORITY" iif "$bridge" \
       lookup "$KILLSWITCH_TABLE_ID" || return 1
   fi
 
   for iface in $rules; do
-    case "$iface" in foreign|"$segment") continue ;; esac
+    case "$iface" in foreign|"$bridge") continue ;; esac
     ip -"$ipv" rule del pref "$KILLSWITCH_RULE_PRIORITY" iif "$iface" lookup "$KILLSWITCH_TABLE_ID" || return 1
     owned=1
   done
 
-  [ -n "$segment" ] || [ "$owned" = 0 ] || ip -"$ipv" route flush table "$KILLSWITCH_TABLE_ID" >/dev/null 2>&1
+  [ -n "$bridge" ] || [ "$owned" = 0 ] || ip -"$ipv" route flush table "$KILLSWITCH_TABLE_ID" >/dev/null 2>&1
 }
 
 show_killswitch_routes() {
-  local ipv="$1" table="$2" routes; shift 2
+  local ipv="${1:-}" table="${2:-}" routes; shift 2
+
   if routes="$(LC_ALL=C ip -"$ipv" route show table "$table" "$@" 2>&1)"; then
     printf '%s\n' "$routes"
-  else
-    case "$routes" in
-      "Error: ipv$ipv: FIB table does not exist."*) return 0 ;;
-      *) printf '%s\n' "$routes" >&2; return 1 ;;
-    esac
+  else case "$routes" in "Error: ipv$ipv: FIB table does not exist."*) return 0 ;;
+    *) printf '%s\n' "$routes" >&2; return 1 ;; esac
   fi
 }
 
 sync_killswitch_lan_routes() {
-  local ipv="$1" segment="$2" routes ks_routes route
+  local ipv="${1:-}" bridge="${2:-}" routes ks_routes route
 
   # Only connected prefixes of the protected LAN may bypass the blackhole.
   routes="$(show_killswitch_routes "$ipv" main)" || return 1
-  routes="$(printf '%s\n' "$routes" | awk -v segment="$segment" '
-    $1 ~ /\/[0-9]+$/ && $1 !~ /\/0+$/ && $2 == "dev" && $3 == segment {
-      kernel = 0
-      for (i = 4; i <= NF; i++) {
-        if ($i == "via" || $i == "nexthop") next
-        if ($i == "proto" && $(i + 1) == "kernel") kernel = 1
-      }
-      if (kernel) print
-    }')" || return 1
+  routes="$(printf '%s\n' "$routes" | awk -v bridge="$bridge" '
+    $1 ~ /\/[0-9]+$/ && $1 !~ /\/0+$/ && $2 == "dev" && $3 == bridge {
+    kernel = 0; for (i = 4; i <= NF; i++) { if ($i == "via" || $i == "nexthop") next
+    if ($i == "proto" && $(i + 1) == "kernel") kernel = 1 }; if (kernel) print }')" || return 1
   ks_routes="$(show_killswitch_routes "$ipv" "$KILLSWITCH_TABLE_ID")" || return 1
 
   # Remove stale copied bridge routes, keeping the blackhole default in place.
   while IFS= read -r route; do
-    case "$route" in
-      *" dev br"*)
-        # shellcheck disable=SC2086
-        set -- $route
-        ip -"$ipv" route del "$@" table "$KILLSWITCH_TABLE_ID" >/dev/null 2>&1 || return 1
-        ;;
+    # shellcheck disable=SC2086
+    case "$route" in *" dev br"*) set -- $route
+      ip -"$ipv" route del "$@" table "$KILLSWITCH_TABLE_ID" >/dev/null 2>&1 || return 1 ;;
     esac
   done <<EOF
 $ks_routes
@@ -1620,38 +1611,24 @@ EOF
 
   if [ "$ipv" = "6" ] && [ -n "$routes" ]; then
     # The blank separator divides retained table routes from new LAN routes.
-    routes="$(printf '%s\n\n%s\n' "$ks_routes" "$routes" |
-      awk '!NF { lan = 1; next }
-        !lan && index($0, " dev br") { next }
-        {
-          m = 0
-          for (i = 1; i < NF; i++)
-            if ($i == "metric") { m = $(i + 1) + 0; break }
-          if (lan) {
-            while (($1 SUBSEP m) in used) m++
-            print $1, "dev", $3, "metric", m
-          }
-          used[$1, (lan && m == 0 ? 1024 : m)] = 1
-        }')" || return 1
+    routes="$(printf '%s\n\n%s\n' "$ks_routes" "$routes" | awk '!NF { lan = 1; next }
+      !lan && index($0, " dev br") { next }; { m = 0; for (i = 1; i < NF; i++)
+      if ($i == "metric") { m = $(i + 1) + 0; break }
+      if (lan) { while (($1 SUBSEP m) in used) m++; print $1, "dev", $3, "proto", "kernel", "metric", m }
+      used[$1, (lan && m == 0 ? 1024 : m)] = 1 }')" || return 1
   fi
 
   while IFS= read -r route; do
     [ -n "$route" ] || continue
     # shellcheck disable=SC2086
-    set -- $route
-
-    if [ "$ipv" = "6" ]; then
-      ip -6 route add "$@" table "$KILLSWITCH_TABLE_ID" || return 1
-    else
-      ip -4 route replace "$@" table "$KILLSWITCH_TABLE_ID" || return 1
-    fi
+    set -- $route; ip -"$ipv" route replace "$@" table "$KILLSWITCH_TABLE_ID" || return 1
   done <<EOF
 $routes
 EOF
 }
 
 setup_killswitch() {
-  local segment="${SKEEN_POLICY_SEGMENT:-}" ipv families="$IPV_LIST"
+  local families="$IPV_LIST" bridge="$SKEEN_PROXY_BRIDGE" ipv
   local rule_snapshot policy_table block_type
 
   if [ "$NETWORK_IPV6" = "1" ]; then
@@ -1663,7 +1640,7 @@ setup_killswitch() {
     policy_table=""
     case " $IPV_LIST " in
       *" $ipv "*)
-        policy_table="$(get_policy_route_table "$rule_snapshot" "$SKEEN_MARK_POLICY")"
+        policy_table="$(get_policy_route_table "$rule_snapshot" "$bridge")"
         case "$policy_table" in main) ;;
           ''|*[!0-9]*)
             local msg_err="--FAILED_TO_DETECT_POLICY_ROUTING_TABLE--"
@@ -1677,12 +1654,12 @@ setup_killswitch() {
     block_type=blackhole
     if [ "$ipv" = "6" ] && [ -z "$policy_table" ]; then block_type=unreachable; fi
     ip -"$ipv" route replace "$block_type" default table "$KILLSWITCH_TABLE_ID" || return 1
-    sync_killswitch_block_rules "$ipv" "$rule_snapshot" "$segment" || return 1
+    sync_killswitch_block_rules "$ipv" "$rule_snapshot" "$bridge" || return 1
     # An active stack without TPROXY must not keep any direct exceptions.
     [ -n "$policy_table" ] || sync_killswitch_direct_rules "$ipv" "$rule_snapshot" || return 1
 
-    sync_killswitch_lan_routes "$ipv" "$segment" || return 1
-    [ -z "$policy_table" ] || sync_killswitch_direct_rules "$ipv" "$rule_snapshot" "$segment" "$policy_table" || return 1
+    sync_killswitch_lan_routes "$ipv" "$bridge" || return 1
+    [ -z "$policy_table" ] || sync_killswitch_direct_rules "$ipv" "$rule_snapshot" "$bridge" "$policy_table" || return 1
   done
 
   return 0
@@ -1704,45 +1681,44 @@ clean_killswitch() {
 }
 
 # Return 2 when the default route is not ready yet.
-check_and_set_route_rules() {
+apply_route_rules() {
+  local ipv="$IP_VERSION"
+
   check_default_route() {
-    local target mark_arg default_v6 route_out
+    local target route_out
 
-    case "$IP_VERSION" in 4) target="1.1.1.1" ;;
-      6) default_v6="$(ip -6 route show default 2>/dev/null)"
-         [ -z "$default_v6" ] && return 0
-         target="2606:4700:4700::1111" ;; esac
+    case "$ipv" in 4) target="1.1.1.1" ;;
+      6) ip -6 route show default 2>/dev/null | grep -q . || return 0
+        target="2606:4700:4700::1111" ;;
+    esac
 
-    if [ "$SKEEN_KILLSWITCH_ENABLED" != "1" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
-      mark_arg="mark $SKEEN_MARK_POLICY"
-    fi
-    # shellcheck disable=SC2086
-    route_out="$(ip -"$IP_VERSION" route get "$target" $mark_arg 2>/dev/null)" || return 1
+    route_out="$(ip -"$ipv" route get "$target" 2>/dev/null)" || return 1
     case "$route_out" in *" via "*|*" dev "*|via\ *|dev\ *) return 0 ;; *) return 1 ;; esac
   }
 
   if ! check_default_route; then
     [ -f "$WAIT_ROUTE_FILE" ] || touch "$WAIT_ROUTE_FILE"
+    echoerr "--CHECK_YOUR_INTERNET_CONNECTION--"; return 2
+  elif [ -f "$WAIT_ROUTE_FILE" ]; then
+    local eth_subnets set_name="${NET_EXCLUDE_SET}${ipv}"
+    eth_subnets="$(get_all_wan_ips "$ipv")"
 
-    local msg="--CHECK_YOUR_INTERNET_CONNECTION--"
-    # Referenced by the segment-specific error translation.
-    # shellcheck disable=SC2034
-    local policy_segment_display="${SKEEN_POLICY_SEGMENT:-unknown}"
-    if [ "$SKEEN_KILLSWITCH_ENABLED" != "1" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
-      msg="--MSG_FOR_SEGMENT_SKEEN_POLICY_SEGMENT--"
+    if [ -n "$eth_subnets" ]; then
+      printf '%s\n' "$eth_subnets" |
+        LC_ALL=C awk -v s="$set_name" '{for(i=1;i<=NF;i++)if(!a[$i]++)print "add",s,$i,"-!"}' |
+          ipset restore -! >/dev/null 2>&1 || family_failed=1
     fi
-
-    echoerr "$msg"; return 2
+    rm -f "$WAIT_ROUTE_FILE" || rm -f "$WAIT_ROUTE_FILE"
   fi
 
   [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] || return 0
 
-  ip -"$IP_VERSION" rule del pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" >/dev/null 2>&1 || true
-  ip -"$IP_VERSION" rule add pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" || {
+  ip -"$ipv" rule del pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" >/dev/null 2>&1 || true
+  ip -"$ipv" rule add pref "$TABLE_RULE_PRIORITY" fwmark "$TABLE_MARK" lookup "$TABLE_RULE_ID" || {
     msg="--FAILED_TO_ADD_IP_RULE_FOR_FAMILY_IP_VERS--"
     echoerr "$msg"; logger_error "$msg"; return 1
   }
-  ip -"$IP_VERSION" route replace local default dev lo table "$TABLE_RULE_ID" || {
+  ip -"$ipv" route replace local default dev lo table "$TABLE_RULE_ID" || {
     msg="--FAILED_TO_REPLACE_LOCAL_ROUTE_IN_TABLE_T--"
     echoerr "$msg"; logger_error "$msg"; return 1
   }
@@ -1968,7 +1944,7 @@ add_skeen_rules() {
   local chain="${1:-}" type="${2:-}" protocols="${3:-}"
 
   case "$type" in
-  "chain_direct")
+  chain_direct)
     [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ] || return 0
     declare_restore_chain "$CHAIN_DIRECT" || return 1
     add_restore_rule "$CHAIN_DIRECT" -j MARK \
@@ -1978,23 +1954,23 @@ add_skeen_rules() {
     add_restore_rule "$CHAIN_DIRECT" -j ACCEPT
     ;;
 
-  "chain_socket")
+  chain_socket)
     declare_restore_chain "$CHAIN_DIVERT" || return 1
     add_restore_rule "$CHAIN_DIVERT" -j MARK --set-mark "$TABLE_MARK" || return 1
     add_restore_rule "$CHAIN_DIVERT" -j ACCEPT
     ;;
 
-  "ctdir_reply") add_restore_direct_rule "$chain" -m conntrack --ctdir REPLY ;;
+  ctdir_reply) add_restore_direct_rule "$chain" -m conntrack --ctdir REPLY ;;
 
-  "socket")
+  socket)
     case " $protocols " in *" tcp "*)
       add_restore_rule "$chain" -p tcp -m socket --transparent -g "$CHAIN_DIVERT" ;;
     esac
     ;;
 
-  "intercept_dns")
+  hijack_dns)
     for proto in $protocols; do
-      if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
+      if [ "$SKEEN_HIJACK_DNS_ENABLED" = "1" ]; then
         add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j TPROXY --on-ip "$PROXY_IP" \
           --on-port "$SKEEN_TPROXY_PORT" --tproxy-mark "$TABLE_MARK"
       else
@@ -2003,7 +1979,7 @@ add_skeen_rules() {
     done
     ;;
 
-  "exclude_set")
+  exclude_set)
     if [ "$SKEEN_EXCLUDE_PORT" = "1" ]; then
       for proto in $protocols; do
         add_restore_direct_rule "$chain" -p "$proto" -m set --match-set "$PORT_EXCLUDE_SET" dst || return 1
@@ -2021,16 +1997,16 @@ add_skeen_rules() {
     add_restore_direct_rule "$chain" $fakeip_opt -m set --match-set "${NET_EXCLUDE_SET}${IP_VERSION}" dst
     ;;
 
-  "intercept_fakeip")
-    if [ "$SKEEN_INTERCEPT_FAKEIP" = "1" ]; then
-      add_restore_direct_rule "$chain" -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst
-    elif [ "$SKEEN_INTERCEPT_FAKEIP" = "2" ]; then
+  hijack_fakeip)
+    if [ "$SKEEN_HIJACK_FAKEIP" = "1" ]; then
+      add_restore_direct_rule "$chain" -m set ! --match-set "$FAKEIP_HIJACK_SET${IP_VERSION}" dst
+    elif [ "$SKEEN_HIJACK_FAKEIP" = "2" ]; then
       add_restore_direct_rule "$chain" -m set --match-set "$FAKEIP_CLIENTS_MAC_SET" src \
-        -m set ! --match-set "$FAKEIP_INTERCEPT_SET${IP_VERSION}" dst
+        -m set ! --match-set "$FAKEIP_HIJACK_SET${IP_VERSION}" dst
     fi
     ;;
 
-  "tproxy")
+  tproxy)
     for proto in $protocols; do
       conntrack_opt=""
       [ "$proto" = "tcp" ] && conntrack_opt="-m conntrack --ctstate NEW"
@@ -2041,13 +2017,13 @@ add_skeen_rules() {
     done
     ;;
 
-  "proxy_router_dns")
+  proxy_router_dns)
     for proto in $protocols; do
       add_restore_rule "$chain" -p "$proto" --dport "$DNS_PORT" -j ACCEPT || return 1
     done
     ;;
 
-  "proxy_router_mark")
+  proxy_router_mark)
     for proto in $protocols; do
       add_restore_rule "$chain" -p "$proto" -j MARK --set-mark "$TABLE_MARK" || return 1
     done
@@ -2063,8 +2039,8 @@ set_chain_rules() {
 
   case "$chain" in
   "$CHAIN_PREROUTING")
-    for kind in chain_direct chain_socket ctdir_reply socket intercept_dns \
-      exclude_set intercept_fakeip tproxy; do
+    for kind in chain_direct chain_socket ctdir_reply socket hijack_dns \
+      exclude_set hijack_fakeip tproxy; do
       add_skeen_rules "$chain" "$kind" "$protocols" || return 1
     done
     ;;
@@ -2107,20 +2083,12 @@ set_chain_jumps() {
 
   case "$chain" in
     "$CHAIN_PREROUTING")
-      local rule=""
-      if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then
-        rule="-i $SKEEN_POLICY_SEGMENT"
-      else
-        [ -z "$SKEEN_MARK_POLICY" ] || rule="-m connmark --mark $SKEEN_MARK_POLICY"
-      fi
-      # shellcheck disable=SC2086
-      ensure_restore_rule "$table" append "$parent" $rule \
+      ensure_restore_rule "$table" append "$parent" -i "$SKEEN_PROXY_BRIDGE" \
         -m conntrack ! --ctstate INVALID -g "$chain" || return 1
       ;;
 
     "$CHAIN_PREROUTING_OUTPUT")
-      ensure_restore_rule "$table" append "$parent" -i lo \
-        -m mark --mark $TABLE_MARK -g "$chain" || return 1
+      ensure_restore_rule "$table" append "$parent" -i lo -m mark --mark $TABLE_MARK -g "$chain" || return 1
     ;;
 
     "$CHAIN_OUTPUT")
@@ -2134,19 +2102,12 @@ set_chain_jumps() {
       ;;
 
     "$CHAIN_DNS_REDIRECT")
-      local mark_option=""
-      if [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && [ -n "$SKEEN_MARK_POLICY" ]; then
-        mark_option="-m mark --mark $SKEEN_MARK_POLICY"
-        # Ignore the direct bit (0x20000000) set in mangle before nat runs.
-        if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then mark_option="$mark_option/0xdfffffff"; fi
-      fi
-      # shellcheck disable=SC2086
-      ensure_restore_rule "$table" insert "$parent" $mark_option -j "$chain" || return 1
+      ensure_restore_rule "$table" insert "$parent" -i "$SKEEN_PROXY_BRIDGE" -j "$chain" || return 1
       ;;
 
     "$CHAIN_KEENDNS")
       ensure_restore_rule "$table" insert "$parent" \
-        -m mark --mark "$TABLE_MARK" -j "$chain" || return 1
+        -m mark --mark "$TABLE_MARK" -g "$chain" || return 1
       ;;
 
     *) return 1 ;;
@@ -2558,9 +2519,12 @@ EOF
   }
   trace_cmd detect_firewall_mode
 
-  # shellcheck disable=SC2329
-  wait_hotspot_chain() { [ "$SKEEN_FIREWALL_MODE" != "none" ] && wait_for_hotspot_prerouting_mangl_chain; }
-  trace_cmd wait_hotspot_chain; trace_cmd get_firewall_config
+  trace_cmd get_firewall_config
+
+  if [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] || [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ]; then
+    SKEEN_PROXY_BRIDGE="$(trace_cmd get_bridge_iface "$FIREWALL_PROXY_BRIDGE")" || return 1
+    cyan "--PROXY_BRIDGE_SEGMENT_NAME--"
+  fi
 
   case "${NETWORK_IPV6}:${FIREWALL_PROXY_IPV6}" in
     1:1|0:0) ;; 0:1|*:1) FIREWALL_PROXY_IPV6=0; echowarn "--IPV6_PROXY_SKIPPED_STACK_FORCE_DISABLED--" ;;
@@ -2569,7 +2533,7 @@ EOF
 
   # shellcheck disable=SC2329
   detect_dns_mode() {
-    SKEEN_INTERCEPT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
+    SKEEN_HIJACK_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_ENABLED="0"; SKEEN_REDIRECT_DNS_PORT=""
     SKEEN_FAKEIP_RANGE4=""; SKEEN_FAKEIP_RANGE6=""
 
     if has_dns_servers; then
@@ -2582,27 +2546,26 @@ EOF
         test_port_free "$FIREWALL_REDIRECT_DNS_PORT" || return 1
         SKEEN_REDIRECT_DNS_ENABLED="1"
         SKEEN_REDIRECT_DNS_PORT="$FIREWALL_REDIRECT_DNS_PORT"
-        SKEEN_REDIRECT_DNS_USE_POLICY="$FIREWALL_REDIRECT_DNS_USE_POLICY"
         [ "$SKEEN_FIREWALL_MODE" = "none" ] && SKEEN_FIREWALL_MODE="dns"
         cyan "$msg_dns_detect redirect"
       fi
 
-      if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] && [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
-        echowarn "--DNS_REDIRECT_INTERCEPT_CONFLICT_USING_RE--"
-      elif [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
+      if [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] && [ "$FIREWALL_HIJACK_DNS" = "1" ]; then
+        echowarn "--DNS_REDIRECT_HIJACK_CONFLICT_USING--"
+      elif [ "$FIREWALL_HIJACK_DNS" = "1" ]; then
         case "$SKEEN_FIREWALL_MODE" in
         tproxy)
-          SKEEN_INTERCEPT_DNS_ENABLED="1"
-          cyan "$msg_dns_detect intercept"
+          SKEEN_HIJACK_DNS_ENABLED="1"
+          cyan "$msg_dns_detect hijack"
         ;;
-        *) echowarn "--DNS_INTERCEPT_DOES_NOT_WORK_IN_SKEEN_FIR--" ;;
+        *) echowarn "--DNS_HIJACK_DOES_NOT_WORK_IN_SKEEN--" ;;
         esac
       fi
 
-      if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ]; then
+      if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ] || [ "$SKEEN_HIJACK_DNS_ENABLED" = "1" ]; then
         get_fakeip_ranges
       fi
-    elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_INTERCEPT_DNS" = "1" ]; then
+    elif [ "$FIREWALL_REDIRECT_DNS_ENABLED" = "1" ] || [ "$FIREWALL_HIJACK_DNS" = "1" ]; then
       echowarn "--DNS_SETTINGS_PROVIDED_IN_SKEEN_NAME_BUT--"
     fi
   }
@@ -2620,24 +2583,25 @@ EOF
     fi
 
     SKEEN_IPTABLES_LIST="$ipt_l" ; IPV_LIST="$ip_l"
-  }
-  trace_cmd get_iptables_list
 
-  if [ -z "$SKEEN_IPTABLES_LIST" ]; then
-    local msg_err="--NO_SUPPORTED_IPTABLES_FOUND--"
-    echoerr "$msg_err"; logger_error "$msg_err"; return 1
-  fi
+    if [ -z "$SKEEN_IPTABLES_LIST" ]; then
+      local msg_err="--NO_SUPPORTED_IPTABLES_FOUND--"
+      echoerr "$msg_err"; logger_error "$msg_err"; return 1
+    fi
+  }
+  trace_cmd get_iptables_list || return 1
 
   # shellcheck disable=SC2329
   render_firewall_runtime_config_0() {
     write_firewall_runtime_config_header
     emit_vars SKEEN_FIREWALL_MODE SKEEN_IPTABLES_LIST
-    [ "$SKEEN_FIREWALL_MODE" = "tun" ] && emit_kv SKEEN_TUN_ENABLED "$SKEEN_TUN_ENABLED"
     if [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       loading_modules xt_comment.ko || return 1
-      [ "$SKEEN_REDIRECT_DNS_USE_POLICY" = "1" ] && SKEEN_MARK_POLICY="$(get_mark_policy)"
-      emit_kv SKEEN_MARK_POLICY "${SKEEN_MARK_POLICY:-}"
+      emit_kv SKEEN_PROXY_BRIDGE "$SKEEN_PROXY_BRIDGE"
       write_firewall_dns_exports
+    fi
+    if [ "$SKEEN_FIREWALL_MODE" = "tun" ]; then
+      emit_kv SKEEN_TUN_ENABLED "$SKEEN_TUN_ENABLED"
     fi
   }
 
@@ -2658,65 +2622,25 @@ EOF
     chmod +x "$FIREWALL_HOOK_FILE"
   }
 
-  SKEEN_KILLSWITCH_ENABLED=0; SKEEN_POLICY_SEGMENT=""; SKEEN_MARK_POLICY=""
-  [ "$POLICY_ENABLED" = "1" ] || SKEEN_REDIRECT_DNS_USE_POLICY=0
-  local msg_err_seg="--KILLSWITCH_SEGMENT_REQUIRED--"
-  local msg_err_ks_clean="--FAILED_TO_CLEAN_KILLSWITCH--"
-  case "$SKEEN_FIREWALL_MODE:$FIREWALL_KILLSWITCH" in
-    tproxy:1)
-      SKEEN_POLICY_SEGMENT="$(printf '%s' "$POLICY_SEGMENT" | tr '[:upper:]' '[:lower:]')"
-      case "$SKEEN_POLICY_SEGMENT" in br[0-9]|br[0-9][0-9]) ;;
-      *) echoerr "$msg_err_seg"; return 1 ;; esac
-      if [ ! -d "/sys/class/net/$SKEEN_POLICY_SEGMENT/bridge" ]; then
-        echoerr "$msg_err_seg"; return 1
-      fi
-      SKEEN_KILLSWITCH_ENABLED=1
-      ;;
-    *)
-      trace_cmd clean_killswitch || { echoerr "$msg_err_ks_clean"; return 1; }
-      [ "$FIREWALL_KILLSWITCH" != "1" ] || echowarn "--KILLSWITCH_NOT_SUPPORTED_IN_MODE--"
-      ;;
-  esac
-
   case "$SKEEN_FIREWALL_MODE" in tun|dns) trace_cmd write_firewall_hook_0 || return 1 ;; esac
 
-  [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] || { echook "$complete_msg"; return 0; }
+  local msg_err_ks_clean="--FAILED_TO_CLEAN_KILLSWITCH--"
+  if [ "$SKEEN_FIREWALL_MODE" != "tproxy" ]; then
+    trace_cmd clean_killswitch || { echoerr "$msg_err_ks_clean"; return 1; }
+    echook "$complete_msg"; return 0
+  fi
 
   cyan "--CHECKING_AND_LOADING_MODULES--"
   trace_cmd loading_modules || return 1
 
-  if [ "$SKEEN_KILLSWITCH_ENABLED" = "1" ]; then
-    local msg_err_policy="--FAILED_TO_DETECT_POLICY_ROUTING_TABLE--"
-    SKEEN_MARK_POLICY="$(trace_cmd get_mark_policy "$SKEEN_POLICY_SEGMENT")" || {
-      echoerr "$msg_err_policy"; return 1
-    }
-    case "$SKEEN_MARK_POLICY" in '') ;; 0x*)
-      case "${SKEEN_MARK_POLICY#0x}" in
-        ''|*[!0-9a-fA-F]*) echoerr "$msg_err_policy"; return 1 ;;
-      esac ;; *) echoerr "$msg_err_policy"; return 1 ;;
-    esac
-    if [ -n "$SKEEN_MARK_POLICY" ] &&
-      [ "$((SKEEN_MARK_POLICY & KILLSWITCH_DIRECT_MARK))" != 0 ]; then
-      echoerr "--KILLSWITCH_POLICY_MARK_CONFLICT--"; return 1
-    fi
+  trace_cmd wait_hotspot_chain
+
+  if [ "$FIREWALL_KILLSWITCH" = "1" ]; then
     trace_cmd setup_killswitch || { echoerr "--FAILED_TO_SETUP_KILLSWITCH--"; return 1; }
     if [ "$NETWORK_IPV6" != "1" ]; then
       trace_cmd clean_killswitch 6 || { echoerr "$msg_err_ks_clean"; return 1; }
     fi
-    cyan "--KILLSWITCH_ENABLED--"
-  else
-    SKEEN_MARK_POLICY="$(trace_cmd get_mark_policy)"
-    if [ "$POLICY_ENABLED" != "1" ]; then
-      cyan "--SEGMENT_DISABLED_ON_SKEEN_JSON--"
-    elif [ -z "$POLICY_SEGMENT" ]; then
-      echowarn "--SEGMENT_NAME_NOT_SET--"
-    elif [ -z "$SKEEN_MARK_POLICY" ]; then
-      echowarn "--SEGMENT_POLICY_POLICY_SEGMENT_IS_NOT_AVA--"
-    else
-      cyan "--SEGMENT_POLICY_ROUTING_POLICY_SEGMENT--"
-      SKEEN_POLICY_SEGMENT="$POLICY_SEGMENT"
-    fi
-    [ -n "$SKEEN_MARK_POLICY" ] || echowarn "--FULL_DEVICE_ROUTING_YOU_CAN_CONFIGURE_TH--"
+    SKEEN_KILLSWITCH_ENABLED="1"; cyan "--KILLSWITCH_ENABLED--"
   fi
 
   SKEEN_PROXY_ROUTER="0"
@@ -2772,15 +2696,15 @@ EOF
   }
   trace_cmd prepare_net_ipset
 
-  SKEEN_INTERCEPT_FAKEIP="0"
+  SKEEN_HIJACK_FAKEIP="0"
   # shellcheck disable=SC2329
   prepare_fakeip_ipset() {
     setup_fakeip_ipset() {
       local err_msg="" temp_file rc=0
 
-      if [ ! -f "$FAKEIP_INTERCEPT_FILE" ]; then
-        touch "$FAKEIP_INTERCEPT_FILE" || {
-          err_msg="--ERROR_CREATING_FILE_FAKEIP_INTERCEPT_FIL--"
+      if [ ! -f "$FAKEIP_HIJACK_FILE" ]; then
+        touch "$FAKEIP_HIJACK_FILE" || {
+          err_msg="--ERROR_CREATING_FILE_FAKEIP_HIJACK--"
           logger_error "$err_msg"; echoerr "$err_msg"; return 1
         }
       fi
@@ -2791,20 +2715,16 @@ EOF
       }
 
       {
-        printf 'create %s4 hash:net family inet maxelem 65536\n' "$FAKEIP_INTERCEPT_SET"
-        [ -n "${SKEEN_FAKEIP_RANGE4:-}" ] && printf 'add %s4 %s\n' "$FAKEIP_INTERCEPT_SET" "$SKEEN_FAKEIP_RANGE4"
+        printf 'create %s4 hash:net family inet maxelem 65536\n' "$FAKEIP_HIJACK_SET"
+        [ -n "${SKEEN_FAKEIP_RANGE4:-}" ] && printf 'add %s4 %s\n' "$FAKEIP_HIJACK_SET" "$SKEEN_FAKEIP_RANGE4"
         if [ "$FIREWALL_PROXY_IPV6" = "1" ]; then
-          printf 'create %s6 hash:net family inet6 maxelem 65536\n' "$FAKEIP_INTERCEPT_SET"
-          [ -n "${SKEEN_FAKEIP_RANGE6:-}" ] && printf 'add %s6 %s\n' "$FAKEIP_INTERCEPT_SET" "$SKEEN_FAKEIP_RANGE6"
+          printf 'create %s6 hash:net family inet6 maxelem 65536\n' "$FAKEIP_HIJACK_SET"
+          [ -n "${SKEEN_FAKEIP_RANGE6:-}" ] && printf 'add %s6 %s\n' "$FAKEIP_HIJACK_SET" "$SKEEN_FAKEIP_RANGE6"
         fi
 
-        if [ -s "$FAKEIP_INTERCEPT_FILE" ]; then
-          awk -v S="$FAKEIP_INTERCEPT_SET" -v V6="$FIREWALL_PROXY_IPV6" '
-            { sub(/#.*/, ""); gsub(/^[ \t]+|[ \t]+$/, "") }
-            $0 == "" { next }
-            /:/  { if (V6 == "1") print "add", S "6", $0; next }
-                { print "add", S "4", $0 }
-          ' "$FAKEIP_INTERCEPT_FILE"
+        if [ -s "$FAKEIP_HIJACK_FILE" ]; then
+          awk -v s="$FAKEIP_HIJACK_SET" -v v6="$FIREWALL_PROXY_IPV6" '{ sub(/#.*/,""); gsub(/^[ \t]+|[ \t]+$/,"") }
+            $0 && (!/:/ || v6 == 1) { print "add " s (/:/ ? 6 : 4) " " $0 }' "$FAKEIP_HIJACK_FILE"
         fi
       } > "$temp_file" || {
         rm -f "$temp_file"
@@ -2846,13 +2766,13 @@ EOF
       return 1
     }
 
-    if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+    if [ "$SKEEN_HIJACK_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       if setup_fakeip_ipset; then
-        SKEEN_INTERCEPT_FAKEIP="1"
+        SKEEN_HIJACK_FAKEIP="1"
         local clients_mac use_clients
 
-        load_skeen_config_values use_clients '@.firewall.intercept.fakeip.use_clients' 1
-        [ "$use_clients" = "1" ] && clients_mac="$(json_get_array '@.firewall.intercept.fakeip.clients')"
+        load_skeen_config_values use_clients '@.firewall.hijack.fakeip.use_clients' 1
+        [ "$use_clients" = "1" ] && clients_mac="$(json_get_array '@.firewall.hijack.fakeip.clients')"
 
         if [ -n "$clients_mac" ]; then
           local mac_rc=0
@@ -2863,27 +2783,27 @@ EOF
           # shellcheck disable=SC2034
           local clients_mac_count="--FAKEIP_CLIENT_COUNT--"
 
-          case "$mac_rc" in 0) SKEEN_INTERCEPT_FAKEIP="2" ;; 1|2) ;; esac
+          case "$mac_rc" in 0) SKEEN_HIJACK_FAKEIP="2" ;; 1|2) ;; esac
 
           [ -n "$invalid_macs" ] && echowarn "--INVALID_MAC_ADDRESS--"
         fi
-        cyan "--FAKEIP_INTERCEPTION_ENABLED_CLIENTS_MAC--"
       else
-        echoerr "--FAILED_TO_CONFIGURE_FAKEIP_INTERCEPTION--"
+        echoerr "--FAILED_TO_CONFIGURE_FAKEIP_HIJACK--"
       fi
     else
-      ipset_cleanup "${FAKEIP_INTERCEPT_SET}4" "${FAKEIP_INTERCEPT_SET}6"
-      echowarn "--FAKEIP_INTERCEPT_SINGBOX_DNS_NOT_CONFIGURED--"
+      ipset_cleanup "${FAKEIP_HIJACK_SET}4" "${FAKEIP_HIJACK_SET}6"
+      echowarn "--FAKEIP_HIJACK_SINGBOX_DNS_NOT_CONFIGURED--"
     fi
   }
-  [ "$FIREWALL_INTERCEPT_FAKEIP" = "1" ] && trace_cmd prepare_fakeip_ipset
+  [ "$FIREWALL_HIJACK_FAKEIP" = "1" ] && \
+    trace_cmd prepare_fakeip_ipset && cyan "--FAKEIP_HIJACK_ENABLED_CLIENTS_MAC--"
 
   # shellcheck disable=SC2329
   render_firewall_runtime_config() {
     write_firewall_runtime_config_header
-    emit_vars SKEEN_FIREWALL_MODE SKEEN_TPROXY_PORT SKEEN_MARK_POLICY SKEEN_IPTABLES_LIST \
-      SKEEN_EXCLUDE_PORT SKEEN_INTERCEPT_FAKEIP SKEEN_INTERCEPT_DNS_ENABLED \
-      SKEEN_TUN_ENABLED SKEEN_PROXY_ROUTER SKEEN_POLICY_SEGMENT SKEEN_KILLSWITCH_ENABLED
+    emit_vars SKEEN_FIREWALL_MODE SKEEN_TPROXY_PORT SKEEN_IPTABLES_LIST \
+      SKEEN_EXCLUDE_PORT SKEEN_HIJACK_FAKEIP SKEEN_HIJACK_DNS_ENABLED \
+      SKEEN_TUN_ENABLED SKEEN_PROXY_ROUTER SKEEN_PROXY_BRIDGE SKEEN_KILLSWITCH_ENABLED
     write_firewall_dns_exports
   }
 
@@ -2934,7 +2854,7 @@ apply_firewall() {
   case " $tables " in *" mangle "*) needs_routes=1 ;; esac
 
   echomsg "--APPLYING_FIREWALL_RULES--"
-  [ -d "$RUN_DIR" ] || create_run_dir || return 1
+  create_run_dir || return 1
 
   for iptables in $SKEEN_IPTABLES_LIST; do
     (
@@ -2945,17 +2865,7 @@ apply_firewall() {
         ip6tables) IP_VERSION="6"; PROXY_IP="::1" ;;
       esac
 
-      if [ "$needs_routes" = "1" ]; then
-        trace_cmd check_and_set_route_rules || exit $?
-        if [ -f "$WAIT_ROUTE_FILE" ]; then
-          eth_subnets="$(get_all_wan_ips "$IP_VERSION")"
-          set_name="${NET_EXCLUDE_SET}${IP_VERSION}"
-          if [ -n "$eth_subnets" ]; then
-            printf '%s\n' "$eth_subnets" | LC_ALL=C awk -v s="$set_name" '{for(i=1;i<=NF;i++)if(!a[$i]++)print "add",s,$i,"-!"}' |
-              ipset restore -! >/dev/null 2>&1 || family_failed=1
-          fi
-        fi
-      fi
+      if [ "$needs_routes" = "1" ]; then trace_cmd apply_route_rules || exit $?; fi
 
       for table in $tables; do
         [ "$table" != "filter" ] || [ "$iptables" = "iptables" ] || continue
@@ -2969,7 +2879,6 @@ apply_firewall() {
   done
 
   [ "$apply_failed" = "0" ] || return "$apply_failed"
-  [ "$needs_routes" = "1" ] && [ -f "$WAIT_ROUTE_FILE" ] && rm -f "$WAIT_ROUTE_FILE"
   echook "--FIREWALL_RULES_APPLIED_SUCCESSFULLY--"
 }
 
@@ -3112,8 +3021,8 @@ clean_firewall() {
     done
   }
   if command -v ipset >/dev/null 2>&1; then
-    trace_cmd clean_ipsets "${NET_EXCLUDE_SET}4" "${FAKEIP_INTERCEPT_SET}4" \
-      "${NET_EXCLUDE_SET}6" "${FAKEIP_INTERCEPT_SET}6" "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
+    trace_cmd clean_ipsets "${NET_EXCLUDE_SET}4" "${FAKEIP_HIJACK_SET}4" \
+      "${NET_EXCLUDE_SET}6" "${FAKEIP_HIJACK_SET}6" "$PORT_EXCLUDE_SET" "$FAKEIP_CLIENTS_MAC_SET"
   fi
 
   # 4. cleanup hook & runtime
@@ -3183,7 +3092,7 @@ manage_ipv6() {
   return 0
 }
 
-apply_sysctl_network_tuning() {
+apply_network_settings() {
   # TProxy/TUN (needed for TUN/TProxy)
   sysctl -q -w \
     net.ipv4.ip_forward=1 \
@@ -3306,7 +3215,7 @@ start() {
 
   trace_cmd prepare_firewall || { [ "$SKEEN_FIREWALL_MODE" != "none" ] && press_any_key_to_menu 1; }
 
-  trace_cmd apply_sysctl_network_tuning
+  trace_cmd apply_network_settings
 
   if [ "$CALLER" != "init" ] && [ "$SKEEN_FIREWALL_MODE" != "none" ]; then
     echo "$DELIMETER"
@@ -4245,7 +4154,7 @@ fw_test_chain() {
     fw_test "$1" "$2" "$content" "ACCEPT .*dpt:$DNS_PORT( |$)" "DNS exclude"
   elif [ "$1" = "mangle" ] && [ "$2" = "$CHAIN_PREROUTING" ]; then
     [ "$SKEEN_FIREWALL_MODE" = "tproxy" ] && fw_test "$1" "$2" "$content" "$CHAIN_DIVERT" "Socket accept"
-    [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] && comment="DNS intercept" || comment="DNS exclude"
+    [ "$SKEEN_HIJACK_DNS_ENABLED" = "1" ] && comment="DNS hijack" || comment="DNS exclude"
     fw_test "$1" "$2" "$content" "dpt:${DNS_PORT}( |$)" "$comment"
   fi
 
@@ -4256,8 +4165,8 @@ fw_test_chain() {
 
   fw_test "$1" "$2" "$content" "$NET_EXCLUDE_SET" "Subnet exclude"
 
-  if [ "$2" = "$CHAIN_PREROUTING" ] && [ "$SKEEN_INTERCEPT_FAKEIP" != "0" ]; then
-    fw_test "$1" "$2" "$content" "$FAKEIP_INTERCEPT_SET" "FakeIP intercept"
+  if [ "$2" = "$CHAIN_PREROUTING" ] && [ "$SKEEN_HIJACK_FAKEIP" != "0" ]; then
+    fw_test "$1" "$2" "$content" "$FAKEIP_HIJACK_SET" "FakeIP hijack"
   fi
 
   if [ "$2" = "$CHAIN_OUTPUT" ]; then
@@ -5189,7 +5098,7 @@ show_menu() {
   add_line "--AUTOSTART--" "$autostart_status"
 
   if [ "$running_state" = "1" ]; then
-    if [ "$SKEEN_INTERCEPT_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
+    if [ "$SKEEN_HIJACK_DNS_ENABLED" = "1" ] || [ "$SKEEN_REDIRECT_DNS_ENABLED" = "1" ]; then
       sb_dns_work_text="$(green "--YES--")"
     else
       sb_dns_work_text="$(red "--NO--")"
@@ -5200,7 +5109,7 @@ show_menu() {
       case "$SKEEN_IPTABLES_LIST" in *ipt*) ipv4="$(cyan "4")" ;; esac
       case "$SKEEN_IPTABLES_LIST" in *ip6t*) ipv6="$(cyan "6")" ;; esac
 
-      [ -n "$SKEEN_POLICY_SEGMENT" ] && add_line "--SEGMENT--" "$(cyan "$SKEEN_POLICY_SEGMENT")"
+      [ -n "$SKEEN_PROXY_BRIDGE" ] && add_line "--SEGMENT--" "$(cyan "$SKEEN_PROXY_BRIDGE")"
       [ "$SKEEN_TUN_ENABLED" = "1" ] && add_line "OpkgTun" "$(cyan "--YES--")"
       add_line "--MODE--" "$(cyan "$SKEEN_FIREWALL_MODE")"
       [ "$SKEEN_FIREWALL_MODE" != "tproxy" ] || add_line "--NETWORK--" "$(cyan 'tcp udp')"
