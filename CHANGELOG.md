@@ -1,5 +1,24 @@
 # Changelog
 
+## [7.0.0](https://github.com/jinndi/SKeen/compare/SKeen-v6.1.2...SKeen-v7.0.0) (2027-01-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* **firewall:** rename firewall.intercept configuration to hijack and move policy.segment to firewall.proxy.bridge.
+
+### 🛠 Refactor
+
+* **cli:** condense awk routines ([5517753](https://github.com/jinndi/SKeen/commit/55177531f4e1b0cf57f5332c8bc3929347bc77e0))
+* **firewall:** rename intercept to hijack and move bridge config ([b669781](https://github.com/jinndi/SKeen/commit/b669781b1ad946241c4e21e0acf7751e628bc1fd))
+* **killswitch:** update default settings and cleanup handling ([ae1f36f](https://github.com/jinndi/SKeen/commit/ae1f36f66dbec3ce93f24dcca3dca3982f9764df))
+* **scripts:** clean up file generation and normalize permissions ([bd65298](https://github.com/jinndi/SKeen/commit/bd65298116fee39f5d5429470637928586f47fb1))
+
+
+### 🧰 Chore
+
+* **config:** remove documentation url header from template ([49aec53](https://github.com/jinndi/SKeen/commit/49aec53ed2d106366e735403b662dc05d3bcfcf7))
+
 ## [6.1.2](https://github.com/jinndi/SKeen/compare/SKeen-v6.1.1...SKeen-v6.1.2) (2027-01-01)
 
 
