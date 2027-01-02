@@ -1,5 +1,17 @@
 # Changelog
 
+## [6.1.2](https://github.com/jinndi/SKeen/compare/SKeen-v6.1.1...SKeen-v6.1.2) (2027-01-01)
+
+
+### 🐛 Fix
+
+* **dns-redirect:** mask direct bit in policy check when kill switch is enabled ([eb24489](https://github.com/jinndi/SKeen/commit/eb244892d63b3a545439ef334821eebf95b377a4))
+
+
+### 🧰 Chore
+
+* **architecture:** describe kill switch mask and fakeip rules in dns redirect ([60e9a62](https://github.com/jinndi/SKeen/commit/60e9a6238860f1c7b58eb4192754a5d145914514))
+
 ## [6.1.1](https://github.com/jinndi/SKeen/compare/SKeen-v6.1.0...SKeen-v6.1.1) (2027-01-01)
 
 
