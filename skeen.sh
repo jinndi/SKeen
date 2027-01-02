@@ -42,7 +42,6 @@ readonly SKEEN_CONFIG="${WORK_DIR}/${SKEEN_PROC}.json"
 readonly SKEEN_RUN_CONFIG="${RUN_DIR}/${SKEEN_PROC}.json"
 readonly SKEEN_AUTOSTART_SCRIPT="${ENTWARE_DIR}/etc/init.d/S99SKeen"
 readonly SKEEN_SCRIPT_URL="--SKEEN_API_URL_DOWNLOAD_SKEEN--"
-readonly SKEEN_CONFIG_DOC_URL="--CONFIGURATION_DOCUMENTATION_URL--"
 
 readonly SERVICE_API_PROC="skeen-api"
 readonly SERVICE_API_SCRIPT="${ENTWARE_DIR}/bin/${SERVICE_API_PROC}"
@@ -243,7 +242,6 @@ create_skeen_config() {
   mkdir -p "$(dirname "$SKEEN_CONFIG")"
 
   cat <<EOF >"$SKEEN_CONFIG"
-// $SKEEN_CONFIG_DOC_URL
 {
   "auto_start": {
     "enabled": 1

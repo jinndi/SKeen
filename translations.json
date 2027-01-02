@@ -1215,10 +1215,6 @@
     "en": "You can only delete an OpkgTun interface",
     "ru": "Вы можете удалять только интерфейсы типа OpkgTun"
   },
-  "CONFIGURATION_DOCUMENTATION_URL": {
-    "en": "https://github.com/jinndi/SKeen/blob/main/docs/CONFIGURATION.md",
-    "ru": "https://github.com/jinndi/SKeen/blob/main/docs/CONFIGURATION-RU.md"
-  },
   "DETECTED_CPU_ARCHITECTURE": {
     "en": "Detected CPU architecture: {arch_display}",
     "ru": "Обнаружена архитектура CPU: {arch_display}"
