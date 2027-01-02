@@ -3277,7 +3277,7 @@ clean_killswitch_on_stop() {
     _ks_disable_on_stop '@.firewall.killswitch.disable_on_stop' 0
 
   # shellcheck disable=SC2154
-  if [ "$_ks_enabled" != "1" ] || { [ "$_ks_enabled" = "1" ] && [ "$_ks_disable_on_stop" = "1" ] }; then
+  if [ "$_ks_enabled" != "1" ] || { [ "$_ks_enabled" = "1" ] && [ "$_ks_disable_on_stop" = "1" ]; }; then
     if trace_cmd clean_killswitch; then echook "--KILLSWITCH_DISABLED--"; return 0
     else echoerr "--FAILED_TO_CLEAN_KILLSWITCH--"; return 1; fi
   fi
@@ -3449,33 +3449,21 @@ status_json() {
 }
 
 print_aligned_table() {
-  LC_ALL=C awk -v max_width="${1:-28}" -F'|' '
-    function trim(s) { sub(/^[ \t]+/,"",s); sub(/[ \t]+$/,"",s); return s }
-    function width(s) { gsub(/[\200-\277]/,"",s); return length(s) }
-    function repeat(c,n,o,i) { for(i=0;i<n;i++) o=o c; return o }
-    function border(i) { printf "+"; for(i=1;i<=columns;i++) printf "%s+",repeat("-",widths[i]+2); printf "\n" }
-    function wrap(r,c,s,w,n,i,x,l) {
-      n=split(s,w,/[ \t]+/); l=1
-      for(i=1;i<=n;i++) {
-        if(x=="") x=w[i]
-        else if(width(x " " w[i])<=widths[c]) x=x " " w[i]
-        else { wrapped[r,c,l++]=x; x=w[i] } }
-      wrapped[r,c,l]=x; if(l>row_lines[r]) row_lines[r]=l }
-    { rows=NR; if(NF>columns) columns=NF
-      for(i=1;i<=NF;i++) { cells[NR,i]=trim($i); w=width(cells[NR,i]); if(w>max_width) w=max_width; if(w>widths[i]) widths[i]=w } }
-    END {
-      if(!rows) exit
-      for(r=1;r<=rows;r++) for(c=1;c<=columns;c++) wrap(r,c,cells[r,c])
-      border()
-      for(r=1;r<=rows;r++) {
-        for(l=1;l<=row_lines[r];l++) {
-          printf "|"; for(c=1;c<=columns;c++) { v=wrapped[r,c,l]; printf " %s%s |",v,repeat(" ",widths[c]-width(v)) }
-          printf "\n" }
-        if(r==1) border() }
-      border() }
-  ' | while IFS= read -r line; do
-        case "$line" in +*) cyan "$line" ;; "--PROTOCOL--"* | "--TABLE_STATE_COLUMN--"* | "--MARK--"* | "--COUNTER--"* | "--TCP_STATE--"*) cyan "$line" ;; *) printf '%s\n' "$line" ;; esac
-      done
+  LC_ALL=C awk -v m="${1:-28}" -F'|' '
+  function w(s,t){t=s;gsub(/[\200-\277]/,"",t);return length(t)}
+  function rep(c,n,o,i){for(i=0;i<n;i++)o=o c;return o}
+  function brd(i){printf"+";for(i=1;i<=C;i++)printf"%s+",rep("-",W[i]+2);print""}
+  function wrap(r,c,s,a,n,i,x,l){n=split(s,a,/[ \t]+/);l=1;x=""
+    for(i=1;i<=n;i++)if(length(x)==0)x=a[i];else if(w(x" "a[i])<=W[c])x=x" "a[i]
+    else{V[r,c,l++]=x;x=a[i]}V[r,c,l]=x;if(l>L[r])L[r]=l}
+  {R=NR;C=NF>C?NF:C;for(i=1;i<=NF;i++){s=$i;gsub(/^[ \t]+|[ \t]+$/,"",s);K[NR,i]=s
+    d=w(s);d=d>m?m:d;W[i]=d>W[i]?d:W[i]}}
+  END{if(!R)exit;for(r=1;r<=R;r++)for(c=1;c<=C;c++)wrap(r,c,K[r,c]);brd()
+    for(r=1;r<=R;r++){for(l=1;l<=L[r];l++){printf"|";for(c=1;c<=C;c++){
+      v=V[r,c,l];n=W[c]-w(v);printf" %s%s |",v,rep(" ",n>0?n:0)}print""}if(r==1)brd()}brd()}
+  ' | while IFS= read -r line; do case "$line" in +*) cyan "$line" ;;
+  "--PROTOCOL--"* | "--TABLE_STATE_COLUMN--"* | "--MARK--"* | "--COUNTER--"* | "--TCP_STATE--"*)
+  cyan "$line" ;; *) printf '%s\n' "$line" ;; esac done
 }
 
 show_connstat() {
@@ -3510,19 +3498,11 @@ show_connstat() {
   cyan_bold "--TRACKED_CONNTRACK_CONNECTIONS--"
   if command -v conntrack >/dev/null 2>&1; then
     conntrack_report="$(conntrack -L -o extended 2>/dev/null | awk '
-      { proto=$3; state=(proto=="tcp" ? $6 : "—")
-        mark="unmarked"
-        for(i=1;i<=NF;i++) {
-          if(proto!="tcp" && $i=="[UNREPLIED]") state="UNREPLIED"
-          else if(proto!="tcp" && $i=="[ASSURED]") state="ASSURED"
-          else if($i~/^mark=/) mark=substr($i,6) }
-        count[proto "|" state]++; marks[mark]++ }
-      END {
-        for(key in count) {
-          split(key,p,"|")
-          printf "C|%s|%s|%s\n",p[1],p[2],count[key] }
-        for(mark in marks) printf "M|%s|%s\n",mark,marks[mark] }
-      ')"
+      { p=$3; s=(p=="tcp"?$6:"—"); m="unmarked"
+      for(i=1;i<=NF;i++) if(p!="tcp"&&($i=="[UNREPLIED]"||$i=="[ASSURED]"))s=substr($i,2,length($i)-2)
+      else if($i~/^mark=/)m=substr($i,6); c[p"|"s]++; g[m]++ }
+      END { for(k in c){split(k,a,"|");printf"C|%s|%s|%s\n",a[1],a[2],c[k]}
+      for(m in g)printf"M|%s|%s\n",m,g[m] }')"
     ct_summary="$(printf '%s\n' "$conntrack_report" |
       awk -F'|' '$1=="C" { print $2 "|" $3 "|" $4 }' |
       sort -t'|' -k1,1 -k2,2)"
@@ -3532,26 +3512,22 @@ show_connstat() {
 
     if [ -n "$ct_summary" ]; then
       { printf '%s\n' "--PROTOCOL_STATE_COUNT_MEANING--"
-        printf '%s\n' "$ct_summary" | awk -F'|' '
-        { s=$2
-          if($1=="tcp") {
-            if(s=="ESTABLISHED") m="--AWK_CONNTRACK_TCP_ESTABLISHED--"
-            else if(s=="SYN_SENT") m="--AWK_WAITING_FOR_PEER_RESPONSE--"
-            else if(s=="SYN_RECV") m="--AWK_WAITING_FOR_FINAL_HANDSHAKE--"
-            else if(s=="FIN_WAIT") m="--AWK_CONNECTION_IS_CLOSING--"
-            else if(s=="CLOSE_WAIT") m="--AWK_CONNTRACK_TCP_CLOSE_WAIT--"
-            else if(s=="LAST_ACK") m="--AWK_WAITING_FOR_FINAL_CLOSE_ACKNOWLEDGEMENT--"
-            else if(s=="TIME_WAIT") m="--AWK_RECENTLY_CLOSED_EXPIRES_AUTOMATICALLY--"
-            else if(s=="CLOSE") m="--AWK_CONNTRACK_TCP_CLOSE--"
-            else m="--AWK_CONNTRACK_TCP_OTHER--"
-          } else if(s=="UNREPLIED") m=($1=="icmp" || $1=="icmpv6" ? "--AWK_CONNTRACK_ICMP_UNREPLIED--" : "--AWK_CONNTRACK_UNREPLIED--")
-          else if(s=="ASSURED") m=($1=="icmp" || $1=="icmpv6" ? "--AWK_CONNTRACK_ICMP_ASSURED--" : "--AWK_CONNTRACK_ASSURED--")
-          else if($1=="udp") m="--AWK_CONNTRACK_UDP--"
-          else if($1=="icmp" || $1=="icmpv6") m="--AWK_CONNTRACK_ICMP--"
-          else m="--AWK_CONNTRACK_OTHER--"
-          printf "%s|%s|%s|%s\n",$1,s,$3,m }
-        '
-      } | print_aligned_table
+      printf '%s\n' "$ct_summary" | awk -F'|' '{ p=$1; s=$2; i=(p=="icmp"||p=="icmpv6")
+      if(p=="tcp") { m="--AWK_CONNTRACK_TCP_OTHER--"
+      if(s=="ESTABLISHED")m="--AWK_CONNTRACK_TCP_ESTABLISHED--"
+      else if(s=="SYN_SENT")m="--AWK_WAITING_FOR_PEER_RESPONSE--"
+      else if(s=="SYN_RECV")m="--AWK_WAITING_FOR_FINAL_HANDSHAKE--"
+      else if(s=="FIN_WAIT")m="--AWK_CONNECTION_IS_CLOSING--"
+      else if(s=="CLOSE_WAIT")m="--AWK_CONNTRACK_TCP_CLOSE_WAIT--"
+      else if(s=="LAST_ACK")m="--AWK_WAITING_FOR_FINAL_CLOSE_ACKNOWLEDGEMENT--"
+      else if(s=="TIME_WAIT")m="--AWK_RECENTLY_CLOSED_EXPIRES_AUTOMATICALLY--"
+      else if(s=="CLOSE")m="--AWK_CONNTRACK_TCP_CLOSE--"
+      } else if(s=="UNREPLIED")m=i?"--AWK_CONNTRACK_ICMP_UNREPLIED--":"--AWK_CONNTRACK_UNREPLIED--"
+      else if(s=="ASSURED")m=i?"--AWK_CONNTRACK_ICMP_ASSURED--":"--AWK_CONNTRACK_ASSURED--"
+      else if(p=="udp")m="--AWK_CONNTRACK_UDP--"
+      else if(i)m="--AWK_CONNTRACK_ICMP--"
+      else m="--AWK_CONNTRACK_OTHER--"
+      printf "%s|%s|%s|%s\n",p,s,$3,m }'; } | print_aligned_table
     else
       echowarn "--CONNTRACK_RETURNED_NO_DATA_EMPTY_TABLE_O--"
     fi
@@ -3567,25 +3543,18 @@ show_connstat() {
       END { for(key in total) print key,total[key] }
     ' | sort -k1,1)"
     if [ -n "$conntrack_stats" ]; then
-      printf '%s\n' "$conntrack_stats" | awk '
-        BEGIN { print "--AWK_COUNTER_VALUE_MEANING--" }
-        $1=="insert_failed" {
-          m="--AWK_NEW_ENTRIES_COULD_NOT_BE_ADDED_CHECK_IF--"
-          m=m "" }
-        $1=="early_drop" { m="--AWK_ENTRIES_EVICTED_EARLY_CHECK_IF_INCREASIN--" }
-        $1=="drop" { m="--AWK_PACKETS_DROPPED_BY_CONNTRACK_CHECK_IF_IN--" }
-        $1=="invalid" {
-          m="--AWK_PACKETS_CLASSIFIED_INVALID_OFTEN_UNRELAT--"
-          m=m "" }
-        $1=="error" { m="--AWK_PROCESSING_ERRORS_CUMULATIVE_COMPARE_OVE--" }
-        $1=="ignore" { m="--AWK_PACKETS_INTENTIONALLY_NOT_TRACKED_OFTEN--" }
-        $1=="found" { m="--AWK_EXISTING_ENTRY_FOUND_INFORMATIONAL--" }
-        $1=="insert" { m="--AWK_NEW_ENTRIES_INSERTED_INFORMATIONAL--" }
-        $1=="search_restart" {
-          m="--AWK_HASH_SEARCH_RESTARTED_USUALLY_INFORMATIO--"
-          m=m "" }
-        m!="" { print $1 "|" $2 "|" m; m="" }
-      ' | print_aligned_table
+      printf '%s\n' "$conntrack_stats" | awk 'BEGIN {
+        print "--AWK_COUNTER_VALUE_MEANING--"
+        K["insert_failed"]="--AWK_NEW_ENTRIES_COULD_NOT_BE_ADDED_CHECK_IF--"
+        K["early_drop"]="--AWK_ENTRIES_EVICTED_EARLY_CHECK_IF_INCREASIN--"
+        K["drop"]="--AWK_PACKETS_DROPPED_BY_CONNTRACK_CHECK_IF_IN--"
+        K["invalid"]="--AWK_PACKETS_CLASSIFIED_INVALID_OFTEN_UNRELAT--"
+        K["error"]="--AWK_PROCESSING_ERRORS_CUMULATIVE_COMPARE_OVE--"
+        K["ignore"]="--AWK_PACKETS_INTENTIONALLY_NOT_TRACKED_OFTEN--"
+        K["found"]="--AWK_EXISTING_ENTRY_FOUND_INFORMATIONAL--"
+        K["insert"]="--AWK_NEW_ENTRIES_INSERTED_INFORMATIONAL--"
+        K["search_restart"]="--AWK_HASH_SEARCH_RESTARTED_USUALLY_INFORMATIO--" }
+        $1 in K { print $1 "|" $2 "|" K[$1] }' | print_aligned_table
     else
       echowarn "--COUNTER_DATA_IS_UNAVAILABLE--"
     fi
@@ -3596,16 +3565,11 @@ show_connstat() {
   printf '\n'
   cyan_bold "--CONNECTION_MARKS--"
   if [ -n "$mark_summary" ]; then
-    printf '%s\n' "$mark_summary" | awk -F'|' '
-      BEGIN { print "--AWK_MARK_DEC_HEX_COUNT_PURPOSE--" }
-      { mark=$1; value=mark; count=$2
-        if(mark=="unmarked") { value="--AWK_NONE--"; d="--AWK_NO_CONNTRACK_MARK--" }
-        else {
-          if(mark~/^[0-9]+$/) value=mark " / " sprintf("0x%x",mark+0)
-          if(mark=="0" || mark=="0x0") d="--AWK_MARK_IS_NOT_SET--"
-          else d="--AWK_OTHER_MARK_SOURCE_UNKNOWN_FROM_VALUE--" }
-        printf "%s|%s|%s\n",value,count,d }
-    ' | print_aligned_table
+    printf '%s\n' "$mark_summary" | awk -F'|' 'BEGIN { print "--AWK_MARK_DEC_HEX_COUNT_PURPOSE--" }
+      NF >= 2 { m=$1; v=m; c=$2; if(m=="unmarked"){ v="--AWK_NONE--"; d="--AWK_NO_CONNTRACK_MARK--" }
+      else{ if(m~/^[0-9]+$/) v=sprintf("%s / 0x%x",m,m+0)
+      d=(m=="0"||m=="0x0")?"--AWK_MARK_IS_NOT_SET--":"--AWK_OTHER_MARK_SOURCE_UNKNOWN_FROM_VALUE--" }
+      printf "%s|%s|%s\n",v,c,d }' | print_aligned_table
   else
     echo "--NO_MARKED_CONNECTIONS_AVAILABLE--"
   fi
